@@ -131,7 +131,11 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 .search input:focus{border-color:var(--accent)}
 .search .clear{position:absolute;right:4px;width:36px;height:36px}
 .search .clear svg{width:16px;height:16px}
-.pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:6px 12px;border-radius:20px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:6px 12px;border-radius:20px;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pill .pl-t{overflow:hidden;text-overflow:ellipsis}
+#app{overflow-x:clip}
+body{overflow-x:hidden}
+.avatar{flex:none}
 .mini-spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
 .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ef2d56,#7a1f8f);font-weight:800;font-size:17px;display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
 .menu{position:absolute;right:calc(4vw / var(--z, 1));top:calc(var(--top) - 4px);background:var(--surface);border:1px solid var(--line);border-radius:14px;width:300px;box-shadow:var(--shadow);padding:8px;animation:pop .15s}
@@ -521,7 +525,9 @@ html.app .dock-video{display:none}
 .gl-epg{padding:0 12px 12px 84px;display:grid;gap:5px;position:relative;min-height:30px}
 .gl-epg .gd-wait{position:static;height:14px;width:60%}
 .gl-p{display:flex;align-items:center;gap:10px;text-align:left;font-size:13.5px;min-width:0}
-.gl-p .tm{color:var(--muted);font-size:12px;width:40px;flex:none;font-variant-numeric:tabular-nums}
+.gl-p .tm{color:var(--muted);font-size:12px;min-width:58px;flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gl-row .gl-ch .arc{display:none}
+.gl-row.arc .gl-ch{padding-right:104px}
 .gl-p b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .gl-p:not(.now) b{color:var(--muted);font-weight:500}
 .gl-p .cn-bar{width:46px;flex:none}
@@ -538,6 +544,11 @@ html.kbd .gd-p:focus,html.kbd .gd-ch:focus,html.kbd .pk-name:focus,html.kbd .rp-
 @media (max-width:920px){
   .chan-col .cat-bar{padding:12px calc(4vw / var(--z, 1)) 2px}
   html.app .live .dock{order:2}
+  /* in the app the channel list reaches down to the bottom of the screen, whatever its size */
+  html.app main[data-view=live]{display:flex;flex-direction:column;height:calc(calc(100vh / var(--z, 1)) - var(--top));padding-bottom:0}
+  html.app main[data-view=live] .live{flex:1 1 auto;min-height:0}
+  html.app main[data-view=live] .chan-col{flex:1 1 auto;height:auto;min-height:240px}
+  html.app main[data-view=live] .live .dock{flex:none;max-height:40%;overflow-y:auto}
   .cat-btn{max-width:60%}
 }
 @media (max-width:640px){
@@ -792,6 +803,8 @@ html.tv .ep:focus .th-play{opacity:1}
   .search input:focus,.search input:not(:placeholder-shown){width:min(220px,calc(52vw / var(--z, 1)));cursor:text;background:rgba(18,18,24,.9);border-color:var(--accent);padding-right:36px}
   .search .s-ic{left:13px}
   .avatar{width:36px;height:36px;font-size:15px}
+  #updPill{padding:9px;gap:0}
+  #updPill .pl-t{display:none}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;height:64px;background:rgba(8,8,11,.96);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,.07);padding:0 4px env(safe-area-inset-bottom)}
   .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--dim);text-decoration:none;font-size:11px;font-weight:650;min-width:0}
   .tabbar a i{display:grid;width:24px;height:24px}
@@ -799,6 +812,8 @@ html.tv .ep:focus .th-play{opacity:1}
   .tabbar a.active{color:#fff}
   .tabbar a.active i{color:var(--accent)}
   main{padding-bottom:96px}
+  html.app main[data-view=live]{height:calc(calc(100vh / var(--z, 1)) - var(--top) - 64px)}
+  html.app main[data-view=live] .live .dock{display:none}
   #toasts{bottom:84px}
   .lt-tabs{display:flex;gap:6px;padding:12px calc(4vw / var(--z, 1)) 0}
   .lt-tabs a{flex:1;text-align:center;padding:9px 0;border-radius:10px;background:var(--surface);color:var(--muted);text-decoration:none;font-weight:700;font-size:14px}
@@ -888,7 +903,7 @@ html.tv .ep:focus .th-play{opacity:1}
       <button class="icon-btn mic hidden" id="micBtn" data-act="voice" title="Search by voice" aria-label="Search by voice"></button>
       <div class="recent-q hidden" id="recentQ"></div>
     </div>
-    <span class="pill hidden" id="updPill"><i class="mini-spin"></i>Updating library…</span>
+    <span class="pill hidden" id="updPill" title="Updating library…" role="status"><i class="mini-spin"></i><span class="pl-t">Updating library…</span></span>
     <button class="avatar" id="avatarBtn" title="Account"></button>
     <div class="menu hidden" id="menu"></div>
   </header>
@@ -2289,6 +2304,7 @@ function render() {
   $$('#nav a, #tabbar a').forEach(a => a.classList.toggle('active', !R.q && (a.dataset.v === R.view || a.dataset.also === R.view)));
   setTimeout(topbarLook);
   const m = $('#main');
+  m.dataset.view = R.q ? 'search' : R.view;
   if (R.q) return renderSearch(m);
   ({ home: renderHome, live: renderLive, guide: renderGuide, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList })[R.view](m);
 }
@@ -2336,9 +2352,11 @@ function wideCardHTML(h) {
 }
 
 /* ---------- "On now": your channels with what's showing ---------- */
+/* providers put fake channels in their lists as headings, e.g. "##### SWEDEN #####" or "===== SPORT =====" */
+const isSepChannel = it => /^\s*([#=*~_\-•●★▬|]\s*){3,}|([#=*~_\-•●★▬|]\s*){3,}$/.test(it.name || '');
 function onNowChannels() {
   const out = [], seen = new Set();
-  const add = it => { if (it && itemVisible(it) && !seen.has(it.id)) { seen.add(it.id); out.push(it); } };
+  const add = it => { if (it && itemVisible(it) && !isSepChannel(it) && !seen.has(it.id)) { seen.add(it.id); out.push(it); } };
   Fav.items('live').forEach(add);
   Hist.list().filter(h => h.k === 'live').forEach(h => add(LIB.byKey.get('live:' + h.id)));
   return out.slice(0, 24);
@@ -2349,7 +2367,7 @@ function nowCardHTML(it) {
   const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
   return `<div class="card ncard" tabindex="0" data-act="open" data-key="live:${esc(it.id)}" data-sid="${esc(it.id)}" title="${esc(it.name)}">`
     + `<div class="art"><div class="nlogo">${it.logo ? imgTag(it.logo) : `<span>${initials}</span>`}</div><span class="live-dot">LIVE</span>${it.num ? `<span class="nnum">${it.num}</span>` : ''}</div>`
-    + `<div class="t">${esc(it.name)}</div><div class="nnow">${now ? esc(now.title || 'Untitled') : d ? (next ? 'Next: ' + esc(next.title) : 'No guide info') : '&nbsp;'}</div>`
+    + `<div class="t">${esc(it.name)}</div><div class="nnow">${now ? esc(now.title || tr('Untitled')) : d ? (next ? tr('Next') + ': ' + esc(next.title) : tr('No guide info')) : '&nbsp;'}</div>`
     + `<div class="nbar">${now ? `<i style="width:${progPct(now).toFixed(0)}%"></i>` : ''}</div>`
     + `<div class="s">${now && next ? `${fmtClock(next.start)} ${esc(next.title || '')}` : '&nbsp;'}</div></div>`;
 }
@@ -2636,8 +2654,8 @@ function chanEpgHTML(it) {
   if (LIB.mode !== 'api') return '';
   const d = EPG.peek(it.id); if (!d) return '<i class="cn-wait"></i>';
   const { cur, next } = nowNext(d);
-  if (!cur && !next) return '<span class="cn-none">No guide info</span>';
-  return (cur ? `<span class="cn-now">${esc(cur.title || 'Untitled')}</span><span class="cn-bar"><i style="width:${progPct(cur).toFixed(0)}%"></i></span>` : '')
+  if (!cur && !next) return `<span class="cn-none">${tr('No guide info')}</span>`;
+  return (cur ? `<span class="cn-now">${esc(cur.title || tr('Untitled'))}</span><span class="cn-bar"><i style="width:${progPct(cur).toFixed(0)}%"></i></span>` : '')
     + (next ? `<span class="cn-next">${fmtClock(next.start)} ${esc(next.title || '')}</span>` : '');
 }
 function chanHTML(it, i) {
@@ -2776,21 +2794,21 @@ function gridProgsHTML(it) {
   const d = progList(it.id);
   const { T0, T1 } = R.guideWin, now = nowMs(), P = GUIDE.PX;
   const L = d.filter(x => x.end > T0 && x.start < T1);
-  if (!L.length) return `<button class="gd-p none" data-act="gch" data-key="live:${esc(it.id)}" style="left:0;width:${(T1 - T0) / 60000 * P - 4}px">No programme info · select to watch</button>`;
+  if (!L.length) return `<button class="gd-p none" data-act="gch" data-key="live:${esc(it.id)}" style="left:0;width:${(T1 - T0) / 60000 * P - 4}px">${tr('No programme info · select to watch')}</button>`;
   return L.map(x => {
     const s = Math.max(x.start, T0), e = Math.min(x.end, T1), isNow = x.start <= now && x.end > now;
     return `<button class="gd-p${isNow ? ' now' : x.end <= now ? (it.arc ? ' past arc' : ' past') : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
   }).join('');
 }
 function guideListRowHTML(it) {
-  return `<div class="gl-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${it.arc ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.restart} Replay</button>` : ''}</div>`;
+  return `<div class="gl-row${it.arc ? ' arc' : ''}" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${it.arc ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.restart} Replay</button>` : ''}</div>`;
 }
 function listProgsHTML(it) {
   if (!EPG.peek(it.id)) return '<div class="gd-wait skel"></div>';
   const d = progList(it.id);
   const { cur, next, later } = nowNext(d);
-  if (!cur && !next) return '<span class="cn-none">No programme info</span>';
-  const row = (x, lbl, cls) => `<button class="gl-p ${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}"><span class="tm">${lbl}</span><b>${esc(x.title || 'Untitled')}</b>${cls === 'now' ? `<span class="cn-bar"><i style="width:${progPct(x).toFixed(0)}%"></i></span>` : ''}</button>`;
+  if (!cur && !next) return `<span class="cn-none">${tr('No programme info')}</span>`;
+  const row = (x, lbl, cls) => `<button class="gl-p ${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}"><span class="tm">${lbl}</span><b>${esc(x.title || tr('Untitled'))}</b>${cls === 'now' ? `<span class="cn-bar"><i style="width:${progPct(x).toFixed(0)}%"></i></span>` : ''}</button>`;
   return (cur ? row(cur, 'Now', 'now') : '') + (next ? row(next, fmtClock(next.start), 'next') : '') + (later[0] ? row(later[0], fmtClock(later[0].start), 'later') : '');
 }
 function guidePlay(it) {
@@ -2989,7 +3007,7 @@ const SV = {
   'Sort': 'Sortera', 'A–Z': 'A–Ö', 'Default order': 'Standardordning',
   'Channels': 'Kanaler', 'Filter channels': 'Filtrera kanaler', 'Pick a channel to start watching': 'Välj en kanal för att börja titta', 'Choose a channel': 'Välj en kanal', 'Last channel': 'Senaste kanal',
   'Watch': 'Se', 'Replay': 'Repris', 'Start over': 'Börja om', 'NOW': 'NU', 'NEXT': 'SEDAN', 'LATER': 'SENARE', 'LIVE': 'LIVE', 'Now': 'Nu', 'No programme guide for this channel.': 'Ingen tablå för den här kanalen.',
-  'No guide info': 'Ingen tablå', 'No programme info': 'Ingen programinfo', 'Search programmes, e.g. football': 'Sök program, t.ex. fotboll', 'Search the TV Guide': 'Sök i TV-guiden', '‹ Earlier': '‹ Tidigare', 'Later ›': 'Senare ›', 'Close': 'Stäng',
+  'No guide info': 'Ingen tablå', 'Untitled': 'Utan titel', 'Next': 'Sedan', 'No programme info': 'Ingen programinfo', 'Search programmes, e.g. football': 'Sök program, t.ex. fotboll', 'Search the TV Guide': 'Sök i TV-guiden', '‹ Earlier': '‹ Tidigare', 'Later ›': 'Senare ›', 'Close': 'Stäng',
   'Remind me': 'Påminn mig', 'Reminder set': 'Påminnelse satt', 'Reminders': 'Påminnelser', 'Remove': 'Ta bort', 'Play from the start': 'Spela från början', 'Today': 'Idag', 'Yesterday': 'Igår', 'Tomorrow': 'Imorgon',
   'Recorded programmes from the last 3 days. Pick one to watch it from the start.': 'Inspelade program från de senaste 3 dagarna. Välj ett för att se det från början.', 'No recorded programmes found for this channel.': 'Inga inspelade program hittades för den här kanalen.',
   'Profiles': 'Profiler', 'Manage profiles': 'Hantera profiler', 'Add profile': 'Lägg till profil', 'New profile': 'Ny profil', 'Edit profile': 'Redigera profil', 'Edit': 'Redigera', 'Delete': 'Ta bort', 'Name': 'Namn', 'Colour': 'Färg', 'Save': 'Spara', 'Cancel': 'Avbryt', 'OK': 'OK',
