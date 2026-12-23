@@ -227,6 +227,19 @@ body{overflow-x:hidden}
 .btn.dl-on{border-color:rgba(239,45,86,.45)}
 @media (max-width:640px){ .dl-row{flex-wrap:wrap} .dl-acts{width:100%;justify-content:flex-end} html.app .ep-btns .ep-dl ~ [data-act=copy-ep]{display:none} }
 
+.chan .cvers{flex:none;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:var(--surface2);color:var(--muted);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.chan .cvers:hover{color:var(--text)}
+
+.qcat.qc-new,.qcat.qc-edit{color:var(--muted);border:1px dashed var(--line);background:none}
+.qcat.qc-new svg,.qcat.qc-edit svg{color:var(--muted)}
+.lp-new{display:flex;gap:8px;margin-top:12px}
+.lp-new .ta{flex:1;min-width:0;height:42px;resize:none}
+.list-edit #leRows{max-height:calc(46vh / var(--z, 1));overflow-y:auto}
+.le-no{width:26px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;font-size:13px;flex:none}
+
+.sto-row{margin-bottom:6px}
+.sto-row > b{margin-left:auto;font-weight:650;font-variant-numeric:tabular-nums}
+
 /* ---------- bottom tabs (phones) ---------- */
 .tabbar{display:none}
 .lt-tabs{display:none}
@@ -1248,7 +1261,14 @@ const Fav = {
     else { if (!LIB.byKey.get(key)) return; this._l.unshift({ key, t: Date.now() }); this._s.add(key); }
     store.set(pkey('fav'), this._l);
     refreshFavButtons(key, !on);
-    toast(on ? 'Removed from My List' : 'Added to My List');
+    toast(key.startsWith('live:') ? (on ? 'Removed from Favorites' : 'Added to Favorites') : on ? 'Removed from My List' : 'Added to My List');
+    return !on;
+  },
+  /* channels in your own order (films and series keep theirs) */
+  setLiveOrder(keys) {
+    const live = keys.map(k => this._l.find(f => f.key === k) || { key: k, t: Date.now() });
+    this._l = [...live, ...this._l.filter(f => !f.key.startsWith('live:'))]; this._s = new Set(this._l.map(f => f.key));
+    store.set(pkey('fav'), this._l);
   },
   items(kind) { return this._l.map(f => LIB.byKey.get(f.key)).filter(it => itemVisible(it) && (!kind || it.k === kind)); }
 };
@@ -1404,7 +1424,7 @@ async function loadFresh(signal, prev) {
   const lib = {
     mode: 'api', v: LIB_V, savedAt: Date.now(), userInfo: S.userInfo,
     cats: { live: catList(cats[0]), movie: catList(cats[1]), series: catList(cats[2]) },
-    live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0 })),
+    live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0, eid: String(s.epg_channel_id || '') })),
     movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0,
       tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: /^https?:\/\//.test(s.direct_source || '') ? s.direct_source : '', trailer: s.trailer || s.youtube_trailer || '' })),
     series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path),
@@ -1651,13 +1671,15 @@ function versionScore(v, pref) {
     + (pref.quality === '4k' ? (q.includes('4K') ? 3 : q.includes('FHD') ? 1 : 0) : pref.quality === 'hd' ? (q.includes('4K') ? -1 : 1) : 0)
     + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
 }
-const titleKey = t => norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const franchiseFree = t => titleKey(t).replace(/^(\S+(?: \S+){0,3}?) (?:\d{1,2}|[ivx]{1,4})(?= |$)/u, '$1').replace(/\s+/g, ' ');   // "alien 6 covenant" -> "alien covenant"
-function groupVersions(lib) {
+const _tk = new Map(), _ff = new Map();   // the same names come back again and again: remember the work
+const titleKey = t => { let v = _tk.get(t); if (v === undefined) { v = norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if (_tk.size > 250000) _tk.clear(); _tk.set(t, v); } return v; };
+const franchiseFree = t => { let v = _ff.get(t); if (v === undefined) { v = titleKey(t).replace(/^(\S+(?: \S+){0,3}?) (?:\d{1,2}|[ivx]{1,4})(?= |$)/u, '$1').replace(/\s+/g, ' '); if (_ff.size > 250000) _ff.clear(); _ff.set(t, v); } return v; };   // "alien 6 covenant" -> "alien covenant"
+function groupVersions(lib) { for (const _ of groupSteps(lib)); }
+function* groupSteps(lib) {
   const pref = versionPref(), off = prefs().merge === 'off', fix = off ? { split: [], join: {} } : MergeFix.get(), split = new Set(fix.split);
   for (const k of ['movie', 'series']) {
     for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; if (it.cname != null) { it.name = it.cname; it.year = it.cyear; } }
-    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv); continue; }
+    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv); yield; continue; }
     const groups = new Map();   // key -> items
     const add = (key, it) => { let a = groups.get(key); if (!a) groups.set(key, a = []); a.push(it); return a; };
     const loose = [];
@@ -1699,8 +1721,9 @@ function groupVersions(lib) {
       g[0].name = pretty.name; if (gy) for (const v of g) if (!v.year) v.year = gy[0];
     }
     lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv);   // one card per title; music videos stay in their own category
+    yield;
   }
-  lib.liveU = lib.live;
+  groupChannels(lib);
 }
 const uniq = list => { const seen = new Set(); return list.filter(it => { const g = it.versions || it; if (seen.has(g)) return false; seen.add(g); return true; }); };
 function versionLabel(v) {
@@ -1753,27 +1776,68 @@ function svcOfCat(lib, k, id) {
   const c = (lib.cats[k] || []).find(x => x.id === id); if (!c) return '';
   const hit = SVC_CAT.find(([re]) => re.test(c.name)); return hit ? hit[1] : '';
 }
-function indexLib(lib) {
+/* Working out clean titles, languages and qualities is the slow part of opening a big library,
+   so the results are saved with the library and only new or renamed titles are done again. */
+const IX_V = 1;   // bump when parseName or chanParse change
+function parseOne(lib, k, it) {
+  if (k === 'live') { chanParse(it); it._s0 = it._s = norm(it.name); it._ix = IX_V; return; }
+  const p = parseName(it.full || it.name);   // tidy titles; the provider's full name stays in it.full
+  it.full = p.full; it.name = p.title; if (!it.year && p.year) it.year = p.year;
+  it.cname = it.name; it.cyear = it.year || '';
+  it.q = p.quality; it.lang = p.langs; it.xtra = p.extra; it.dub = p.dub; it.sub = p.sub; it.cam = p.cam; it.mv = p.mv; it.kw = p.kw;
+  it.svc = p.svc || svcOfCat(lib, k, it.cat);
+  it._s = norm(p.title + ' ' + p.full + (it.cast ? ' ' + it.cast : '') + (it.dir ? ' ' + it.dir : ''));
+  it._tk = titleKey(it.cname);
+  it._ix = IX_V;
+}
+const PARSED = ['full', 'name', 'cname', 'cyear', 'q', 'lang', 'xtra', 'dub', 'sub', 'cam', 'mv', 'kw', 'svc', '_s', '_tk', '_ix'];
+/* before a background update swaps the library: reuse what's known, work out the rest in small steps so the screen never freezes */
+async function preParse(lib, old) {
+  const was = new Map();
+  if (old && old.allItems) for (const k of KINDS) for (const o of old.allItems[k]) if (o._ix === IX_V) was.set(k + ':' + o.id, o);
+  let n = 0;
+  for (const k of KINDS) for (const it of lib[k]) {
+    if (it._ix === IX_V) continue;
+    const o = was.get(k + ':' + it.id);
+    if (o && k !== 'live' && o.full === it.name) { for (const f of PARSED) it[f] = o[f]; if (it.year == null || it.year === '') it.year = o.cyear; if (it.cast && !o.cast || it.dir && !o.dir) it._s = norm(it.name + ' ' + it.full + (it.cast ? ' ' + it.cast : '') + (it.dir ? ' ' + it.dir : '')); }
+    else if (o && k === 'live' && o.name === it.name) { it._cb = o._cb; it._cq = o._cq; it._ch = o._ch; it._s0 = it._s = o._s0 || o._s; it._ix = IX_V; }
+    else parseOne(lib, k, it);
+    if (++n % 1200 === 0) await new Promise(r => setTimeout(r));
+  }
+}
+/* a copy of the library to save: everything worked out, nothing that links titles together */
+function cacheCopy(lib) {
+  const skip = new Set(['versions', 'dup']);
+  const clean = it => { const o = {}; for (const f in it) if (!skip.has(f)) o[f] = it[f]; if (o.cname != null) { o.name = o.cname; o.year = o.cyear; } return o; };
+  const out = {};
+  for (const f of ['v', 'savedAt', 'mode', 'hasDates', 'fileName']) if (lib[f] !== undefined) out[f] = lib[f];
+  for (const k of KINDS) out[k] = (lib.allItems ? lib.allItems[k] : lib[k]).map(clean);
+  out.cats = {}; for (const k of KINDS) out.cats[k] = (lib.allCats ? lib.allCats[k] : lib.cats[k]).slice();
+  out.ixv = IX_V;
+  return out;
+}
+function saveIndexedSoon() {
+  clearTimeout(R.ixSave);
+  R.ixSave = setTimeout(() => idle(() => { if (LIB && LIB._fresh) { const lib = LIB; idb.set('lib:' + S.acct, cacheCopy(lib)).then(() => { lib._fresh = false; }).catch(() => {}); } }), 4000);
+}
+function indexLib(lib) { for (const _ of indexSteps(lib)); }
+function* indexSteps(lib) {
   lib.byKey = new Map();
   lib.byCat = { live: new Map(), movie: new Map(), series: new Map() };
+  let parsed = 0;
   for (const k of ['live', 'movie', 'series']) {
     const m = lib.byCat[k];
     for (const it of lib[k]) {
-      if (k !== 'live') {   // tidy titles; the provider's full name stays in it.full
-        const p = parseName(it.full || it.name);
-        it.full = p.full; it.name = p.title; if (!it.year && p.year) it.year = p.year;
-        it.cname = it.name; it.cyear = it.year || '';
-        it.q = p.quality; it.lang = p.langs; it.xtra = p.extra; it.dub = p.dub; it.sub = p.sub; it.cam = p.cam; it.mv = p.mv; it.kw = p.kw;
-        it.svc = p.svc || svcOfCat(lib, k, it.cat);
-        it._s = norm(p.title + ' ' + p.full + (it.cast ? ' ' + it.cast : '') + (it.dir ? ' ' + it.dir : ''));
-        const ot = S.acct ? OTitles.get(it) : ''; if (ot) it._s += ' ' + norm(ot);
-      } else it._s = norm(it.name);
+      if (it._ix !== IX_V) { parseOne(lib, k, it); parsed++; }
+      else if (k !== 'live' && it._tk) _tk.set(it.cname, it._tk);
+      if (k !== 'live' && S.acct) { const ot = OTitles.get(it); if (ot) { const n = norm(ot); if (!it._s.includes(n)) it._s += ' ' + n; } }
       lib.byKey.set(k + ':' + it.id, it);
       let a = m.get(it.cat); if (!a) m.set(it.cat, a = []); a.push(it);
     }
     const known = new Set(lib.cats[k].map(c => c.id));
     for (const id of m.keys()) if (!known.has(id)) lib.cats[k].push({ id, name: (id === 'undefined' || id === 'null' || !id) ? 'Other' : id });
     lib.cats[k] = lib.cats[k].filter(c => m.has(c.id));
+    yield;
   }
   lib.live.sort((a, b) => (a.num || 0) - (b.num || 0));
   const byAdded = (a, b) => b.added - a.added;
@@ -1784,15 +1848,95 @@ function indexLib(lib) {
   for (const k of ['live', 'movie', 'series']) for (const c of lib.cats[k]) lib.catName[k + ':' + c.id] = c.name;
   lib.allItems = { live: lib.live, movie: lib.movie, series: lib.series };
   lib.allCats = { live: lib.cats.live.slice(), movie: lib.cats.movie.slice(), series: lib.cats.series.slice() };
-  applyCatFilters(lib);
+  if (parsed) lib._fresh = true;   // save the worked-out library once things are quiet
+  yield* filterSteps(lib);
 }
 const catName = (k, id) => (LIB.catName[k + ':' + id]) || '';
+
+
+/* =====================================================================
+   CHANNEL VERSIONS — "SWE| TV 6", "SWE| TV 6 HD" and "SWE| TV 6 HEVC" are one channel,
+   and a version without guide info shows the guide of one that has it
+   ===================================================================== */
+const CH_RES = [[/\b(UHD|4K|2160P?)\b|ᵁᴴᴰ/i, 4], [/\b(FHD|1080[PI]?|FULL ?HD)\b|ᶠᴴᴰ/i, 3], [/\b(HD|720P?)\b|ᴴᴰ/i, 2], [/\b(SD|576[PI]?|480P?|LQ)\b/i, 1]];
+const CH_HEVC = /\b(HEVC|H\.?265|X265)\b/i;
+const CH_TAGS = /[\[(]\s*(?:UHD|4K|FHD|HD|SD|HEVC|H\.?265|50 ?FPS|60 ?FPS|RAW)\s*[\])]|\b(?:UHD|4K|2160P?|FHD|FULL ?HD|1080[PI]?|HD|720P?|SD|576[PI]?|480P?|LQ|HQ|HEVC|H\.?265|X265|H\.?264|AVC|50 ?FPS|60 ?FPS|RAW|BACKUP|BKP|ALT|MULTI(?:AUDIO)?)\b|[ᴴᴰᶠᵁ]+/gi;
+function chanParse(it) {
+  const n = String(it.name || '');
+  let q = 0; for (const [re, s] of CH_RES) if (re.test(n)) { q = s; break; }
+  it._ch = CH_HEVC.test(n);
+  if (!q) q = it._ch ? 2 : 1.5;   // no quality word: between SD and HD (HEVC without one is usually HD)
+  it._cq = q;
+  it._cb = norm(n.replace(CH_TAGS, ' ')).replace(/[^\p{L}\p{N}+]+/gu, ' ').replace(/\s+/g, ' ').trim();   // "+1" channels stay their own
+}
+let _hevcOk = null;
+function hevcOk() {
+  if (_hevcOk == null) { try { _hevcOk = !!(window.ReelboxApp && window.ReelboxApp.hevc && window.ReelboxApp.hevc()); } catch { _hevcOk = false; } }
+  return _hevcOk;
+}
+const chanPick = () => store.get('chanpick:' + S.acct, {}) || {};
+function chanScore(c, mode) {
+  const hevcFirst = mode === 'hevc' || (mode === 'auto' && hevcOk());
+  return c._cq * 10 + (c._ch ? (hevcFirst ? 15 : -3) : 0) + (/\b(RAW|BACKUP|BKP|ALT)\b/i.test(c.name) ? -1 : 0);
+}
+function groupChannels(lib) {
+  const mode = prefs().chanVer || 'auto', pick = chanPick();
+  for (const c of lib.allItems.live) { c.versions = null; c.dup = false; if (c._s0) c._s = c._s0; if (!c._cb && c._ix !== IX_V) chanParse(c); }
+  // one guide for every version: versions without a guide id borrow one from a version that has it (any category)
+  const gsrc = new Map(), byBase = new Map();
+  for (const c of lib.allItems.live) { if (!c._cb) continue; let a = byBase.get(c._cb); if (!a) byBase.set(c._cb, a = []); a.push(c); }
+  for (const a of byBase.values()) {
+    if (a.length < 2) continue;
+    const src = a.find(c => c.eid); if (!src) continue;
+    for (const c of a) if (!c.eid) gsrc.set(String(c.id), String(src.id));
+  }
+  lib._gsrc = gsrc; lib._gfam = byBase;
+  if (mode === 'off') { lib.liveU = lib.live; return; }
+  // one row per channel in each category
+  const fam = new Map();
+  for (const c of lib.live) { if (!c._cb) continue; const key = c.cat + '|' + c._cb; let a = fam.get(key); if (!a) fam.set(key, a = []); a.push(c); }
+  for (const [key, a] of fam) {
+    if (a.length < 2) continue;
+    a.sort((x, y) => chanScore(y, mode) - chanScore(x, mode) || (x.num || 0) - (y.num || 0));
+    const want = pick[key]; if (want) { const i = a.findIndex(c => String(c.id) === String(want)); if (i > 0) a.unshift(a.splice(i, 1)[0]); }
+    a.forEach((c, i) => { c.versions = a; c.dup = i > 0; c._fk = key; });
+    a[0]._s = a.map(c => c._s0 || c._s).join(' ');   // search finds the channel by any version's name
+  }
+  lib.liveU = lib.live.filter(c => !c.dup);
+}
+const chanRep = c => c && c.k === 'live' && c.dup && c.versions ? c.versions[0] : c;
+const guideSid = sid => { const k = String(sid); return (LIB && LIB._gsrc && LIB._gsrc.get(k)) || k; };
+function guideAlt(sid) {   // another version with its own guide id, for when this one's guide comes back empty
+  const c = LIB && LIB.byKey.get('live:' + sid); if (!c || !c._cb || !LIB._gfam) return null;
+  const a = LIB._gfam.get(c._cb) || []; const o = a.find(x => x !== c && x.eid && String(x.id) !== guideSid(sid));
+  return o ? String(o.id) : null;
+}
+function chanVersionLabel(c) {
+  const q = c._cq >= 4 ? '4K' : c._cq >= 3 ? 'Full HD' : c._cq >= 2 ? 'HD' : c._cq <= 1 ? 'SD' : '';
+  return [q, c._ch ? 'HEVC' : '', c.eid ? '' : tr('guide from another version')].filter(Boolean);
+}
+function pickChanVersion(it) {
+  const c = chanRep(it); if (!c || !c.versions) return;
+  const key = c._fk, cur = c.versions[0];
+  const m = showModal(`<div class="m-pad"><span class="tag">${c.versions.length} versions</span><h2>${esc(c.name)}</h2><p class="muted" style="margin:0 0 14px">${tr('Pick the version this channel plays. StreamMe remembers it.')}</p>`
+    + `<div class="ver-list">${c.versions.map((v, i) => `<button class="ver-row${v === cur ? ' cur' : ''}" data-vi="${i}"><span class="ver-main"><b>${esc(v.name)}</b><span class="ver-chips">${chanVersionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${v.num ? `<span class="chip">${tr('No.')} ${v.num}</span>` : ''}</span></span><span class="ver-side">${v === cur ? I.check : I.play}</span></button>`).join('')}</div>`
+    + `<div class="acts" style="margin-top:12px"><button class="btn sm" data-vi="auto">${tr('Choose automatically')}</button></div></div>`, 'small');
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-vi]'); if (!b) return;
+    const p = chanPick();
+    if (b.dataset.vi === 'auto') delete p[key]; else p[key] = String(c.versions[+b.dataset.vi].id);
+    store.set('chanpick:' + S.acct, p); closeModal();
+    applyCatFilters(); render();
+    const now = LIB.byKey.get('live:' + (p[key] || c.versions[0].id));
+    if (b.dataset.vi !== 'auto' && now) playLive(now);
+  });
+}
 
 /* =====================================================================
    CATEGORIES — picker, pinned / hidden / locked, parental PIN
    ===================================================================== */
 const KINDS = ['live', 'movie', 'series'];
-const LIB_V = 4;   // bump when the library format changes (forces a fresh download)
+const LIB_V = 5;   // bump when the library format changes (forces a fresh download)
 const CatPrefs = {
   d: null,
   load() {
@@ -1818,12 +1962,12 @@ const Pin = {
   clear() { store.del(this.key()); }
 };
 const _kidsCat = new Map();
-function catVisible(k, id) {
+function catVisible(k, id, lib) {
   if (!CatPrefs.d) return true;
   if (R.kids) { const ck = k + ':' + id; if (!_kidsCat.has(ck)) _kidsCat.set(ck, kidsCat(k, id)); if (!_kidsCat.get(ck)) return false; }
   if (CatPrefs.has('hidden', k, id)) return false;
   if (!S.unlocked && Pin.isSet() && CatPrefs.has('locked', k, id)) return false;
-  if (k === 'live' && typeof Countries !== 'undefined' && !Countries.allows(id)) return false;
+  if (k === 'live' && typeof Countries !== 'undefined' && !Countries.allows(id, lib)) return false;
   return true;
 }
 const itemVisible = it => !!it && catVisible(it.k, it.cat);
@@ -1831,17 +1975,22 @@ function histVisible(h) {
   const it = LIB.byKey.get(h.k === 'ep' ? 'series:' + h.seriesId : h.k + ':' + h.id);
   return !it || itemVisible(it);
 }
-function applyCatFilters(lib = LIB) {
-  if (!lib || !lib.allItems) return;
+/* The library work can run in one go, or in steps with a pause between them (background updates),
+   so a cheap TV box never freezes for seconds. */
+function applyCatFilters(lib = LIB) { if (!lib || !lib.allItems) return; for (const _ of filterSteps(lib)); }
+const stepPause = () => new Promise(r => setTimeout(r, 0));
+async function runSteps(gen) { for (const _ of gen) await stepPause(); }
+function* filterSteps(lib) {
   R.kids = Profiles.isKids(); _kidsCat.clear();
   const hideAdult = R.kids || (Pin.isSet() && !S.unlocked);
   HiddenTitles.reset(); const hid = new Set(HiddenTitles.get());
   _fr = null; _genreCache.clear();
   for (const k of KINDS) {
-    lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat) && !(hideAdult && it.adult) && !hid.has(k + ':' + it.id));
-    lib.cats[k] = lib.allCats[k].filter(c => catVisible(k, c.id));
+    lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat, lib) && !(hideAdult && it.adult) && !hid.has(k + ':' + it.id));
+    lib.cats[k] = lib.allCats[k].filter(c => catVisible(k, c.id, lib));
+    yield;
   }
-  groupVersions(lib);
+  yield* groupSteps(lib);
   const byAdded = (a, b) => b.added - a.added;
   lib.recentMovies = lib.movieU.slice().sort(byAdded);
   lib.recentSeries = lib.seriesU.slice().sort(byAdded);
@@ -1934,7 +2083,7 @@ const Countries = (() => {
     if (GROUP[code]) return tr(GROUP[code]);
     try { return new Intl.DisplayNames([uiLang() === 'sv' ? 'sv' : 'en'], { type: 'region' }).of(code) || code; } catch { return code; }
   }
-  function allows(catId) { const c = get(); if (!c) return true; const code = codeOf(catId); return code === 'OTHER' ? !!c.other : c.on.includes(code); }
+  function allows(catId, lib) { const c = get(); if (!c) return true; const code = codeOf(catId, lib || LIB); return code === 'OTHER' ? !!c.other : c.on.includes(code); }
   function stats(lib = LIB) {
     const n = new Map();
     for (const it of lib.allItems.live) { const c = codeOf(it.cat, lib); n.set(c, (n.get(c) || 0) + 1); }
@@ -1985,26 +2134,105 @@ const Countries = (() => {
   }
   return { codeOf, allows, stats, summary, pick, worthAsking, label, get, asked: () => get() !== null };
 })();
+/* =====================================================================
+   CHANNEL LISTS — Favorites plus lists of your own (Sport, News…), in your own order.
+   Inside a list, channel up/down and the number keys follow the list.
+   ===================================================================== */
+const ChanLists = {
+  all() { return (store.get(pkey('chanLists'), []) || []).filter(l => l && l.id); },
+  save(l) { store.set(pkey('chanLists'), l); },
+  get(id) { return this.all().find(x => x.id === id); },
+  create(name) { const l = this.all(), x = { id: 'l' + Date.now().toString(36), name: String(name || '').trim().slice(0, 40) || tr('My channels'), keys: [] }; l.push(x); this.save(l); return x; },
+  update(id, f) { const l = this.all(), x = l.find(y => y.id === id); if (x) { f(x); this.save(l); } return x; },
+  remove(id) { this.save(this.all().filter(x => x.id !== id)); },
+  has(id, key) { const x = this.get(id); return !!x && x.keys.includes(key); },
+  toggle(id, key) { let on = false; this.update(id, x => { on = !x.keys.includes(key); x.keys = on ? [...x.keys, key] : x.keys.filter(k => k !== key); }); return on; }
+};
+const isListCat = c => c === '__fav' || String(c || '').startsWith('__l:');
+const listKeys = cat => cat === '__fav' ? Fav._l.filter(f => f.key.startsWith('live:')).map(f => f.key) : ((ChanLists.get(String(cat).slice(4)) || {}).keys || []);
+function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...ChanLists.all().map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
+function listPicker(it) {
+  const key = 'live:' + chanRep(it).id;
+  const m = showModal(`<div class="m-pad lists-pick"><h2>${tr('Add to a list')}</h2><p class="muted" style="margin:0 0 12px">${esc(it.name)}</p><div id="lpRows"></div>`
+    + `<div class="lp-new"><input class="ta" id="lpName" placeholder="${esc(tr('New list, e.g. Sport'))}" maxlength="40" autocomplete="off"><button class="btn" data-lp="new">${I.plus} ${tr('Create')}</button></div>`
+    + `<div class="acts" style="margin-top:14px"><button class="btn primary" data-act="close-modal">${tr('Done')}</button></div></div>`, 'small');
+  const draw = focus => {
+    const rows = [['__fav', tr('Favorites'), Fav.has(key) || (chanRep(it).versions || []).some(v => Fav.has('live:' + v.id))], ...ChanLists.all().map(l => ['__l:' + l.id, l.name, l.keys.includes(key)])];
+    $('#lpRows', m).innerHTML = rows.map(([id, name, on]) => `<button class="ct-row${on ? ' on' : ''}" data-lp="${esc(id)}" aria-pressed="${on}"><span class="ct-box">${on ? I.check : ''}</span><span class="ct-n">${esc(name)}</span><span class="muted">${fmtNum(listKeys(id).length)}</span></button>`).join('');
+    if (focus) { const f = $(`[data-lp="${focus}"]`, m); f && f.focus({ preventScroll: true }); }
+  };
+  draw();
+  const add = () => { const n = $('#lpName', m).value.trim(); if (!n) { $('#lpName', m).focus(); return; } const l = ChanLists.create(n); ChanLists.toggle(l.id, key); $('#lpName', m).value = ''; draw('__l:' + l.id); toast(tr('Added to') + ' ' + l.name); };
+  $('#lpName', m).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-lp]'); if (!b) return;
+    const id = b.dataset.lp;
+    if (id === 'new') return add();
+    if (id === '__fav') Fav.toggle(key); else { const on = ChanLists.toggle(id.slice(4), key); toast((on ? tr('Added to') : tr('Removed from')) + ' ' + (ChanLists.get(id.slice(4)) || {}).name); }
+    draw(id);
+  });
+  m._onClose = () => refreshLiveViews();
+}
+function listEditor(cat) {
+  const fav = cat === '__fav', id = fav ? null : String(cat).slice(4);
+  if (!fav && !ChanLists.get(id)) return;
+  let keys = listKeys(cat).filter(k => LIB.byKey.get(k));
+  const m = showModal(`<div class="m-pad list-edit"><h2>${fav ? tr('Favorites') : tr('Edit list')}</h2>`
+    + (fav ? '' : `<input class="ta" id="leName" value="${esc(ChanLists.get(id).name)}" maxlength="40" autocomplete="off" aria-label="${esc(tr('Name'))}" style="margin-bottom:12px">`)
+    + `<p class="muted" style="margin:0 0 10px">${tr('Move channels up or down. Number keys and channel up/down follow this order.')}</p><div id="leRows"></div>`
+    + `<div class="acts" style="margin-top:14px"><button class="btn primary" data-le="done">${tr('Done')}</button>${fav ? '' : `<button class="btn" data-le="delete">${I.trash} ${tr('Delete list')}</button>`}</div></div>`, 'small');
+  const save = () => { if (fav) Fav.setLiveOrder(keys); else ChanLists.update(id, x => { x.keys = keys.slice(); const n = $('#leName', m); if (n && n.value.trim()) x.name = n.value.trim().slice(0, 40); }); };
+  const draw = focus => {
+    $('#leRows', m).innerHTML = keys.length ? keys.map((k, i) => { const c = LIB.byKey.get(k); return `<div class="hr-row"><span class="le-no">${i + 1}</span><span class="hr-n">${esc(c ? c.name : k)}</span>`
+      + `<button class="icon-btn sm" data-le="up" data-k="${esc(k)}" title="${tr('Move up')}"${i ? '' : ' disabled'}>${I.chevU}</button><button class="icon-btn sm" data-le="down" data-k="${esc(k)}" title="${tr('Move down')}"${i < keys.length - 1 ? '' : ' disabled'}>${I.chevD}</button>`
+      + `<button class="icon-btn sm" data-le="del" data-k="${esc(k)}" title="${tr('Remove')}">${I.x}</button></div>`; }).join('')
+      : `<div class="empty small">${tr('No channels in this list yet.')}</div>`;
+    if (focus) { const f = $(focus, m); f && !f.disabled && f.focus({ preventScroll: true }); }
+  };
+  draw();
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-le]'); if (!b) return;
+    const a = b.dataset.le, k = b.dataset.k, i = keys.indexOf(k);
+    if (a === 'done') { save(); closeModal(); return; }
+    if (a === 'delete') { ChanLists.remove(id); R.state.live.cat = R.state.live.cat === cat ? '__all' : R.state.live.cat; R.state.guide.cat = R.state.guide.cat === cat ? '__all' : R.state.guide.cat; closeModal(); toast(tr('List deleted')); return; }
+    if (a === 'up' && i > 0) [keys[i - 1], keys[i]] = [keys[i], keys[i - 1]];
+    if (a === 'down' && i < keys.length - 1) [keys[i + 1], keys[i]] = [keys[i], keys[i + 1]];
+    if (a === 'del') keys.splice(i, 1);
+    save(); draw(a === 'del' ? null : `[data-le="${a}"][data-k="${CSS.escape(k)}"]`);
+  });
+  m._onClose = () => { save(); refreshLiveViews(); };
+}
+function newListPrompt(sk) {
+  const m = showModal(`<div class="m-pad"><h2>${tr('New channel list')}</h2><p class="muted" style="margin:0 0 12px">${tr('Give it a name, then add channels from their menu (hold a channel, right-click it or press Menu).')}</p>`
+    + `<input class="ta" id="nlName" placeholder="${esc(tr('e.g. Sport'))}" maxlength="40" autocomplete="off"><div class="acts" style="margin-top:14px"><button class="btn primary" data-nl="ok">${tr('Create')}</button><button class="btn" data-act="close-modal">${tr('Cancel')}</button></div></div>`, 'small');
+  const ok = () => { const n = $('#nlName', m).value.trim(); if (!n) { $('#nlName', m).focus(); return; } const l = ChanLists.create(n); closeModal(); R.state[sk || 'live'].cat = '__l:' + l.id; render(); toast(tr('List created')); };
+  $('#nlName', m).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+  m.addEventListener('click', e => { if (e.target.closest('[data-nl]')) ok(); });
+  setTimeout(() => $('#nlName', m) && $('#nlName', m).focus(), 80);
+}
+function refreshLiveViews() { if (R.view === 'live') { refreshCatBar('live', 'live'); fillChannels(); } else if (R.view === 'guide') render(); }
+
 const SPECIAL = {
   live: [['__all', 'All channels'], ['__fav', 'Favorites'], ['__recent', 'Recently watched']],
   movie: [['__all', 'All movies'], ['__fav', 'My List']],
   series: [['__all', 'All series'], ['__fav', 'My List']]
 };
-function catLabel(k, id) { const s = SPECIAL[k].find(x => x[0] === id); return s ? tr(s[1]) : catName(k, id) || tr('Category'); }
+function catLabel(k, id) { const s = specialCats(k).find(x => x[0] === id); return s ? tr(s[1]) : catName(k, id) || tr('Category'); }
 function validCat(k, sk) {
   const c = String(R.state[sk].cat || '__all');
-  if (c.startsWith('__') ? !SPECIAL[k].some(x => x[0] === c) : (!LIB.byCat[k].has(c) || !catVisible(k, c))) R.state[sk].cat = '__all';
+  if (c.startsWith('__') ? !specialCats(k).some(x => x[0] === c) : (!LIB.byCat[k].has(c) || !catVisible(k, c))) R.state[sk].cat = '__all';
 }
 function quickCatsHTML(k, sk) {
   const cur = R.state[sk].cat, pinned = CatPrefs.d.pinned[k];
-  const ids = [...SPECIAL[k].slice(0, 2).map(x => x[0]), ...pinned, ...CatPrefs.d.recent[k].filter(id => !pinned.includes(id)).slice(0, 4)];
+  const ids = [...(k === 'live' ? specialCats(k).filter(x => x[0] !== '__recent') : SPECIAL[k].slice(0, 2)).map(x => x[0]), ...pinned, ...CatPrefs.d.recent[k].filter(id => !pinned.includes(id)).slice(0, 4)];
   if (!ids.includes(cur)) ids.splice(2, 0, cur);
   const seen = new Set();
   return ids.filter(id => (id.startsWith('__') || (LIB.byCat[k].has(id) && catVisible(k, id))) && !seen.has(id) && seen.add(id))
     .map(id => { const p = pinned.includes(id); return `<button class="qcat${id === cur ? ' active' : ''}" data-act="qcat" data-k="${k}" data-sk="${sk}" data-cat="${esc(id)}" title="${esc(catLabel(k, id))}">${p ? I.starF : ''}${esc(catLabel(k, id))}</button>`; }).join('');
 }
 function catBarHTML(k, sk) {
-  return `<div class="cat-bar" data-k="${k}" data-sk="${sk}"><button class="cat-btn" data-act="catpick" data-k="${k}" data-sk="${sk}">${I.list}<span class="cb-l">Categories</span><b>${esc(catLabel(k, R.state[sk].cat))}</b>${I.chevD}</button><div class="quick-cats">${quickCatsHTML(k, sk)}</div></div>`;
+  const lists = k === 'live' ? (isListCat(R.state[sk].cat) ? `<button class="qcat qc-edit" data-act="list-edit" data-sk="${sk}" title="${esc(tr('Edit list'))}">${I.gear} ${tr('Edit')}</button>` : '') + `<button class="qcat qc-new" data-act="list-new" data-sk="${sk}" title="${esc(tr('New channel list'))}">${I.plus} ${tr('New list')}</button>` : '';
+  return `<div class="cat-bar" data-k="${k}" data-sk="${sk}"><button class="cat-btn" data-act="catpick" data-k="${k}" data-sk="${sk}">${I.list}<span class="cb-l">Categories</span><b>${esc(catLabel(k, R.state[sk].cat))}</b>${I.chevD}</button><div class="quick-cats">${quickCatsHTML(k, sk)}${lists}</div></div>`;
 }
 function refreshCatBar(sk, k) { const bar = $(`.cat-bar[data-sk="${sk}"]`); if (bar) bar.outerHTML = catBarHTML(k, sk); }
 function setCat(sk, k, id, rerender) {
@@ -2036,7 +2264,7 @@ function openCatPicker(k, sk) {
     else list = visible;
     if (qq) list = (grp === '__hidden' ? list : visible).filter(c => norm(c.name).includes(qq));
     if (!qq && !grp) list = [...list.filter(c => CatPrefs.has('pinned', k, c.id)), ...list.filter(c => !CatPrefs.has('pinned', k, c.id))];
-    const rows = [...(!qq && !grp ? SPECIAL[k].map(([id, name]) => ({ id, name, special: true })) : []), ...list];
+    const rows = [...(!qq && !grp ? specialCats(k).map(([id, name]) => ({ id, name, special: true })) : []), ...list];
     const cur = R.state[sk].cat, strip = grp && !grp.startsWith('__');
     $('#pkList', m).innerHTML = rows.length ? rows.map(c => {
       const pinned = !c.special && CatPrefs.has('pinned', k, c.id), hidden = !c.special && CatPrefs.has('hidden', k, c.id), locked = !c.special && CatPrefs.has('locked', k, c.id);
@@ -2125,7 +2353,12 @@ const EPG = {
   cache: new Map(), queue: [], active: 0, MAX: 3, TTL: 20 * 60e3,
   get(sid, limit = 4) {
     if (!LIB || LIB.mode !== 'api' || sid == null) return Promise.resolve([]);
-    const key = String(sid), c = this.cache.get(key);
+    const g = guideSid(sid), p = this._get(g, limit), alt = g === String(sid) ? guideAlt(sid) : null;
+    // nothing for this version: try another version of the same channel once, and remember it if it works
+    return alt ? p.then(d => d.length ? d : this._get(alt, limit).then(d2 => { if (d2.length && LIB._gsrc) LIB._gsrc.set(String(sid), alt); return d2; })) : p;
+  },
+  _get(key, limit) {
+    const c = this.cache.get(key);
     if (c && c.limit >= limit && Date.now() - c.t < this.TTL) return c.p;
     let res; const p = new Promise(r => { res = r; });
     this.cache.set(key, { t: Date.now(), limit, p, data: c && c.data });
@@ -2134,7 +2367,7 @@ const EPG = {
     this.pump();
     return p;
   },
-  peek(sid) { const c = this.cache.get(String(sid)); return c && c.data; },
+  peek(sid) { const c = this.cache.get(guideSid(sid)); return c && c.data; },
   pump() {
     while (this.active < this.MAX && this.queue.length) {
       const job = this.queue.pop();   // newest first = what's on screen right now
@@ -2145,7 +2378,7 @@ const EPG = {
         .finally(() => { this.active--; this.pump(); });
     }
   },
-  full(sid) { return api(`action=get_simple_data_table&stream_id=${eu(sid)}`).then(normEpg).catch(() => []); }
+  full(sid) { return api(`action=get_simple_data_table&stream_id=${eu(guideSid(sid))}`).then(normEpg).catch(() => []); }
 };
 function normEpg(r) {
   const t = v => Date.parse(String(v || '').replace(' ', 'T'));
@@ -2177,7 +2410,8 @@ function readServerInfo(info) {
 /* ---------- programmes: the short list plus full listings (for earlier hours), one index for both ---------- */
 EPG.fullCache = new Map();
 EPG.fullQ = []; EPG.fullActive = 0;
-EPG.fullGet = function (sid) {
+EPG.fullGet = function (sid0) {
+  const sid = guideSid(sid0);
   const c = this.fullCache.get(String(sid));
   if (c && Date.now() - c.t < 30 * 60e3) return c.p;
   let res; const p = new Promise(r => { res = r; });
@@ -2192,7 +2426,7 @@ EPG.fullGet = function (sid) {
   pump(); return p;
 };
 function progList(sid) {
-  const s = EPG.peek(sid) || [], f = (EPG.fullCache.get(String(sid)) || {}).data;
+  const s = EPG.peek(sid) || [], f = (EPG.fullCache.get(guideSid(sid)) || {}).data;
   if (!f || !f.length) return s;
   const seen = new Set(), out = [];
   for (const x of [...f, ...s]) { const k = x.start + '|' + x.title; if (!seen.has(k)) { seen.add(k); out.push(x); } }
@@ -2352,7 +2586,8 @@ const NumJump = {
     const n = parseInt(this.buf, 10); this.buf = '';
     const el = $('#numJump'); if (el) el.classList.remove('show');
     if (!n || !LIB) return;
-    const it = LIB.live.find(c => c.num === n);
+    const cat = R.view === 'guide' ? R.state.guide.cat : R.state.live.cat;
+    const it = (R.view === 'live' || R.view === 'guide') && isListCat(cat) ? itemsFor('live', cat)[n - 1] : LIB.live.find(c => c.num === n);   // inside a list: its own numbers
     if (!it) { toast(`There’s no channel ${n}`); return; }
     playLive(it);
   }
@@ -2433,6 +2668,7 @@ function startApp(lib) {
   $('#app').classList.remove('hidden');
   updateAvatar();
   route();
+  if (LIB._fresh) saveIndexedSoon();
   Reminders.sync();
   EpWatch.sync();
   if (Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
@@ -2456,8 +2692,10 @@ async function refreshLibrary(silent) {
   pill.classList.remove('hidden');
   try {
     const lib = await loadFresh(null, LIB);
-    await idb.set('lib:' + S.acct, lib);
-    LIB = lib; indexLib(LIB); seriesCache.clear();
+    await preParse(lib, LIB);   // in small steps, so the screen keeps working
+    await runSteps(indexSteps(lib));   // the old library stays in use until the new one is ready
+    LIB = lib; seriesCache.clear(); _fr = null; _genreCache.clear(); _kidsCat.clear();
+    LIB._fresh = true; saveIndexedSoon();
     if (!(R.view === 'live' && Player.isDocked())) render();
     if (!silent) toast('Library updated');
   } catch (e) {
@@ -2911,9 +3149,10 @@ function renderHome(m) {
 /* ---------- Browse (Movies / Series) ---------- */
 function itemsFor(kind, cat) {
   if (cat === '__all') return LIB[kind + 'U'] || LIB[kind];
-  if (cat === '__fav') return Fav.items(kind);
-  if (cat === '__recent') return Hist.list().filter(h => h.k === 'live').map(h => LIB.byKey.get('live:' + h.id)).filter(itemVisible);
-  return kind === 'live' ? (LIB.byCat[kind].get(cat) || []) : uniq(LIB.byCat[kind].get(cat) || []);
+  if (cat === '__fav') return kind === 'live' ? [...new Set(Fav.items(kind).map(chanRep))] : Fav.items(kind);
+  if (kind === 'live' && String(cat).startsWith('__l:')) return [...new Set(listKeys(cat).map(k => chanRep(LIB.byKey.get(k))).filter(itemVisible))];
+  if (cat === '__recent') return [...new Set(Hist.list().filter(h => h.k === 'live').map(h => chanRep(LIB.byKey.get('live:' + h.id))).filter(itemVisible))];
+  return kind === 'live' ? (LIB.byCat[kind].get(cat) || []).filter(c => !c.dup) : uniq(LIB.byCat[kind].get(cat) || []);
 }
 function catsHTML(kind) {
   const st = R.state[kind];
@@ -2993,8 +3232,9 @@ function chanEpgHTML(it) {
 function chanHTML(it, i) {
   const key = 'live:' + it.id, fav = Fav.has(key);
   const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
-  return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${it.num || i + 1}</span>`
+  return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${(R.livePos && R.livePos.get(it)) || it.num || i + 1}</span>`
     + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
+    + (it.versions && it.versions.length > 1 ? `<span class="cvers" data-act="chan-vers" data-key="${esc(key)}" role="button" title="${esc(tr('Versions'))}">${it.versions.length}</span>` : '')
     + (it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : '')
     + `<span class="star${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="Favorite" role="button">${fav ? I.starF : I.star}</span></button>`;
 }
@@ -3003,7 +3243,8 @@ function fillChannels() {
   let items = itemsFor('live', st.cat);
   const f = norm(($('#chanFilter') || {}).value || '').trim();
   if (f) { const terms = f.split(/\s+/); items = items.filter(it => terms.every(t => it._s.includes(t))); }
-  R.liveList = items;
+  R.liveList = items; R.liveNumbered = isListCat(st.cat) && !f;
+  R.livePos = R.liveNumbered ? new Map(items.map((c, j) => [c, j + 1])) : null;
   $('#chanCount').textContent = fmtNum(items.length);
   const box = $('#chanItems');
   if (!items.length) { box.innerHTML = `<div class="empty small">${st.cat === '__fav' ? 'No favorite channels yet. Use the ☆ next to a channel.' : 'No channels here.'}</div>`; return; }
@@ -3012,7 +3253,7 @@ function fillChannels() {
 }
 function playLive(it) {
   const st = R.state.live;
-  if (!itemsFor('live', st.cat).includes(it)) st.cat = (it.cat && LIB.byCat.live.has(it.cat) && catVisible('live', it.cat)) ? it.cat : '__all';
+  if (!itemsFor('live', st.cat).includes(chanRep(it))) st.cat = (it.cat && LIB.byCat.live.has(it.cat) && catVisible('live', it.cat)) ? it.cat : '__all';
   st.pending = it;
   if (R.view === 'live' && !R.q) { st.pending = null; refreshCatBar('live', 'live'); fillChannels(); selectChannel(it); }
   else go('live');
@@ -3086,6 +3327,7 @@ function renderGuide(m) {
 function fillGuide() {
   const body = $('#guideBody'); if (!body) return;
   const list = itemsFor('live', R.state.guide.cat);
+  R.guidePos = isListCat(R.state.guide.cat) ? new Map(list.map((c, j) => [c, j + 1])) : null;
   R.guideList = list; R.guideMode = guideMode();
   $('#gdDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   if (!list.length) { body.innerHTML = '<div class="empty small">No channels in this category.</div>'; return; }
@@ -3116,7 +3358,7 @@ function moveNowLine() {
 }
 function guideChanHTML(it, cls) {
   const key = 'live:' + it.id;
-  return `<button class="${cls}" data-act="gch" data-key="${esc(key)}" title="Watch ${esc(it.name)}"><span class="no">${it.num || ''}</span><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><span class="nm">${esc(it.name)}</span>${it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : ''}</button>`;
+  return `<button class="${cls}" data-act="gch" data-key="${esc(key)}" title="Watch ${esc(it.name)}"><span class="no">${(R.guidePos && R.guidePos.get(it)) || it.num || ''}</span><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><span class="nm">${esc(it.name)}</span>${it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : ''}</button>`;
 }
 function guideRowHTML(it) {
   return `<div class="gd-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gd-ch')}<div class="gd-progs">${gridProgsHTML(it)}</div></div>`;
@@ -3145,7 +3387,7 @@ function listProgsHTML(it) {
 }
 function guidePlay(it) {
   R.state.live.cat = R.state.guide.cat;
-  if (IS_APP) { R.liveList = R.guideList || itemsFor('live', R.state.guide.cat); selectChannel(it); }
+  if (IS_APP) { R.liveList = R.guideList || itemsFor('live', R.state.guide.cat); R.liveNumbered = !R.guideList && isListCat(R.state.guide.cat); selectChannel(it); }
   else playLive(it);
 }
 function openProg(sid, i) {
@@ -3228,6 +3470,16 @@ const prefs = () => Object.assign({ subSize: 'm', subBg: 'shadow', startWith: 'h
    SWEDISH INTERFACE — interface text is translated as it appears; titles, channels and categories are left alone
    ===================================================================== */
 const SV = {
+  'Storage': 'Lagring', 'Working it out…': 'Räknar…', 'Pictures': 'Bilder', 'Manage': 'Hantera', 'Free space': 'Ledigt utrymme', 'Clearing pictures frees space; they load again as you browse.': 'Att rensa bilder frigör utrymme; de laddas igen när du bläddrar.',
+  'This browser keeps': 'Webbläsaren sparar', 'for StreamMe (your library, so it opens quickly).': 'för StreamMe (ditt bibliotek, så att det öppnas snabbt).', 'Pictures cleared': 'Bilderna är rensade',
+  'Stream info': 'Strömninfo', 'Show stream info': 'Visa strömninfo', 'Player': 'Spelare', 'Browser': 'Webbläsare', 'Picture': 'Bild', 'Bitrate': 'Bithastighet', 'Codecs': 'Kodekar', 'Dropped frames': 'Tappade bildrutor', 'Buffered': 'Buffrat',
+  'Add to a list…': 'Lägg till i en lista…', 'Add to a list': 'Lägg till i en lista', 'New list, e.g. Sport': 'Ny lista, t.ex. Sport', 'Create': 'Skapa', 'Added to': 'Tillagd i', 'Removed from': 'Borttagen från', 'My channels': 'Mina kanaler',
+  'Edit list': 'Redigera lista', 'Move channels up or down. Number keys and channel up/down follow this order.': 'Flytta kanaler upp eller ner. Sifferknappar och kanal upp/ner följer den här ordningen.', 'Delete list': 'Ta bort lista', 'List deleted': 'Listan är borttagen',
+  'No channels in this list yet.': 'Inga kanaler i listan än.', 'New channel list': 'Ny kanallista', 'Give it a name, then add channels from their menu (hold a channel, right-click it or press Menu).': 'Ge den ett namn och lägg sedan till kanaler från deras meny (håll in en kanal, högerklicka eller tryck på Meny).',
+  'e.g. Sport': 't.ex. Sport', 'List created': 'Listan är skapad', 'New list': 'Ny lista',
+  'Channel versions': 'Kanalversioner', 'When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.': 'När en kanal finns i flera versioner (HD, HEVC, SD…) visas den som en rad och den bästa spelas.',
+  'HD first': 'HD först', 'HEVC first': 'HEVC först', 'guide from another version': 'tablå från en annan version', 'Pick the version this channel plays. StreamMe remembers it.': 'Välj vilken version kanalen spelar. StreamMe kommer ihåg det.',
+  'No.': 'Nr', 'Choose automatically': 'Välj automatiskt', 'Add to Favorites': 'Lägg till i Favoriter', 'Remove from Favorites': 'Ta bort från Favoriter', 'Added to Favorites': 'Tillagd i Favoriter', 'Removed from Favorites': 'Borttagen från Favoriter',
   'Download': 'Ladda ner', 'Downloads': 'Nedladdningar', 'Downloaded': 'Nedladdad', 'Downloading': 'Laddar ner', 'Waiting to download': 'Väntar på att laddas ner', 'Waiting for the network…': 'Väntar på nätverket…', 'Download failed': 'Nedladdningen misslyckades', 'The file is gone': 'Filen finns inte längre',
   'Couldn’t start the download': 'Kunde inte starta nedladdningen', 'Saved for later: it downloads when you’re on Wi-Fi': 'Sparad till senare: den laddas ner när du är på wifi', 'Downloading. Your account allows one stream, so streaming waits until it’s done.': 'Laddar ner. Ditt konto tillåter en ström, så streaming får vänta tills den är klar.',
   'Your account allows one stream at a time, so streaming waits while something downloads.': 'Ditt konto tillåter en ström åt gången, så streaming får vänta medan något laddas ner.', 'Nothing downloaded yet.': 'Inget nedladdat än.', 'Use Download on a film or an episode to watch it without a connection.': 'Tryck på Ladda ner på en film eller ett avsnitt för att se den utan uppkoppling.',
@@ -3642,19 +3894,25 @@ function cardMenu(card) {
   if (!it && card.dataset.hist) { const h = Hist.get(key) || (R.nextEps && R.nextEps.get(key)); if (h) it = LIB.byKey.get(h.k === 'ep' ? 'series:' + h.seriesId : h.key); }
   if (!it) return;
   const fav = Fav.has(it.k + ':' + it.id), w = it.k !== 'live' && isWatched(it);
+  const live = it.k === 'live', cv = live && chanRep(it).versions;
   const rows = [
-    ['menu-fav', fav ? I.check + ' Remove from My List' : I.plus + ' Add to My List'],
+    ...(live ? [['menu-open', I.play + ' ' + tr('Watch')]] : []),
+    ['menu-fav', live ? (fav ? I.starF + ' ' + tr('Remove from Favorites') : I.star + ' ' + tr('Add to Favorites')) : fav ? I.check + ' Remove from My List' : I.plus + ' Add to My List'],
+    ...(live ? [['menu-lists', I.list + ' ' + tr('Add to a list…')]] : []),
+    ...(cv && cv.length > 1 ? [['menu-chanvers', I.list + ` ${tr('Versions')} (${cv.length})`]] : []),
     ...(it.k === 'movie' ? [['menu-watched', w ? I.restart + ' Mark as unwatched' : I.check + ' Mark as watched']] : []),
     ...(it.k === 'series' && Hist.list().some(h => h.k === 'ep' && String(h.seriesId) === String(it.id)) ? [['menu-watched', I.x + ' Remove from Continue watching']] : []),
     ...(it.versions && it.versions.length > 1 ? [['menu-versions', I.list + ` Versions (${it.versions.length})`]] : []),
     ...(it.k !== 'live' ? [['menu-hide', I.eyeOff + ' Hide this title']] : []),
-    ['menu-open', I.info + ' Details']
+    ...(live ? [] : [['menu-open', I.info + ' Details']])
   ];
   const m = showModal(`<div class="m-pad card-menu"><h3>${esc(it.name)}${it.year ? ` <span class="muted">${esc(it.year)}</span>` : ''}</h3>${rows.map(([a, l]) => `<button class="cm-row" data-cm="${a}">${l}</button>`).join('')}</div>`, 'small');
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-cm]'); if (!b) return;
     const a = b.dataset.cm; closeModal();
-    if (a === 'menu-fav') { const on = Fav.toggle(it.k + ':' + it.id); refreshFavButtons(it.k + ':' + it.id, on); toast(on ? 'Added to My List' : 'Removed from My List'); }
+    if (a === 'menu-fav') { Fav.toggle(it.k + ':' + it.id); if (live && R.view === 'live') fillChannels(); }
+    if (a === 'menu-lists') listPicker(it);
+    if (a === 'menu-chanvers') pickChanVersion(it);
     if (a === 'menu-watched') { setWatched(it, it.k === 'movie' ? !w : true); toast(it.k === 'movie' ? (w ? 'Marked as unwatched' : 'Marked as watched') : 'Removed from Continue watching'); render(); }
     if (a === 'menu-versions') { if (it.k === 'movie') pickVersion(it, v => playMovie(v, undefined, true), true); else openSeries(it); }
     if (a === 'menu-hide') { HiddenTitles.toggle(it); applyCatFilters(); render(); toast('Hidden. Show hidden titles again in Settings.'); }
@@ -3663,15 +3921,15 @@ function cardMenu(card) {
 }
 let _lp = null, _lpFired = false;
 document.addEventListener('touchstart', e => {
-  const c = e.target.closest && e.target.closest('.card'); if (!c || e.target.closest('.fav-btn')) return;
+  const c = e.target.closest && e.target.closest('.card, .chan, .gd-ch, .gl-ch, .ncard'); if (!c || !c.dataset.key || e.target.closest('.fav-btn, .star, .cvers')) return;
   _lpFired = false; clearTimeout(_lp);
   _lp = setTimeout(() => { if (Date.now() - (R.menuAt || 0) < 900) return; _lpFired = true; setTimeout(() => { _lpFired = false; }, 900); if (navigator.vibrate) try { navigator.vibrate(15); } catch {} cardMenu(c); }, 550);
 }, { passive: true });
 ['touchend', 'touchmove', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(_lp), { passive: true }));
 // the tap that ends a long press must not also open the poster or close the menu
 document.addEventListener('click', e => { if (_lpFired) { e.preventDefault(); e.stopImmediatePropagation(); _lpFired = false; } }, true);
-document.addEventListener('contextmenu', e => { const c = e.target.closest && e.target.closest('.card'); if (c && LIB) { e.preventDefault(); if (Date.now() - (R.menuAt || 0) > 900) cardMenu(c); } });
-document.addEventListener('keydown', e => { if ((e.key === 'ContextMenu' || e.key === 'Menu') && document.activeElement && document.activeElement.classList.contains('card')) { e.preventDefault(); cardMenu(document.activeElement); } });
+document.addEventListener('contextmenu', e => { const c = e.target.closest && e.target.closest('.card, .chan, .gd-ch, .gl-ch, .ncard'); if (c && c.dataset.key && LIB) { e.preventDefault(); if (Date.now() - (R.menuAt || 0) > 900) cardMenu(c); } });
+document.addEventListener('keydown', e => { const a = document.activeElement; if ((e.key === 'ContextMenu' || e.key === 'Menu') && a && a.matches && a.matches('.card, .chan, .gd-ch, .gl-ch, .ncard') && a.dataset.key) { e.preventDefault(); cardMenu(a); } });
 
 // ---------- filters on the Movies and Series pages ----------
 const FILTERS = {
@@ -4519,6 +4777,23 @@ function playDownload(key) {
 }
 setInterval(() => { if (Downloads.ok() && $('.modal') && ($('.modal')._it || $('.modal')._series) && Downloads.list().some(d => d.state === 'running' || d.state === 'queued')) { Downloads._t = 0; refreshDlButtons(); } }, 3000);
 
+/* ---------- storage: what StreamMe keeps on this device ---------- */
+async function fillStorage(root) {
+  const box = $('#stoBox', root); if (!box) return;
+  let s = null;
+  try { if (window.ReelboxApp && window.ReelboxApp.storage) s = JSON.parse(window.ReelboxApp.storage()); } catch {}
+  if (s && s.library != null) {
+    const row = (l, v, btn = '') => `<div class="set-row sto-row"><span>${tr(l)}</span><b>${fmtBytes(Math.max(0, v || 0))}</b>${btn}</div>`;
+    box.innerHTML = row('Library', s.library) + row('Pictures', s.pictures, `<button class="btn sm" data-act="clear-pics">${tr('Clear')}</button>`)
+      + (Downloads.ok() ? row('Downloads', s.downloads, `<button class="btn sm" data-act="dl-page">${tr('Manage')}</button>`) : '')
+      + (s.free > 0 ? row('Free space', s.free) : '')
+      + `<p class="muted" style="font-size:13px;margin:6px 0 0">${tr('Clearing pictures frees space; they load again as you browse.')}</p>`;
+  } else if (navigator.storage && navigator.storage.estimate) {
+    try { const e = await navigator.storage.estimate(); box.innerHTML = `<p class="muted" style="font-size:14px;margin:0">${tr('This browser keeps')} ${fmtBytes(e.usage || 0)} ${tr('for StreamMe (your library, so it opens quickly).')}</p>`; }
+    catch { box.innerHTML = ''; }
+  } else box.innerHTML = '';
+}
+
 /* =====================================================================
    PROFILE & SETTINGS PANEL — slides up from the bottom on phones, in from the right everywhere else
    ===================================================================== */
@@ -4590,6 +4865,7 @@ function settingsHTML() {
     + `<h4>Home screen</h4><div class="set-row"><span class="muted" style="min-width:0;flex:1">${tr('Show, hide and order the rows on Home.')}</span><button class="btn sm" data-act="home-rows">Customize</button></div>`
     + (window.ReelboxApp && !document.documentElement.classList.contains('tv') ? `<h4>Sound with the screen off</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.</p><div class="set-row"><div class="seg" data-pref="bgAudio">${[['off', 'Off'], ['on', 'On']].map(([v, l]) => `<button data-v="${v}"${(prefs().bgAudio || 'off') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>` : '')
     + (Downloads.ok() ? `<h4>Downloads</h4><div class="set-row"><span>Over mobile data</span><div class="seg" data-pref="dlMobile">${[['off', 'Off'], ['on', 'On']].map(([v, l]) => `<button data-v="${v}"${(prefs().dlMobile || 'off') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>` : '')
+    + `<h4>Channel versions</h4><p class="muted" style="font-size:14px;margin:0 0 10px">When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.</p><div class="set-row"><div class="seg" data-pref="chanVer" data-re="1">${[['auto', 'Automatic'], ['best', 'HD first'], ['hevc', 'HEVC first'], ['off', 'Every version separately']].map(([v, l]) => `<button data-v="${v}"${(prefs().chanVer || 'auto') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + `<h4>Mobile data saver</h4><p class="muted" style="font-size:14px;margin:0 0 10px">On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.</p><div class="set-row"><div class="seg" data-pref="dataSaver" data-re="1">${[['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button data-v="${v}"${(prefs().dataSaver || 'on') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + `<h4>Interface language</h4><div class="set-row"><div class="seg" data-pref="uiLang">${[['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiLang || 'auto') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + `<h4>Text size</h4><div class="set-row"><div class="seg" data-pref="uiScale">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiScale || 'm') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
@@ -4601,11 +4877,13 @@ function settingsHTML() {
         ? `A PIN is set. ${KINDS.reduce((n, k) => n + CatPrefs.d.locked[k].length, 0)} categories are locked. Lock or unlock categories with the ${I.lock.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} button in Categories.`
         : 'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.'}</p>`
     + `<div class="acts">${Pin.isSet() ? `<button class="btn" data-act="pin-set">Change PIN</button><button class="btn" data-act="pin-remove">Remove PIN</button>` : `<button class="btn" data-act="pin-set">${I.lock} Set a PIN</button>`}</div>`
+    + `<h4>Storage</h4><div id="stoBox" class="sto"><p class="muted" style="font-size:14px;margin:0">${tr('Working it out…')}</p></div>`
     + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`
     + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only in this browser.</p>`
     + `<button class="btn" data-act="clear-hist">Clear watch history</button></div>`;
 }
 function bindSettings(m) {
+  fillStorage(m);
   $$('input[name=lf]', m).forEach(r => r.addEventListener('change', () => { S.settings.liveFmt = r.value; store.set('settings', S.settings); toast('Saved — applies to the next channel you open'); }));
   $$('.seg[data-pref] button', m).forEach(b => b.addEventListener('click', () => {
     const seg = b.parentElement; setPref(seg.dataset.pref, b.dataset.v);
@@ -4891,7 +5169,17 @@ const Player = (() => {
     out.push({ head: 'Sleep timer' });
     for (const [l, v] of [['Off', 0], ['15 minutes', 15], ['30 minutes', 30], ['60 minutes', 60], ['90 minutes', 90], ...(cur && cur.kind !== 'live' ? [['End of this ' + (cur.kind === 'ep' ? 'episode' : 'movie'), 'end']] : [])])
       out.push({ label: l, on: v === 'end' ? sleepEnd : !v && !sleepT && !sleepEnd, set: () => setSleep(v) });
+    out.push({ head: 'Stream info' });
+    out.push({ label: tr('Show stream info'), on: false, set: () => setTimeout(streamInfo, 50) });
     return out;
+  }
+  function streamInfo() {
+    const rows = [['Player', hls ? 'HLS (hls.js)' : mpg ? 'MPEG-TS (mpegts.js)' : tr('Browser')], ['Picture', m.videoWidth ? `${m.videoWidth}×${m.videoHeight}` : '?']];
+    try { if (hls && hls.levels && hls.levels[hls.currentLevel]) { const L = hls.levels[hls.currentLevel]; if (L.bitrate) rows.push(['Bitrate', Math.round(L.bitrate / 1000) + ' kbit/s']); if (L.codecSet || L.videoCodec) rows.push(['Codecs', [L.videoCodec, L.audioCodec].filter(Boolean).join(' · ') || L.codecSet]); } } catch {}
+    try { const q = m.getVideoPlaybackQuality && m.getVideoPlaybackQuality(); if (q && q.droppedVideoFrames) rows.push(['Dropped frames', String(q.droppedVideoFrames)]); } catch {}
+    try { if (m.buffered.length) rows.push(['Buffered', Math.max(0, Math.round(m.buffered.end(m.buffered.length - 1) - m.currentTime)) + ' s']); } catch {}
+    if (cur && cur.curExt) rows.push(['Stream', String(cur.curExt).toUpperCase()]);
+    toast(rows.map(([k, v]) => `${tr(k)}: ${v}`).join(' · '));
   }
   function toggleMenu(kind) {
     if (!menu.classList.contains('hidden') && menu.dataset.kind === kind) { menu.classList.add('hidden'); return; }
@@ -5122,6 +5410,10 @@ document.addEventListener('click', e => {
     case 'flt-clear': { const st = R.state[a.dataset.kind]; st.f = {}; $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters`; fillGrid(a.dataset.kind); break; }
     case 'surprise': closeModal(); Panel.close(); surprise(a.dataset.kind || ''); break;
     case 'panel': Panel.toggle(); break;
+    case 'clear-pics': try { window.ReelboxApp.clearPictures(); } catch {} toast('Pictures cleared'); setTimeout(() => fillStorage($('#panel')), 1200); break;
+    case 'list-edit': listEditor(R.state[a.dataset.sk || 'live'].cat); break;
+    case 'list-new': newListPrompt(a.dataset.sk); break;
+    case 'chan-vers': e.stopPropagation(); if (it) pickChanVersion(it); break;
     case 'dl': {
       if (!it) break;
       const go = v => Downloads.start({ key: 'movie:' + v.id, title: v.name, sub: catName('movie', v.cat), url: movieUrl(v), ext: v.ext, logo: v.logo || '', hist: { key: 'movie:' + v.id, k: 'movie', id: v.id, name: v.name, logo: v.logo, ext: v.ext, url: v.url } });
@@ -5318,8 +5610,9 @@ $('#fileIn').addEventListener('change', async e => {
   };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
   const liveItem = ch => ({
-    key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), urls: liveUrls(ch), resume: 0,
-    sid: String(ch.id), num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
+    key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), resume: 0,
+    urls: liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // another version if this one won't start
+    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
   Player.open = o => {
@@ -5328,10 +5621,10 @@ $('#fileIn').addEventListener('change', async e => {
       const key = o.hist && o.hist.key;
       let list = (R.liveList && R.liveList.length ? R.liveList : []).slice();
       let idx = list.findIndex(x => 'live:' + x.id === key);
-      if (idx < 0) { const it = LIB.byKey.get(key); if (!it) return; list = [it]; idx = 0; }
+      if (idx < 0) { const it = LIB.byKey.get(key); if (!it) return; idx = list.indexOf(chanRep(it)); if (idx >= 0) list[idx] = it; else { list = [it]; idx = 0; } }   // a particular version: in the list's place
       const lo = Math.max(0, idx - 1500), part = list.slice(lo, idx + 1500);   // channel up/down works through this list
       const prev = R.prevLiveKey && LIB.byKey.get(R.prevLiveKey);
-      send({ kind: 'live', index: idx - lo, items: part.map(liveItem), epgApi: LIB.mode === 'api' ? apiUrl('') : null, prev: prev && prev !== list[idx] ? liveItem(prev) : null });
+      send({ kind: 'live', index: idx - lo, items: part.map((c, j) => R.liveNumbered ? Object.assign(liveItem(c), { num: lo + j + 1 }) : liveItem(c)), epgApi: LIB.mode === 'api' ? apiUrl('') : null, prev: prev && prev !== list[idx] ? liveItem(prev) : null });
       return;
     }
     const loc = o.hist && o.url && !o.url.startsWith('file:') ? Downloads.local(o.hist.key) : null;

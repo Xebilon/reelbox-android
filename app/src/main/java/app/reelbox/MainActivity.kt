@@ -301,6 +301,15 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun isMetered(): Boolean = Diag.isMetered(this@MainActivity)
 
+        /** a hardware HEVC (H.265) decoder: HEVC channel versions can go first */
+        @JavascriptInterface
+        fun hevc(): Boolean = try {
+            android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { ci ->
+                !ci.isEncoder && ci.supportedTypes.any { it.equals("video/hevc", true) } &&
+                    (if (Build.VERSION.SDK_INT >= 29) ci.isHardwareAccelerated else !ci.name.startsWith("OMX.google.") && !ci.name.startsWith("c2.android."))
+            }
+        } catch (_: Exception) { false }
+
         @JavascriptInterface
         fun diag(): String = try { Diag.report(this@MainActivity) } catch (_: Exception) { "{}" }
 
@@ -328,6 +337,27 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun freeSpace(): Long = Downloads.freeBytes(this@MainActivity)
+
+        /** what StreamMe keeps on the device, in bytes */
+        @JavascriptInterface
+        fun storage(): String = try {
+            fun size(f: java.io.File): Long = if (!f.exists()) 0 else if (f.isFile) f.length() else (f.listFiles()?.sumOf { size(it) } ?: 0)
+            org.json.JSONObject()
+                .put("library", size(File(filesDir, "cache")))
+                .put("pictures", size(cacheDir) - size(File(cacheDir, "updates")))
+                .put("downloads", Downloads.usedBytes(this@MainActivity))
+                .put("free", Downloads.freeBytes(this@MainActivity))
+                .toString()
+        } catch (_: Exception) { "{}" }
+
+        /** pictures and other files the web page has kept; they come back as you browse */
+        @JavascriptInterface
+        fun clearPictures() {
+            runOnUiThread {
+                try { web.clearCache(true) } catch (_: Exception) {}
+                Thread { try { cacheDir.listFiles()?.forEach { f -> if (!f.name.startsWith("update")) f.deleteRecursively() } } catch (_: Exception) {} }.start()
+            }
+        }
 
         @JavascriptInterface
         fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; runOnUiThread { askNotifications() } }

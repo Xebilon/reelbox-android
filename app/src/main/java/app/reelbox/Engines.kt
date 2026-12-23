@@ -69,6 +69,11 @@ interface Engine {
     fun stop() {}
     /** the screen went off or another app is in front: keep the sound going without a picture */
     fun setBackground(on: Boolean) {}
+    /** shift the sound and the subtitles, in ms (positive = later). Only the VLC engine can. */
+    val canSync: Boolean get() = false
+    fun setSync(audioMs: Long, subMs: Long) {}
+    /** what's playing: picture size, codecs, sound, bitrate */
+    fun info(): List<Pair<String, String>> = emptyList()
     fun setScale(mode: Int) {}
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
@@ -80,6 +85,12 @@ private fun languageName(code: String?): String? {
     val name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
     return name.takeIf { it.isNotBlank() && !it.equals(code, true) } ?: code
 }
+
+private fun videoCodec(mime: String?): String = when (mime) {
+    "video/avc" -> "H.264"; "video/hevc" -> "HEVC (H.265)"; "video/av01" -> "AV1"; "video/x-vnd.on2.vp9" -> "VP9"; "video/mpeg2" -> "MPEG-2"; null -> "?"; else -> mime.removePrefix("video/")
+}
+
+internal fun channelsName(n: Int): String? = when (n) { 0 -> null; 1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> "$n ch" }
 
 private fun codecName(mime: String?): String? = when {
     mime == null -> null
@@ -184,6 +195,24 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
     override fun stop() { player.stop(); player.clearMediaItems() }
+    override fun info(): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        try {
+            player.videoFormat?.let { f ->
+                out += L.t("Picture", "Bild") to buildString {
+                    append("${f.width}×${f.height}"); if (f.frameRate > 0) append(" · ${"%.0f".format(f.frameRate)} fps")
+                }
+                out += L.t("Video", "Video") to (videoCodec(f.sampleMimeType) + (f.codecs?.let { " ($it)" } ?: ""))
+                if (f.bitrate > 0) out += L.t("Video bitrate", "Videobithastighet") to "${f.bitrate / 1000} kbit/s"
+            }
+            player.audioFormat?.let { f ->
+                out += L.t("Sound", "Ljud") to listOfNotNull(codecName(f.sampleMimeType) ?: f.sampleMimeType, channelsName(f.channelCount), if (f.sampleRate > 0) "${f.sampleRate / 1000} kHz" else null).joinToString(" · ")
+            }
+            out += L.t("Buffered", "Buffrat") to "${player.totalBufferedDuration / 1000} s"
+            player.videoDecoderCounters?.let { if (it.droppedBufferCount > 0) out += L.t("Dropped frames", "Tappade bildrutor") to "${it.droppedBufferCount}" }
+        } catch (_: Exception) {}
+        return out
+    }
     override fun setScale(mode: Int) {
         view.resizeMode = when (mode) {
             SCALE_ZOOM -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -267,6 +296,38 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
     private var length = -1L
     private var released = false
 
+    private var syncA = 0L
+    private var syncS = 0L
+    override val canSync get() = true
+    override fun setSync(audioMs: Long, subMs: Long) {
+        syncA = audioMs; syncS = subMs
+        try { mp.setAudioDelay(audioMs * 1000); mp.setSpuDelay(subMs * 1000) } catch (_: Exception) {}
+    }
+    override fun info(): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        try {
+            mp.currentVideoTrack?.let { v ->
+                out += L.t("Picture", "Bild") to buildString {
+                    append("${v.width}×${v.height}"); if (v.frameRateNum > 0 && v.frameRateDen > 0) append(" · ${"%.0f".format(v.frameRateNum.toDouble() / v.frameRateDen)} fps")
+                }
+                out += L.t("Video", "Video") to (v.codec ?: "?")
+                if (v.bitrate > 0) out += L.t("Video bitrate", "Videobithastighet") to "${v.bitrate / 1000} kbit/s"
+            }
+            val m = mp.media
+            if (m != null) {
+                try {
+                    val aid = mp.audioTrack
+                    for (i in 0 until m.trackCount) {
+                        val t = m.getTrack(i)
+                        if (t is org.videolan.libvlc.interfaces.IMedia.AudioTrack && t.id == aid)
+                            out += L.t("Sound", "Ljud") to listOfNotNull(t.codec, channelsName(t.channels), if (t.rate > 0) "${t.rate / 1000} kHz" else null).joinToString(" · ")
+                    }
+                } finally { m.release() }
+            }
+        } catch (_: Throwable) {}
+        return out
+    }
+
     private var detached = false
     override fun setBackground(on: Boolean) {
         try {
@@ -288,7 +349,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
         when (e.type) {
             MediaPlayer.Event.Opening -> { buffering = true; l.onState(true, false) }
             MediaPlayer.Event.Buffering -> { buffering = e.buffering < 100f; l.onState(buffering, mp.isPlaying) }
-            MediaPlayer.Event.Playing -> { buffering = false; l.onState(false, true) }
+            MediaPlayer.Event.Playing -> { buffering = false; if (syncA != 0L || syncS != 0L) setSync(syncA, syncS); l.onState(false, true) }
             MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> l.onState(false, false)
             MediaPlayer.Event.LengthChanged -> length = e.lengthChanged
             MediaPlayer.Event.EndReached -> l.onEnded()

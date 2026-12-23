@@ -132,6 +132,8 @@ object Downloads {
         save(c, a); next(c)
     }
 
+    fun usedBytes(c: Context): Long = try { dir(c).listFiles()?.sumOf { it.length() } ?: 0 } catch (_: Exception) { 0 }
+
     fun freeBytes(c: Context): Long = try { android.os.StatFs(dir(c).path).availableBytes } catch (_: Exception) { -1 }
 }
 

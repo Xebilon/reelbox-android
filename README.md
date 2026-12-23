@@ -68,6 +68,9 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
 
 ### Live TV
+- **One row per channel:** "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version (HEVC first on devices that decode it in hardware). Pick another version from the channel's menu, and StreamMe remembers it.
+- **A guide for every version:** a version without guide info borrows the guide of a version that has it.
+- **Your own channel lists** (Sport, News…) next to Favorites, in your own order. Inside a list, the number keys and channel up/down follow the list.
 - **Now and next** under every channel, plus a full **TV Guide** (grid or list) that you can scroll back three days and forward a day.
 - **Search the guide** ("football") across your favourite channels and the category you are in.
 - **Replay and Start over** on channels your provider records (timeshift).
@@ -79,6 +82,8 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 ### A proper player
 - Two engines: **ExoPlayer** (Media3, with FFmpeg audio) for Dolby Digital, Dolby Digital Plus, DTS and TrueHD, and **VLC** for AVI, WMV, FLV and anything else. If one engine fails, the app switches to the other by itself.
 - **Picture-in-picture**, picture fit (fit, zoom or stretch), speed, sleep timer and subtitle size and background.
+- **Sound and subtitle sync** in 0.1-second steps, remembered per channel, film and series.
+- **Touch lock** so pockets and kids can't pause or skip, and **stream info** (picture size, codecs, sound, bitrate).
 - Remembers your **audio and subtitle language**.
 - Sound and picture badges on details pages: *4K*, *HDR*, *HEVC*, *5.1*, *Dolby*.
 - On phones: double-tap to skip, and swipe for volume and brightness.
@@ -100,6 +105,9 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 ### Light on data
 - Posters and backgrounds load in the size each spot needs, not the full-size originals many providers link to.
 - **Mobile data saver:** on mobile data, Full HD comes before 4K, you're asked before a 4K film, and pictures get smaller still.
+
+### Fast with big libraries
+- Tested with 18,000+ channels and 50,000 films and series. Worked-out titles are saved with the library, so the app opens quickly, and background updates run in small steps so the screen never freezes.
 
 ### Built for real-world providers
 - **Backup server addresses:** if the main address stops answering, the app switches by itself.
@@ -162,6 +170,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Anywhere | ↑ ↓ ← → / OK | Move / open or play |
 | Anywhere | Back | Close a pop-up, go back a page, then exit |
 | Posters | Menu key | My List, Mark as watched, Hide, Versions |
+| Channels | Menu key | Watch, Favorites, Add to a list, Versions |
 | Browsing | 0–9 | Jump to that channel number |
 | Film or episode | ← / → | Back / forward 10 seconds |
 | Film or episode | ⏪ / ⏩ | Back / forward 30 seconds |
@@ -172,7 +181,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Live TV | Last / Recall | Back to the previous channel |
 | Live TV | Guide / Info | Channel list / now and next |
 
-**Touch:** tap to show the controls, double-tap left or right to skip, swipe on the left half for brightness and on the right half for volume. Long-press a poster for its menu.
+**Touch:** tap to show the controls, double-tap left or right to skip, swipe on the left half for brightness and on the right half for volume. Long-press a poster or a channel for its menu. The lock button in the player locks the screen; hold the lock to unlock.
 
 ## Settings
 
@@ -183,6 +192,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Versions | Ask or play my preferred version; preferred language and quality; one card per title or every version separately; show hidden titles again |
 | When StreamMe starts | Home, last channel or Continue watching |
 | Channel countries | The countries whose channels you see |
+| Channel versions | Automatic, HD first, HEVC first, or every version separately |
 | Home screen | Show, hide and order the rows on Home |
 | Sound with the screen off | Off or on (phones and tablets) |
 | Downloads | Allow downloads over mobile data |
@@ -193,6 +203,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Secure connection | Shown when your server offers https |
 | Backup | Save to a file or restore from one |
 | Parental lock | Set, change or remove the PIN |
+| Storage | Space used by the library, pictures and downloads; clear the picture cache |
 | Help | Copy diagnostics |
 | Watch history | Clear it |
 
@@ -225,6 +236,12 @@ The player tries the other engine by itself. You can also switch engine yourself
 <summary><b>Two different titles were merged, or one wasn't</b></summary>
 
 Open the title and press *Not the same movie?* to split it, or *Same movie as…* to join it with another. Your fix is remembered. To turn merging off completely: *Settings → Versions → Every version separately*.
+</details>
+
+<details>
+<summary><b>The sound or the subtitles are out of sync</b></summary>
+
+In the player, open the options and choose *Sound sync* or *Subtitle sync*. Each step moves it 0.1 seconds. The setting is remembered for that channel, film or series.
 </details>
 
 <details>

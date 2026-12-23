@@ -273,6 +273,7 @@
                 <ImageButton android:id="@+id/btnAudio" style="@style/PlayerButton" android:contentDescription="Audio track" android:src="@drawable/ic_audio" />
                 <ImageButton android:id="@+id/btnSubs" style="@style/PlayerButton" android:contentDescription="Subtitles" android:src="@drawable/ic_subs" />
                 <ImageButton android:id="@+id/btnMore" style="@style/PlayerButton" android:contentDescription="Picture, speed, sleep timer and player engine" android:src="@drawable/ic_more" />
+                <ImageButton android:id="@+id/btnLock" style="@style/PlayerButton" android:contentDescription="Lock the screen" android:src="@drawable/ic_lock" android:visibility="gone" />
                 <ImageButton android:id="@+id/btnPip" style="@style/PlayerButton" android:contentDescription="Picture in picture" android:src="@drawable/ic_pip" />
             </LinearLayout>
         </LinearLayout>
@@ -383,4 +384,18 @@
             <Button android:id="@+id/btnClose" style="@style/PanelButton" android:text="Close" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- ===== touch lock: hold this to unlock ===== -->
+    <ImageButton
+        android:id="@+id/lockBadge"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="24dp"
+        android:padding="16dp"
+        android:scaleType="fitCenter"
+        android:background="@drawable/bg_icon_btn"
+        android:src="@drawable/ic_lock"
+        android:contentDescription="Hold to unlock"
+        android:visibility="gone" />
 </FrameLayout>

@@ -1,17 +1,16 @@
-### New layout
-- **Phones:** your profile is now a tab at the bottom, next to My List. It opens a panel from the bottom with your profiles, account, Downloads and Settings.
-- **Landscape, tablets and TV:** profile and Settings open in a panel on the right that scrolls, so everything can be reached.
-- **Phones on their side:** the side menu always fits (My List included), the banner fits the screen, and the search field has the microphone at its end.
-- The side menu no longer pops open when you tap it on a touch screen.
+### Live TV
+- **One row per channel:** versions like "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version: HD first, or HEVC first on devices that decode HEVC in hardware. Tap the small number on the row (or use the channel's menu) to pick a version, and StreamMe remembers it. Change or turn this off in Settings → Channel versions.
+- **A guide for every version:** a version without guide info shows the guide of a version that has it, in the lists, the TV Guide and the player.
+- **Your own channel lists:** make lists such as *Sport* or *News* with **+ New list**, add channels from their menu (hold a channel, right-click it or press Menu), and put them in your own order with **Edit**. Favorites can be put in order too. Inside a list, the number keys and channel up/down follow the list.
 
-### New
-- **Downloads** (phones and tablets): save films and episodes to watch without a connection. Wi-Fi only, unless you allow mobile data in Settings.
-- **Choose your channel countries:** big channel lists are trimmed to the countries you watch, in Live TV, the TV Guide and search. Change it any time in Settings.
-- **Customize Home:** hide rows and change their order, for each profile (button at the bottom of Home).
-- **Mobile data saver:** on mobile data, Full HD comes before 4K, you're asked before a 4K film, and pictures are smaller.
-- **Sound with the screen off** (off unless you turn it on in Settings): the sound keeps playing, with play and pause on the lock screen and from Bluetooth headphones.
-- **Copy diagnostics** (Settings → Help): a short report to send along when something doesn't work. It has no passwords or account names.
-- **Update check every time you open the app**, with this list of what's new before you install.
+### Player (Android app)
+- **Sound and subtitle sync** in steps of 0.1 seconds, from the player's options. It's remembered for each channel, film and series, and uses the VLC engine.
+- **Touch lock:** lock the screen so taps don't pause or skip. Hold the lock to unlock.
+- **Stream info:** picture size, video and sound format, and bitrate.
 
 ### Faster
-- Posters and backgrounds load in the size each spot needs instead of full-size originals: less data, faster pages and smoother scrolling on TV boxes.
+- Big libraries open faster: worked-out titles are saved with the library, so opening skips most of the work (about a third faster on slow TV boxes).
+- Background updates run in small steps, so the screen no longer freezes while the library updates.
+
+### Settings
+- **Storage:** how much space the library, pictures and downloads use, with a button to clear the picture cache.
