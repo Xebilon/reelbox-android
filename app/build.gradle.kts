@@ -92,4 +92,6 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.activity:activity-ktx:1.10.1")
+    // lock-screen and headphone controls for "Sound with the screen off"
+    implementation("androidx.media:media:1.7.0")
 }

@@ -299,6 +299,37 @@ class MainActivity : ComponentActivity() {
         fun setLang(lang: String) { L.set(this@MainActivity, lang) }
 
         @JavascriptInterface
+        fun isMetered(): Boolean = Diag.isMetered(this@MainActivity)
+
+        @JavascriptInterface
+        fun diag(): String = try { Diag.report(this@MainActivity) } catch (_: Exception) { "{}" }
+
+        @JavascriptInterface
+        fun copyText(text: String) {
+            runOnUiThread {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("StreamMe", text))
+                Toast.makeText(this@MainActivity, L.t("Copied", "Kopierat"), Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        /* downloads to watch without a connection (phones and tablets) */
+        @JavascriptInterface
+        fun download(json: String): Boolean = try { Downloads.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "download: ${e.message}"); false }
+
+        @JavascriptInterface
+        fun downloads(): String = try { Downloads.list(this@MainActivity) } catch (_: Exception) { "[]" }
+
+        @JavascriptInterface
+        fun removeDownload(key: String) { try { Downloads.remove(this@MainActivity, key) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun retryDownload(key: String) { try { Downloads.retry(this@MainActivity, key) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun freeSpace(): Long = Downloads.freeBytes(this@MainActivity)
+
+        @JavascriptInterface
         fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; runOnUiThread { askNotifications() } }
 
         @JavascriptInterface

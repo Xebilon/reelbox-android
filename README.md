@@ -45,7 +45,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 | **TV Guide** | **Live TV** |
 | ![TV Guide grid with programmes and recordings](docs/screenshots/guide.jpg) | ![Live TV with channel list, now and next](docs/screenshots/live.jpg) |
 
-<p align="center"><img src="docs/screenshots/phone.jpg" alt="StreamMe on a phone" width="240"><br><sub>On a phone: bottom tabs and touch gestures</sub></p>
+<p align="center"><img src="docs/screenshots/phone.jpg" alt="StreamMe on a phone" width="240">&nbsp;&nbsp;<img src="docs/screenshots/phone-panel.jpg" alt="The profile panel on a phone" width="240"><br><sub>On a phone: bottom tabs, with your profile as the last tab</sub></p>
 
 <sub>Screenshots use a demo server with made-up titles and channel names.</sub>
 
@@ -60,6 +60,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **People.** Details pages show *More with…* rows for the director and the cast, and search finds titles by actor or director.
 
 ### Finding something to watch
+- **Customize Home:** hide rows or change their order, for each profile.
 - Home with a rotating banner, **Continue watching** (including the next episode), **On now**, **Because you watched…**, **New episodes**, **Top rated**, **From Netflix / Disney+ / Apple TV+…** and genre rows.
 - **Filters** on Movies and Series: language (Swedish speech, Swedish subtitles, Nordic, English), quality, decade, rating, streaming service and *not watched yet*.
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
@@ -72,6 +73,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Replay and Start over** on channels your provider records (timeshift).
 - **Reminders:** a notification a minute before a programme starts.
 - In the player: a channel list, number keys to jump to a channel, and a button to go back to the last channel.
+- **Choose your countries:** with a big provider (tens of thousands of channels), pick the countries you watch once, and the rest stays out of Live TV, the guide and search. The app reads countries from category names such as "SWEDEN HD", "UK | News" or "|DE| Sport", and from channel names such as "SWE| TV4".
 - Categories with search, country groups, pins and hidden categories.
 
 ### A proper player
@@ -80,6 +82,12 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - Remembers your **audio and subtitle language**.
 - Sound and picture badges on details pages: *4K*, *HDR*, *HEVC*, *5.1*, *Dolby*.
 - On phones: double-tap to skip, and swipe for volume and brightness.
+- **Sound with the screen off** (off unless you turn it on): the sound keeps playing with the screen off or in another app, with lock-screen and Bluetooth headphone controls.
+
+### Downloads (phones and tablets)
+- Save films and episodes to watch without a connection, with progress on a Downloads page and in Android's notifications.
+- One download at a time, because most accounts allow one stream. Wi-Fi only unless you allow mobile data.
+- A downloaded title plays from the file, even when you start it from its normal page.
 
 ### For the whole household
 - **Profiles** with their own My List, history and categories. **Kids profiles** show children's categories only.
@@ -89,13 +97,18 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **English and Swedish** interface (follows the device language, or choose in Settings).
 - **Text size** for TV screens across the room.
 
+### Light on data
+- Posters and backgrounds load in the size each spot needs, not the full-size originals many providers link to.
+- **Mobile data saver:** on mobile data, Full HD comes before 4K, you're asked before a 4K film, and pictures get smaller still.
+
 ### Built for real-world providers
 - **Backup server addresses:** if the main address stops answering, the app switches by itself.
 - **One stream at a time:** on accounts with a single connection, the app closes the old stream before opening the next, so zapping does not trigger "too many connections".
 - A clear message when your account is busy on another device, and a note a few days before your subscription ends.
 - **Secure connection (https)** when your server offers it.
 - Uses the provider's **clock**, so the guide and progress bars are right even when the server's time zone is off.
-- **Updates from inside the app** (Settings → *Check for updates*).
+- **Updates from inside the app:** it checks every time you open it and shows what's new before you install.
+- **Copy diagnostics:** a short report for when something doesn't work, without passwords, user names or server addresses.
 
 ## Works with any provider
 
@@ -128,14 +141,19 @@ Download the newest `StreamMe-N.apk` from **[Releases](https://github.com/Xebilo
 
 You can also copy the APK to the box with a USB stick or an app such as *Send Files to TV*.
 
-**Updating:** Settings → *Check for updates*, or tap the note on Home when a new build is out. New builds install over the old one and keep your sign-in, lists and history.
+**Updating:** the app checks for a new build every time you open it and shows what's new, with *Install now* or *Later*. You can also use Settings → *Check for updates*. New builds install over the old one and keep your sign-in, lists and history.
+
+**What's new:** every release lists its changes, and the full history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## First start
 
 1. Enter the **server address**, **username** and **password** from your provider.<br>
    Tip: you can paste your full playlist link (the one with `get.php?username=…`) into *Server*, and the rest fills in by itself.
 2. The first sign-in builds your library. Big libraries (50,000+ titles) take a few seconds. After that the app opens straight away and refreshes in the background.
-3. Optional: in **Settings → Versions**, choose your preferred language and quality, and whether the app should ask or just play.
+3. With a very big channel list, the app asks once which countries you watch.
+4. Optional: in **Settings → Versions**, choose your preferred language and quality, and whether the app should ask or just play.
+
+**Where things are:** on a phone held upright, your profile is the last tab at the bottom. Everywhere else it's the round button at the top right. Both open a panel with your profiles, account, Downloads and Settings.
 
 ## Remote control and touch
 
@@ -164,15 +182,21 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Subtitles | Size and background |
 | Versions | Ask or play my preferred version; preferred language and quality; one card per title or every version separately; show hidden titles again |
 | When StreamMe starts | Home, last channel or Continue watching |
+| Channel countries | The countries whose channels you see |
+| Home screen | Show, hide and order the rows on Home |
+| Sound with the screen off | Off or on (phones and tablets) |
+| Downloads | Allow downloads over mobile data |
+| Mobile data saver | On or off |
 | Interface language | Automatic, English or Svenska |
 | Text size | Small to extra large |
 | Backup server addresses | Extra addresses from your provider, one per line |
 | Secure connection | Shown when your server offers https |
 | Backup | Save to a file or restore from one |
 | Parental lock | Set, change or remove the PIN |
+| Help | Copy diagnostics |
 | Watch history | Clear it |
 
-Profiles (and each profile's preferred version) are managed from the avatar menu.
+Settings open from the profile panel. Profiles (and each profile's preferred version) are managed there too.
 
 ## Privacy
 
@@ -180,6 +204,8 @@ Profiles (and each profile's preferred version) are managed from the avatar menu
 - The app talks to **your provider's server** and loads the poster and backdrop images that the provider's data points to. Nothing else.
 - No accounts, no analytics, no ads, no tracking.
 - *Backup* writes a file that you control. It contains your sign-in details, so keep it private.
+- Downloads are stored in the app's own folder on the device and are deleted with the app.
+- *Copy diagnostics* only copies text to your clipboard. Nothing is sent anywhere, and stream links lose their user name, password and server address.
 
 ## Troubleshooting
 
@@ -214,6 +240,18 @@ Allow notifications for StreamMe in Android's settings, and keep battery optimis
 </details>
 
 <details>
+<summary><b>A download doesn't start</b></summary>
+
+Downloads use Wi-Fi unless you allow mobile data in Settings → Downloads. If your account allows one stream, a download and streaming can't run at the same time.
+</details>
+
+<details>
+<summary><b>Something else doesn't work</b></summary>
+
+Open Settings → Help → *Copy diagnostics* and send the report along with a description or a screenshot.
+</details>
+
+<details>
 <summary><b>Debugging the interface</b></summary>
 
 The app allows remote debugging of its web page. Connect the device with USB debugging on, open `chrome://inspect` in Chrome on a computer and choose *StreamMe*.
@@ -238,7 +276,7 @@ gradle :app:assembleRelease        # Gradle 8.14
 # → app/build/outputs/apk/release/app-release.apk
 ```
 
-GitHub Actions does the same on every push (`.github/workflows/build.yml`). Pushes to `main` are published as a release, and pushes to `dev` only check that the code compiles. The version number is the build number, so each build installs over the previous one.
+GitHub Actions builds every push to `main` (`.github/workflows/build.yml`) and publishes it as a release, with the text from `RELEASE_NOTES.md` as its "What's new". Pushes to `dev` only check that the code compiles (`check.yml`). The version number is the build number, so each build installs over the previous one.
 
 > [!NOTE]
 > The signing key is in the repository on purpose, so that every build, whoever builds it, can update an installed copy. It is only suitable for a sideloaded app. Use your own key if you publish a fork.
@@ -256,6 +294,9 @@ app/src/main/java/app/reelbox/
   Epg.kt                  Programme guide for the player, and the provider's clock
   Episodes.kt             Background check for new episodes (JobScheduler, every 12 hours)
   Reminders.kt            Programme reminders (AlarmManager + notification)
+  Downloads.kt            Downloads to watch offline (Android's DownloadManager, one at a time)
+  PlaybackService.kt      Sound with the screen off: media notification, lock-screen and headphone controls
+  Diag.kt                 Device facts and a short error log for "Copy diagnostics"
   Lang.kt                 English / Swedish texts for the native screens
   Util.kt                 Small helpers (open in another app, etc.)
 ```
@@ -264,7 +305,7 @@ app/src/main/java/app/reelbox/
 |---|---|
 | Interface | Plain HTML, CSS and JavaScript in one file, no framework. Library cached in IndexedDB. Lazy-loaded rows for libraries with 50,000+ titles. |
 | Native app | Kotlin, minSdk 23 (Android 6.0), targetSdk 35 |
-| Playback | AndroidX Media3 ExoPlayer 1.9 with the Jellyfin FFmpeg audio decoder, and libVLC 3.7 |
+| Playback | AndroidX Media3 ExoPlayer 1.9 with the Jellyfin FFmpeg audio decoder, and libVLC 3.7. MediaSession from AndroidX Media for lock-screen controls |
 | Build | Gradle 8.14, Android Gradle Plugin 8.13, Kotlin 2.2, GitHub Actions |
 
 The app ID is still `app.reelbox` from the project's first name. That keeps updates working for everyone who installed an early build.

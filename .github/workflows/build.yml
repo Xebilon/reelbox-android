@@ -2,7 +2,7 @@ name: Build StreamMe APK
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -36,14 +36,26 @@ jobs:
           name: StreamMe-${{ github.run_number }}
           path: StreamMe-${{ github.run_number }}.apk
 
+      # The release text: what's new (from RELEASE_NOTES.md), then how to install.
+      # The app shows the "What's new" part in its update pop-up.
+      - name: Write the release text
+        run: |
+          {
+            echo "## What's new"
+            echo
+            if [ -s RELEASE_NOTES.md ]; then cat RELEASE_NOTES.md; else echo "- Small fixes and improvements"; fi
+            echo
+            echo "---"
+            echo "Install: download the APK on your device, open it, and allow installing from this source if Android asks. It installs over your current version and keeps everything."
+            echo "Built from commit ${{ github.sha }}."
+          } > release-body.md
+
       - name: Publish it as a release (easy to download on a phone or TV box)
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: StreamMe build ${{ github.run_number }}
-          body: |
-            Install: download the APK on your device, open it, and allow installing from this source if Android asks.
-            Built from commit ${{ github.sha }}.
+          body_path: release-body.md
           files: StreamMe-${{ github.run_number }}.apk
           make_latest: true

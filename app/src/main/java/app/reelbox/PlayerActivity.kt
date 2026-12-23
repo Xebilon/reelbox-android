@@ -125,6 +125,19 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private var retries = 0
     private var wasPlaying = false
     private var lastPlaying = false
+    private var bgAudio = false             // Settings: sound with the screen off
+    private var backgrounded = false
+    private val bgControls = object : PlaybackService.Controls {
+        override val isPlaying get() = engine?.isPlaying == true
+        override val title get() = items.getOrNull(index)?.title?.ifEmpty { null } ?: "StreamMe"
+        override val sub get() = items.getOrNull(index)?.sub ?: ""
+        override val canSkip get() = items.size > 1
+        override fun play() { ui.post { engine?.play() } }
+        override fun pause() { ui.post { engine?.pause() } }
+        override fun next() { ui.post { step(1) } }
+        override fun prev() { ui.post { step(-1) } }
+        override fun stopAll() { ui.post { finishSession() } }
+    }
     private var userSeeking = false
     private var remoteSeekUntil = 0L
     private var lastSave = 0L
@@ -302,6 +315,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (newScale != subScale || newBg != subBg) { engine?.release(); engine = null }   // subtitle look is set when an engine starts
         subScale = newScale; subBg = newBg
         webAudioLang = pr?.optString("audioLang") ?: ""; webSubLang = pr?.optString("subLang") ?: ""
+        bgAudio = pr?.optString("bgAudio") == "on"
+        if (!bgAudio) PlaybackService.stop(this)
         prevIndex = -1
         started = false
         // the channel you watched before this one (it may be in another category)
@@ -386,6 +401,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun startItem(i: Int, resume: Boolean) {
         cancelNext()
         saveRecord()
+        if (bgAudio) ui.post { PlaybackService.update(this, bgControls) }
         replay = false; replayUrl = null
         if (isLive && started && i != index) prevIndex = index
         index = i
@@ -487,7 +503,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             hideError()
             scheduleHide()
         }
-        if (playing != lastPlaying) { lastPlaying = playing; updatePipParams() }
+        if (playing != lastPlaying) { lastPlaying = playing; updatePipParams(); if (bgAudio) PlaybackService.update(this, bgControls) }
     }
 
     override fun onEnded() {
@@ -499,6 +515,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     override fun onError(message: String, decode: Boolean) {
+        Diag.log(this, "${engine?.name ?: "player"}${if (decode) " (format)" else ""}: $message")
         val pos = if (isLive) 0L else currentPos()
         val it = items.getOrNull(index) ?: return
         // live channel dropped after playing: reconnect a couple of times
@@ -716,6 +733,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private fun showError(message: String) {
+        Diag.log(this, "could not play ${if (isLive) "channel" else kind}: $message")
         spinner.isVisible = false
         errTitle.text = if (isLive) L.t("This channel won't play", "Kanalen går inte att spela") else L.t("This video won't play", "Videon går inte att spela")
         errMsg.text = L.t("Both players (ExoPlayer and VLC) failed. The stream may be offline, or your provider refused the connection.", "Båda spelarna (ExoPlayer och VLC) misslyckades. Strömmen kan vara nere, eller så nekade leverantören anslutningen.") + "\n\n$message"
@@ -1051,6 +1069,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private fun finishSession() {
+        PlaybackService.stop(this)
         saveRecord()
         report()
         finishAndRemoveTask()
@@ -1085,13 +1104,22 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     override fun onStop() {
         super.onStop()
         if (inPip && !isFinishing) { finishSession(); return }   // picture-in-picture window was dismissed
-        if (!isFinishing) engine?.pause()
+        if (isFinishing) return
+        if (bgAudio && engine?.isPlaying == true) {   // keep the sound going
+            backgrounded = true; engine?.setBackground(true); PlaybackService.update(this, bgControls)
+        } else engine?.pause()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (backgrounded) { backgrounded = false; engine?.setBackground(false) }
     }
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)   // also stops a sleep timer
         pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         pipReceiver = null
+        PlaybackService.stop(this)
         engine?.release()
         engine = null
         super.onDestroy()

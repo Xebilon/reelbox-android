@@ -67,6 +67,8 @@ interface Engine {
     fun setSpeed(f: Float) {}
     /** close the current stream right away (accounts that allow one connection) */
     fun stop() {}
+    /** the screen went off or another app is in front: keep the sound going without a picture */
+    fun setBackground(on: Boolean) {}
     fun setScale(mode: Int) {}
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
@@ -121,6 +123,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
             true
         )
+        player.setHandleAudioBecomingNoisy(true)   // headphones unplugged: pause
         view.useController = false
         view.player = player
         // subtitle look: size and background from Settings
@@ -263,6 +266,14 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
     private var buffering = true
     private var length = -1L
     private var released = false
+
+    private var detached = false
+    override fun setBackground(on: Boolean) {
+        try {
+            if (on && !detached) { mp.detachViews(); mp.setVideoTrackEnabled(false); detached = true }
+            else if (!on && detached) { mp.attachViews(layout, null, true, false); mp.setVideoTrackEnabled(true); detached = false }
+        } catch (_: Exception) {}
+    }
 
     init {
         mp.attachViews(layout, null, true, false)
