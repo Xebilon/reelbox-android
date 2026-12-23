@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- StreamMe: a torii gate in a red sun -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#1A1206" android:pathData="M45,37.5 L45,70.5 Q45,74 48,72.3 L73.5,56.6 Q76.3,54.8 73.5,53 L48,35.8 Q45,34 45,37.5 Z" />
+    <group android:scaleX="0.66" android:scaleY="0.66" android:translateX="21.00" android:translateY="21.00">
+        <path android:fillColor="#EF2D56" android:pathData="M50,4 A46,46 0 1,1 50,96 A46,46 0 1,1 50,4 Z" />
+        <group>
+            <clip-path android:pathData="M50,4 A46,46 0 1,1 50,96 A46,46 0 1,1 50,4 Z" />
+            <path android:fillColor="#16060C" android:pathData="M7,25 Q50,36 93,25 L91,34 Q50,44 9,34 Z" />
+            <path android:fillColor="#16060C" android:pathData="M17,38 h66 v5.5 H17 Z" />
+            <path android:fillColor="#16060C" android:pathData="M46.5,42 h7 v13 h-7 Z" />
+            <path android:fillColor="#16060C" android:pathData="M13,55 h74 v6.5 H13 Z" />
+            <path android:fillColor="#16060C" android:pathData="M25.5,42 h8 l2.5,58 h-13 Z" />
+            <path android:fillColor="#16060C" android:pathData="M74.5,42 h-8 l-2.5,58 h13 Z" />
+        </group>
+    </group>
 </vector>
