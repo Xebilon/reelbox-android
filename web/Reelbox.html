@@ -360,6 +360,140 @@ main{padding-bottom:70px}
 .p-menu button.on{color:var(--accent)}
 .p-menu button svg{width:18px;height:18px;flex:none}
 
+/* ---------- category bar & picker ---------- */
+.browse{display:block;min-height:auto}
+.browse-main{padding:6px 4vw 40px}
+.cat-bar{display:flex;align-items:center;gap:10px;padding:18px 4vw 8px;min-width:0}
+.cat-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px;flex:none;max-width:48%;min-width:0;transition:border-color .15s}
+.cat-btn:hover{border-color:var(--accent)}
+.cat-btn svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.cat-btn .cb-l{color:var(--muted)}
+.cat-btn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.quick-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:4px 2px}
+.quick-cats::-webkit-scrollbar{display:none}
+.qcat{flex:none;height:34px;padding:0 13px;border-radius:17px;background:rgba(255,255,255,.06);color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.qcat svg{width:13px;height:13px;color:var(--accent);flex:none}
+.qcat:hover{color:var(--text)}
+.qcat.active{background:var(--accent);color:var(--accent-ink)}
+.qcat.active svg{color:var(--accent-ink)}
+.chan-col .cat-bar{padding:14px 14px 2px;flex-wrap:wrap;gap:8px}
+.chan-col .cat-btn{max-width:100%;width:100%}
+.chan-col .quick-cats{width:100%}
+.guide-page .cat-bar{padding-top:10px}
+.modal.wide{max-width:980px}
+.picker h2{margin:0 0 14px}
+.pk-search{margin:0}
+.pk-search input{height:44px;font-size:15px}
+.pk-groups{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 12px}
+.pk-chip{height:32px;padding:0 12px;border-radius:16px;background:var(--surface);color:var(--muted);font-size:13px;font-weight:600}
+.pk-chip:hover{color:var(--text)}
+.pk-chip.active{background:var(--text);color:#111}
+.pk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px 14px;max-height:56vh;overflow-y:auto;padding:4px;align-content:start}
+.pk-row{display:flex;align-items:center;gap:2px;border-radius:8px;min-width:0}
+.pk-row:hover{background:rgba(255,255,255,.04)}
+.pk-row.active .pk-name{color:var(--accent);font-weight:650}
+.pk-row.special .pk-name{font-weight:650}
+.pk-name{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;text-align:left;font-size:14px;border-radius:8px}
+.pk-name span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pk-name span:first-child svg{width:13px;height:13px;color:var(--accent);flex:none}
+.pk-name .n{color:var(--dim);font-size:12px;flex:none;font-variant-numeric:tabular-nums}
+.pk-name:disabled{opacity:.45;cursor:default}
+.pk-act{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--dim);flex:none}
+.pk-act svg{width:16px;height:16px}
+.pk-act:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.pk-act.on{color:var(--accent)}
+.pk-help{font-size:12.5px;margin:14px 0 0}
+.pk-help svg{width:14px;height:14px;vertical-align:-2px}
+.pin-in{width:100%;height:58px;font-size:30px;letter-spacing:14px;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none}
+.pin-in:focus{border-color:var(--accent)}
+#numJump{position:fixed;top:22px;right:28px;z-index:450;background:rgba(10,10,13,.94);border:2px solid var(--accent);color:var(--text);font-size:44px;font-weight:800;letter-spacing:8px;padding:6px 18px 6px 26px;border-radius:12px;opacity:0;transform:translateY(-8px);transition:.15s;pointer-events:none;font-variant-numeric:tabular-nums}
+#numJump.show{opacity:1;transform:none}
+
+/* ---------- live: channel rows with now / next ---------- */
+#main:has(> .live),#main:has(> .guide-page){padding-bottom:0}
+.live{grid-template-columns:minmax(340px,460px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.chan{align-items:center;padding:8px 8px}
+.cn-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chan .cn-main .nm{flex:none}
+.cn-epg{display:flex;flex-direction:column;gap:2px;min-height:12px}
+.cn-now{font-size:12.5px;color:#c9c9d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn-next{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn-bar{display:block;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin:1px 0}
+.cn-bar i{display:block;height:100%;background:var(--accent)}
+.cn-none{font-size:11.5px;color:var(--dim)}
+.cn-wait{display:block;width:55%;height:8px;border-radius:4px;background:rgba(255,255,255,.06);margin-top:3px}
+.chan .arc,.gd-ch .arc,.gl-ch .arc{color:var(--accent);display:grid;place-items:center;flex:none;opacity:.85}
+.chan .arc svg,.gd-ch .arc svg,.gl-ch .arc svg{width:14px;height:14px}
+.dock-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);padding:60px 20px;border:1px dashed var(--line);border-radius:14px}
+.dock-hint svg{width:42px;height:42px;color:var(--dim)}
+.dock-hint p{margin:0;color:var(--text);font-size:17px}
+.dock-acts{margin-top:14px}
+.dock-head h2 .ch-no{color:var(--muted);font-weight:500;margin-right:8px}
+.epg-later{grid-column:1/-1;background:var(--surface);border-radius:10px;padding:12px 16px;font-size:13.5px;display:grid;gap:6px}
+.epg-later .lbl{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.epg-later .tm{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:10px}
+html.app .dock-video{display:none}
+
+/* ---------- TV guide ---------- */
+.guide-top{display:flex;align-items:baseline;gap:14px;padding:22px 4vw 0;flex-wrap:wrap}
+.guide-top .page-title{margin:0}
+.gd-scroll{margin-top:6px;height:calc(100vh - 64px - 150px);min-height:320px;overflow:auto;border-top:1px solid var(--line);position:relative}
+.gd-inner{position:relative}
+.gd-ruler{position:sticky;top:0;z-index:4;display:flex;height:38px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.gd-corner{position:sticky;left:0;z-index:5;width:220px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12.5px;color:var(--muted);background:var(--bg2);border-right:1px solid var(--line)}
+.gd-corner svg{width:16px;height:16px}
+.gd-times{display:flex}
+.gd-slot{flex:none;font-size:12.5px;color:var(--muted);padding:11px 8px;border-left:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+.gd-row{display:flex;height:64px;border-bottom:1px solid rgba(255,255,255,.05)}
+.gd-ch{position:sticky;left:0;z-index:3;width:220px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--bg);border-right:1px solid var(--line);text-align:left}
+.gd-ch:hover{background:var(--surface)}
+.gd-ch .no{width:26px;color:var(--dim);font-size:12px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.gd-ch .lg{width:40px;height:30px}
+.gd-ch .nm{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd-progs{position:relative;flex:none;width:var(--gw)}
+.gd-p{position:absolute;top:5px;bottom:5px;border-radius:7px;background:var(--surface);padding:6px 10px;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.gd-p:hover{background:var(--surface2)}
+.gd-p b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd-p small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.gd-p.now{background:#2a2416;box-shadow:inset 3px 0 0 var(--accent)}
+.gd-p.none{color:var(--dim);font-size:12.5px;justify-content:center}
+.gd-prog{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
+.gd-wait{position:absolute;left:4px;top:9px;bottom:9px;width:55%;border-radius:7px}
+.gd-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--live);z-index:2;pointer-events:none;box-shadow:0 0 8px rgba(255,71,87,.6)}
+.gl-list{padding:8px 4vw 30px;display:grid;gap:8px}
+.gl-row{background:var(--surface);border-radius:12px;overflow:hidden;position:relative}
+.gl-ch{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 6px;text-align:left}
+.gl-ch .no{color:var(--dim);font-size:12px;min-width:22px;text-align:right}
+.gl-ch .lg{width:40px;height:30px}
+.gl-ch .nm{font-weight:650;font-size:14.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-epg{padding:0 12px 12px 84px;display:grid;gap:5px;position:relative;min-height:30px}
+.gl-epg .gd-wait{position:static;height:14px;width:60%}
+.gl-p{display:flex;align-items:center;gap:10px;text-align:left;font-size:13.5px;min-width:0}
+.gl-p .tm{color:var(--muted);font-size:12px;width:40px;flex:none;font-variant-numeric:tabular-nums}
+.gl-p b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gl-p:not(.now) b{color:var(--muted);font-weight:500}
+.gl-p .cn-bar{width:46px;flex:none}
+.gl-rp{position:absolute;right:10px;top:10px;font-size:12px;font-weight:650;color:var(--accent);display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:12px;background:rgba(245,181,61,.1)}
+.gl-rp svg{width:13px;height:13px}
+.rp-day{margin:18px 0 6px;font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+#rpList{max-height:60vh;overflow-y:auto;padding:2px}
+.rp-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:8px;text-align:left;font-size:14px}
+.rp-row:hover{background:var(--surface)}
+.rp-row .tm{color:var(--muted);width:46px;font-variant-numeric:tabular-nums;flex:none}
+.rp-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rp-row svg{width:16px;height:16px;color:var(--accent);flex:none}
+html.kbd .gd-p:focus,html.kbd .gd-ch:focus,html.kbd .pk-name:focus,html.kbd .rp-row:focus,html.kbd .gl-p:focus{outline-offset:-3px}
+@media (max-width:920px){
+  .chan-col .cat-bar{padding:12px 4vw 2px}
+  html.app .live .dock{order:2}
+  .cat-btn{max-width:60%}
+}
+@media (max-width:640px){
+  .cat-bar{flex-wrap:wrap}
+  .cat-btn{max-width:100%;width:100%}
+  .pk-list{grid-template-columns:1fr}
+}
+
 /* ---------- Android app & remote control ---------- */
 html.app .rail-nav{display:none}
 html.app .fav-btn{opacity:.9}
@@ -376,16 +510,13 @@ html.tv .ep:focus .th-play{opacity:1}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
-  .live{grid-template-columns:200px 290px minmax(0,1fr)}
+  .live{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
   .search input{width:200px}.search input:focus{width:260px}
 }
 @media (max-width:920px){
   .topbar{gap:14px}
   .brand .word{display:none}
   .search input{width:150px}.search input:focus{width:190px}
-  .browse{grid-template-columns:210px minmax(0,1fr)}
-  .browse .rail-cats{padding-left:3vw}
-  .browse-main{padding:20px 4vw 40px 22px}
   /* Live TV stacks below this width: categories become a sideways-scrolling strip */
   .live .rail-cats{position:static;height:auto;border:0;padding:12px 4vw 0;overflow:hidden;width:100%}
   .live .cats{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:none;max-width:100%}
@@ -468,6 +599,7 @@ html.tv .ep:focus .th-play{opacity:1}
     <nav class="nav" id="nav">
       <a href="#home" data-v="home">Home</a>
       <a href="#live" data-v="live">Live TV</a>
+      <a href="#guide" data-v="guide">TV Guide</a>
       <a href="#movies" data-v="movies">Movies</a>
       <a href="#series" data-v="series">Series</a>
       <a href="#mylist" data-v="mylist">My List</a>
@@ -492,8 +624,8 @@ html.tv .ep:focus .th-play{opacity:1}
    Reelbox — a local, single-file IPTV player for Xtream Codes providers
    ===================================================================== */
 
-// Optional: your provider's address, pre-filled on the sign-in screen (e.g. 'http://provider.com:8080').
-const DEFAULT_SERVER = '';
+// Your provider's address. It is only a pre-filled default on the sign-in screen.
+const DEFAULT_SERVER = '';   // optional: your provider's address, filled in on the sign-in page
 
 // File types Reelbox plays in the browser. Anything else (avi, wmv, …) gets "Copy link for VLC".
 // MKV plays in Chrome and Edge when its video/audio codecs are supported; Edge on Windows also plays Dolby (AC3/E-AC3) audio.
@@ -502,7 +634,8 @@ const CDN = {
   hls: 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js',
   mpegts: 'https://cdn.jsdelivr.net/npm/mpegts.js@1/dist/mpegts.js'
 };
-const FRESH_MS = 12 * 3600e3;   // re-download the library when the cache is older than this
+const FRESH_MS = 12 * 3600e3;
+const IS_APP = !!window.ReelboxApp;   // running inside the Reelbox Android app   // re-download the library when the cache is older than this
 const SEARCH_LIMIT = 60;
 
 /* ---------- helpers ---------- */
@@ -575,6 +708,9 @@ const I = {
   chevL: sv('<path d="m15 18-6-6 6-6"/>'),
   chevR: sv('<path d="m9 18 6-6-6-6"/>'),
   cc: sv('<rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17.5 10.2a2.4 2.4 0 1 0 0 3.6"/>'),
+  list: sv('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+  chevD: sv('<path d="m6 9 6 6 6-6"/>'),
+  lock: sv('<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
   restart: sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')
 };
 
@@ -611,7 +747,7 @@ const idb = {
 /* ---------- session state ---------- */
 const S = { server: '', user: '', pass: '', acct: '', fileMode: false, fileName: '', userInfo: null, settings: store.get('settings', { liveFmt: 'auto' }) };
 let LIB = null;
-const R = { view: 'home', q: '', liveList: [], curLiveKey: '', state: { live: { cat: '__all' }, movie: { cat: '__all', sort: 'added' }, series: { cat: '__all', sort: 'added' } } };
+const R = { view: 'home', q: '', liveList: [], curLiveKey: '', state: { live: { cat: '__all' }, guide: { cat: '__all' }, movie: { cat: '__all', sort: 'added' }, series: { cat: '__all', sort: 'added' } }, prevLiveKey: '' };
 let OBS = [];
 
 /* ---------- favourites & history (per account) ---------- */
@@ -627,7 +763,7 @@ const Fav = {
     refreshFavButtons(key, !on);
     toast(on ? 'Removed from My List' : 'Added to My List');
   },
-  items(kind) { return this._l.map(f => LIB.byKey.get(f.key)).filter(it => it && (!kind || it.k === kind)); }
+  items(kind) { return this._l.map(f => LIB.byKey.get(f.key)).filter(it => itemVisible(it) && (!kind || it.k === kind)); }
 };
 const Hist = {
   _l: [],
@@ -769,9 +905,9 @@ async function loadFresh(signal) {
   await sleep(30);
   const catList = k => arr(k).map(c => ({ id: String(c.category_id), name: c.category_name || 'Unnamed' }));
   const lib = {
-    mode: 'api', savedAt: Date.now(), userInfo: S.userInfo,
+    mode: 'api', v: LIB_V, savedAt: Date.now(), userInfo: S.userInfo,
     cats: { live: catList(cats[0]), movie: catList(cats[1]), series: catList(cats[2]) },
-    live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0 })),
+    live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0 })),
     movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0 })),
     series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '' }))
   };
@@ -848,7 +984,7 @@ async function parseM3U(text, onProg) {
     if (n % 3000 === 0) { onProg && onProg(n); await sleep(0); }
   }
   return {
-    mode: 'm3u', savedAt: Date.now(), userInfo: null,
+    mode: 'm3u', v: LIB_V, savedAt: Date.now(), userInfo: null,
     cats: { live: [...catMaps.live.values()], movie: [...catMaps.movie.values()], series: [...catMaps.series.values()] },
     live, movie, series
   };
@@ -875,8 +1011,335 @@ function indexLib(lib) {
   lib.hasDates = lib.movie.some(m => m.added) || lib.series.some(s => s.added);
   lib.catName = {};
   for (const k of ['live', 'movie', 'series']) for (const c of lib.cats[k]) lib.catName[k + ':' + c.id] = c.name;
+  lib.allItems = { live: lib.live, movie: lib.movie, series: lib.series };
+  lib.allCats = { live: lib.cats.live.slice(), movie: lib.cats.movie.slice(), series: lib.cats.series.slice() };
+  applyCatFilters(lib);
 }
 const catName = (k, id) => (LIB.catName[k + ':' + id]) || '';
+
+/* =====================================================================
+   CATEGORIES — picker, pinned / hidden / locked, parental PIN
+   ===================================================================== */
+const KINDS = ['live', 'movie', 'series'];
+const LIB_V = 2;   // bump when the library format changes (forces a fresh download)
+const CatPrefs = {
+  d: null,
+  load() {
+    const d = store.get('cats:' + S.acct, {}) || {};
+    for (const f of ['pinned', 'hidden', 'locked', 'recent']) { d[f] = d[f] || {}; for (const k of KINDS) d[f][k] = arr(d[f][k]).map(String); }
+    d.last = d.last || {};
+    this.d = d;
+  },
+  save() { store.set('cats:' + S.acct, this.d); },
+  has(f, k, id) { return !!this.d && this.d[f][k].includes(String(id)); },
+  toggle(f, k, id) { const a = this.d[f][k], s = String(id), i = a.indexOf(s); if (i >= 0) a.splice(i, 1); else a.push(s); this.save(); return i < 0; },
+  set(f, k, id, on) { if (this.has(f, k, id) !== on) this.toggle(f, k, id); },
+  used(k, id) { if (String(id).startsWith('__')) return; this.d.recent[k] = [String(id), ...this.d.recent[k].filter(x => x !== String(id))].slice(0, 6); this.save(); },
+  setLast(sk, id) { this.d.last[sk] = String(id); this.save(); }
+};
+const ADULT_RE = /(\badult|\bxxx\b|\b18\s*\+|\+\s*18\b|\bporn|\berotic|\bfor adults\b)/i;
+const Pin = {
+  key: () => 'pin:' + S.acct,
+  isSet() { return !!store.get(this.key(), null); },
+  hash: p => 'h' + hashStr('reelbox-pin:' + p).toString(36) + hashStr(p + ':reelbox').toString(36),
+  check(p) { return store.get(this.key(), null) === this.hash(p); },
+  set(p) { store.set(this.key(), this.hash(p)); },
+  clear() { store.del(this.key()); }
+};
+function catVisible(k, id) {
+  if (!CatPrefs.d) return true;
+  if (CatPrefs.has('hidden', k, id)) return false;
+  if (!S.unlocked && Pin.isSet() && CatPrefs.has('locked', k, id)) return false;
+  return true;
+}
+const itemVisible = it => !!it && catVisible(it.k, it.cat);
+function histVisible(h) {
+  const it = LIB.byKey.get(h.k === 'ep' ? 'series:' + h.seriesId : h.k + ':' + h.id);
+  return !it || itemVisible(it);
+}
+function applyCatFilters(lib = LIB) {
+  if (!lib || !lib.allItems) return;
+  for (const k of KINDS) {
+    lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat));
+    lib.cats[k] = lib.allCats[k].filter(c => catVisible(k, c.id));
+  }
+  const byAdded = (a, b) => b.added - a.added;
+  lib.recentMovies = lib.movie.slice().sort(byAdded);
+  lib.recentSeries = lib.series.slice().sort(byAdded);
+}
+// Most IPTV category names start with a country/language code: "SE | Sport", "|UK| News", "[DE] Filme", "EN - Movies"
+function catPrefix(name) {
+  const s = String(name || '');
+  const m = s.match(/^\s*[|[(«]\s*([A-Za-z]{2,4})\s*[|\])»]\s*[-–:|]?\s*(.*)$/) || s.match(/^\s*([A-Z]{2,4})\s*[|:\-–]\s*(.*)$/);
+  return m ? { code: m[1].toUpperCase(), rest: (m[2] || '').trim() || s } : null;
+}
+let _regionNames = null, _langNames = null;
+function groupLabel(code) {
+  try {
+    _regionNames = _regionNames || new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' });
+    _langNames = _langNames || new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' });
+  } catch { return code; }
+  if (code.length === 2) {
+    if (code === 'EN' || code === 'AR') { try { const n = _langNames.of(code.toLowerCase()); if (n) return n; } catch {} }
+    const reg = code === 'UK' ? 'GB' : code;
+    try { const n = _regionNames.of(reg); if (n && n !== reg) return n; } catch {}
+  }
+  return code;
+}
+function catGroups(k) {
+  const counts = new Map();
+  for (const c of LIB.allCats[k]) { if (!catVisible(k, c.id)) continue; const p = catPrefix(c.name); if (p) counts.set(p.code, (counts.get(p.code) || 0) + 1); }
+  const groups = [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]);
+  return groups.length >= 2 ? groups.map(([code, n]) => ({ code, n, label: groupLabel(code) })) : [];
+}
+const SPECIAL = {
+  live: [['__all', 'All channels'], ['__fav', 'Favorites'], ['__recent', 'Recently watched']],
+  movie: [['__all', 'All movies'], ['__fav', 'My List']],
+  series: [['__all', 'All series'], ['__fav', 'My List']]
+};
+function catLabel(k, id) { const s = SPECIAL[k].find(x => x[0] === id); return s ? s[1] : catName(k, id) || 'Category'; }
+function validCat(k, sk) {
+  const c = String(R.state[sk].cat || '__all');
+  if (c.startsWith('__') ? !SPECIAL[k].some(x => x[0] === c) : (!LIB.byCat[k].has(c) || !catVisible(k, c))) R.state[sk].cat = '__all';
+}
+function quickCatsHTML(k, sk) {
+  const cur = R.state[sk].cat, pinned = CatPrefs.d.pinned[k];
+  const ids = [...SPECIAL[k].slice(0, 2).map(x => x[0]), ...pinned, ...CatPrefs.d.recent[k].filter(id => !pinned.includes(id)).slice(0, 4)];
+  if (!ids.includes(cur)) ids.splice(2, 0, cur);
+  const seen = new Set();
+  return ids.filter(id => (id.startsWith('__') || (LIB.byCat[k].has(id) && catVisible(k, id))) && !seen.has(id) && seen.add(id))
+    .map(id => { const p = pinned.includes(id); return `<button class="qcat${id === cur ? ' active' : ''}" data-act="qcat" data-k="${k}" data-sk="${sk}" data-cat="${esc(id)}" title="${esc(catLabel(k, id))}">${p ? I.starF : ''}${esc(catLabel(k, id))}</button>`; }).join('');
+}
+function catBarHTML(k, sk) {
+  return `<div class="cat-bar" data-k="${k}" data-sk="${sk}"><button class="cat-btn" data-act="catpick" data-k="${k}" data-sk="${sk}">${I.list}<span class="cb-l">Categories</span><b>${esc(catLabel(k, R.state[sk].cat))}</b>${I.chevD}</button><div class="quick-cats">${quickCatsHTML(k, sk)}</div></div>`;
+}
+function refreshCatBar(sk, k) { const bar = $(`.cat-bar[data-sk="${sk}"]`); if (bar) bar.outerHTML = catBarHTML(k, sk); }
+function setCat(sk, k, id, rerender) {
+  R.state[sk].cat = id; CatPrefs.setLast(sk, id); CatPrefs.used(k, id);
+  if (rerender) { render(); return; }
+  refreshCatBar(sk, k);
+  if (sk === 'live') { fillChannels(); const cl = $('#chanList'); if (cl) cl.scrollTop = 0; }
+  else if (sk === 'guide') fillGuide();
+  else { fillGrid(k); window.scrollTo({ top: 0 }); }
+}
+function openCatPicker(k, sk) {
+  const groups = catGroups(k);
+  let grp = '', q = '', dirty = false;
+  const title = k === 'live' ? 'Channel categories' : k === 'movie' ? 'Movie categories' : 'Series categories';
+  const m = showModal(`<div class="m-pad picker"><h2>${title}</h2>`
+    + `<div class="mini-search pk-search">${I.search}<input id="pkQ" placeholder="Search categories" autocomplete="off" aria-label="Search categories"></div>`
+    + `<div class="pk-groups" id="pkGroups"></div><div class="pk-list" id="pkList"></div>`
+    + `<p class="pk-help muted">${I.starF} pin to the quick bar &nbsp;·&nbsp; ${I.eyeOff} hide everywhere${Pin.isSet() ? ` &nbsp;·&nbsp; ${I.lock} lock with your PIN` : ''}</p></div>`, 'wide');
+  const draw = () => {
+    const hiddenN = CatPrefs.d.hidden[k].length;
+    const chips = [['', 'All'], ['__pinned', 'Pinned'], ...groups.map(g => [g.code, g.label]), ...(hiddenN ? [['__hidden', `Hidden (${hiddenN})`]] : [])];
+    $('#pkGroups', m).innerHTML = chips.map(([id, l]) => `<button class="pk-chip${grp === id ? ' active' : ''}" data-pk="group" data-id="${esc(id)}">${esc(l)}</button>`).join('');
+    const qq = norm(q).trim();
+    const visible = LIB.allCats[k].filter(c => catVisible(k, c.id));
+    let list;
+    if (grp === '__hidden') list = LIB.allCats[k].filter(c => CatPrefs.has('hidden', k, c.id));
+    else if (grp === '__pinned') list = visible.filter(c => CatPrefs.has('pinned', k, c.id));
+    else if (grp) list = visible.filter(c => { const p = catPrefix(c.name); return p && p.code === grp; });
+    else list = visible;
+    if (qq) list = (grp === '__hidden' ? list : visible).filter(c => norm(c.name).includes(qq));
+    if (!qq && !grp) list = [...list.filter(c => CatPrefs.has('pinned', k, c.id)), ...list.filter(c => !CatPrefs.has('pinned', k, c.id))];
+    const rows = [...(!qq && !grp ? SPECIAL[k].map(([id, name]) => ({ id, name, special: true })) : []), ...list];
+    const cur = R.state[sk].cat, strip = grp && !grp.startsWith('__');
+    $('#pkList', m).innerHTML = rows.length ? rows.map(c => {
+      const pinned = !c.special && CatPrefs.has('pinned', k, c.id), hidden = !c.special && CatPrefs.has('hidden', k, c.id), locked = !c.special && CatPrefs.has('locked', k, c.id);
+      const n = c.special ? itemsFor(k, c.id).length : (LIB.byCat[k].get(c.id) || []).length;
+      const label = strip ? ((catPrefix(c.name) || {}).rest || c.name) : c.name;
+      return `<div class="pk-row${c.id === cur ? ' active' : ''}${c.special ? ' special' : ''}"><button class="pk-name" data-pk="pick" data-id="${esc(c.id)}"${hidden ? ' disabled' : ''} title="${esc(c.name)}"><span>${locked ? I.lock : ''}${esc(label)}</span><span class="n">${fmtNum(n)}</span></button>`
+        + (c.special ? '' : (hidden ? '' : `<button class="pk-act${pinned ? ' on' : ''}" data-pk="pin" data-id="${esc(c.id)}" title="${pinned ? 'Unpin' : 'Pin to the quick bar'}">${pinned ? I.starF : I.star}</button>`)
+          + `<button class="pk-act${hidden ? ' on' : ''}" data-pk="hide" data-id="${esc(c.id)}" title="${hidden ? 'Show again' : 'Hide everywhere'}">${hidden ? I.eye : I.eyeOff}</button>`
+          + (Pin.isSet() && !hidden ? `<button class="pk-act${locked ? ' on' : ''}" data-pk="lock" data-id="${esc(c.id)}" title="${locked ? 'Remove the PIN lock' : 'Lock with your PIN'}">${I.lock}</button>` : ''))
+        + '</div>';
+    }).join('') : `<div class="empty small">No categories match “${esc(q)}”.</div>`;
+  };
+  draw();
+  const qi = $('#pkQ', m);
+  qi.addEventListener('input', debounce(() => { q = qi.value; draw(); }, 90));
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pk]'); if (!b) return;
+    e.stopPropagation();
+    const id = b.dataset.id, a = b.dataset.pk;
+    if (a === 'group') { grp = id; draw(); const f = $(`[data-pk="group"][data-id="${CSS.escape(id)}"]`, m); f && f.focus({ preventScroll: true }); return; }
+    if (a === 'pick') { m._onClose = null; closeModal(); if (dirty) applyCatFilters(); setCat(sk, k, id, dirty); return; }
+    if (a === 'pin') toast(CatPrefs.toggle('pinned', k, id) ? 'Pinned to the quick bar' : 'Unpinned');
+    if (a === 'hide') {
+      const on = CatPrefs.toggle('hidden', k, id); dirty = true;
+      if (on) CatPrefs.set('pinned', k, id, false);
+      if (on && R.state[sk].cat === id) R.state[sk].cat = '__all';
+      toast(on ? 'Hidden everywhere. Find it under “Hidden” to show it again.' : 'Shown again');
+    }
+    if (a === 'lock') { if (!(await requireUnlock())) return; const on = CatPrefs.toggle('locked', k, id); dirty = true; toast(on ? 'Locked — your PIN is needed to see it' : 'Lock removed'); }
+    draw();
+    const again = $(`[data-pk="${a}"][data-id="${CSS.escape(id)}"]`, m) || $(`[data-pk="pick"][data-id="${CSS.escape(id)}"]`, m); again && again.focus({ preventScroll: true });
+  });
+  m._onClose = () => { if (dirty) { applyCatFilters(); render(); } else refreshCatBar(sk, k); };
+  setTimeout(() => { const f = document.documentElement.classList.contains('kbd') ? ($('.pk-row.active .pk-name', m) || $('.pk-name', m)) : qi; f && f.focus({ preventScroll: true }); }, 80);
+}
+
+/* ---------- parental PIN ---------- */
+function askPin(title, sub) {
+  return new Promise(res => {
+    const m = showModal(`<div class="m-pad pin-box"><div class="ext-ic">${I.lock}</div><h2>${esc(title)}</h2>${sub ? `<p class="muted" style="margin:0 0 16px">${esc(sub)}</p>` : ''}`
+      + `<form id="pinForm"><input id="pinIn" class="pin-in" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" placeholder="••••" aria-label="PIN">`
+      + `<div class="acts" style="margin-top:16px"><button class="btn primary" type="submit">OK</button><button class="btn" type="button" data-act="close-modal">Cancel</button></div></form></div>`, 'small');
+    m._onClose = () => res(null);
+    $('#pinForm', m).addEventListener('submit', e => { e.preventDefault(); const v = $('#pinIn', m).value.trim(); m._onClose = null; closeModal(); res(v); });
+    setTimeout(() => $('#pinIn', m).focus(), 60);
+  });
+}
+async function requireUnlock() {
+  if (!Pin.isSet() || S.unlocked) return true;
+  const p = await askPin('Enter your PIN', 'Needed to see or change locked categories.');
+  if (p == null) return false;
+  if (!Pin.check(p)) { toast('Wrong PIN'); return false; }
+  S.unlocked = true; applyCatFilters(); return true;
+}
+async function setupPin() {
+  const first = !Pin.isSet();
+  if (!first && !(await requireUnlock())) return;
+  const a = await askPin(first ? 'Choose a PIN' : 'Choose a new PIN', '4 to 8 digits. It’s needed to open locked categories.');
+  if (a == null) return;
+  if (!/^\d{4,8}$/.test(a)) { toast('Use 4 to 8 digits'); return; }
+  const b = await askPin('Type the PIN again');
+  if (b == null) return;
+  if (a !== b) { toast('The PINs didn’t match — try again'); return; }
+  Pin.set(a); S.unlocked = false;
+  if (first) {
+    let n = 0;
+    for (const k of KINDS) for (const c of LIB.allCats[k]) if (ADULT_RE.test(c.name)) { CatPrefs.set('locked', k, c.id, true); n++; }
+    toast(n ? `PIN set — ${n} adult categor${n === 1 ? 'y' : 'ies'} locked` : 'PIN set. Lock categories with the lock button in Categories.');
+  } else toast('PIN changed');
+  applyCatFilters(); render();
+}
+async function removePin() {
+  if (!(await requireUnlock())) return;
+  Pin.clear(); S.unlocked = false; applyCatFilters(); render();
+  toast('PIN removed — locked categories are visible again');
+}
+async function toggleLock() {
+  if (S.unlocked) { S.unlocked = false; applyCatFilters(); render(); toast('Locked categories are hidden again'); }
+  else if (await requireUnlock()) { render(); toast('Unlocked until you close Reelbox'); }
+}
+
+/* =====================================================================
+   PROGRAMME GUIDE (EPG) — fetched per channel, only for what's on screen
+   ===================================================================== */
+const EPG = {
+  cache: new Map(), queue: [], active: 0, MAX: 3, TTL: 20 * 60e3,
+  get(sid, limit = 4) {
+    if (!LIB || LIB.mode !== 'api' || sid == null) return Promise.resolve([]);
+    const key = String(sid), c = this.cache.get(key);
+    if (c && c.limit >= limit && Date.now() - c.t < this.TTL) return c.p;
+    let res; const p = new Promise(r => { res = r; });
+    this.cache.set(key, { t: Date.now(), limit, p, data: c && c.data });
+    this.queue.push({ key, limit, res });
+    if (this.queue.length > 80) { const old = this.queue.shift(); const oc = this.cache.get(old.key); if (oc && !oc.data) this.cache.delete(old.key); old.res([]); }
+    this.pump();
+    return p;
+  },
+  peek(sid) { const c = this.cache.get(String(sid)); return c && c.data; },
+  pump() {
+    while (this.active < this.MAX && this.queue.length) {
+      const job = this.queue.pop();   // newest first = what's on screen right now
+      this.active++;
+      api(`action=get_short_epg&stream_id=${eu(job.key)}&limit=${job.limit}`)
+        .then(r => { const d = normEpg(r); const c = this.cache.get(job.key); if (c) c.data = d; job.res(d); })
+        .catch(() => { this.cache.delete(job.key); job.res([]); })
+        .finally(() => { this.active--; this.pump(); });
+    }
+  },
+  full(sid) { return api(`action=get_simple_data_table&stream_id=${eu(sid)}`).then(normEpg).catch(() => []); }
+};
+function normEpg(r) {
+  const t = v => Date.parse(String(v || '').replace(' ', 'T'));
+  return arr(r && r.epg_listings).map(x => ({
+    title: b64(x.title), desc: b64(x.description),
+    start: (+x.start_timestamp * 1000) || t(x.start),
+    end: (+x.stop_timestamp * 1000) || (+x.end_timestamp * 1000) || t(x.end || x.stop),
+    raw: String(x.start || ''), archive: +x.has_archive === 1
+  })).filter(x => isFinite(x.start) && isFinite(x.end) && x.end > x.start).sort((a, b) => a.start - b.start);
+}
+function nowNext(list, at = Date.now()) {
+  const L = list.filter(x => x.end > at);
+  const cur = L[0] && L[0].start <= at ? L[0] : null;
+  return { cur, next: cur ? L[1] : L[0], later: L.slice(cur ? 2 : 1) };
+}
+const progPct = x => Math.min(100, Math.max(0, (Date.now() - x.start) / (x.end - x.start) * 100));
+function dayLabel(ms) {
+  const d = new Date(ms), diff = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400e3);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+}
+// fetch EPG for rows as they scroll into view, then redraw just that row's guide part
+function watchEpg(box, root, rowSel, limit, draw) {
+  if (!LIB || LIB.mode !== 'api') return;
+  if (!box._epgIo || box._epgRoot !== root) {
+    box._epgRoot = root;
+    box._epgIo = new IntersectionObserver(es => {
+      for (const e of es) {
+        if (!e.isIntersecting) continue;
+        const el = e.target; box._epgIo.unobserve(el);
+        EPG.get(el.dataset.sid, limit).then(() => { if (el.isConnected) { const it = LIB.byKey.get('live:' + el.dataset.sid); if (it) draw(el, it); } });
+      }
+    }, { root, rootMargin: '200px 0px' });
+    OBS.push(box._epgIo);
+  }
+  $$(rowSel + ':not([data-ew])', box).forEach(el => { el.dataset.ew = '1'; box._epgIo.observe(el); });
+}
+
+/* ---------- replay (catch-up) ---------- */
+function replayUrl(it, x) {
+  const pad = n => String(n).padStart(2, '0');
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/.exec(x.raw || '');
+  let s;
+  if (m) s = `${m[1]}:${m[2]}-${m[3]}`;   // the provider's own local time, as listed in its guide
+  else { const d = new Date(x.start); s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}`; }
+  const dur = Math.max(1, Math.round((x.end - x.start) / 60000));
+  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${dur}/${s}/${it.id}.ts`;
+}
+function playReplay(it, x) {
+  closeModal();
+  Player.open({ kind: 'movie', title: it.name, sub: `${x.title || 'Replay'} · ${dayLabel(x.start)} ${fmtClock(x.start)}`, url: replayUrl(it, x), ext: 'ts', hist: null });
+}
+async function openReplay(it) {
+  const m = showModal(`<div class="m-pad"><span class="tag">Replay</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${it.arcDays || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
+  const d = await EPG.full(it.id);
+  if (!m.isConnected) return;
+  const now = Date.now(), since = now - (it.arcDays || 7) * 86400e3, anyFlag = d.some(y => y.archive);
+  const past = d.filter(x => x.end <= now && x.start >= since && (x.archive || !anyFlag)).reverse();
+  m._replay = { it, list: past };
+  if (!past.length) { $('#rpList', m).innerHTML = '<div class="empty small">No recorded programmes found for this channel.</div>'; return; }
+  let html = '', day = '';
+  past.forEach((x, i) => {
+    const dl = dayLabel(x.start);
+    if (dl !== day) { day = dl; html += `<h4 class="rp-day">${esc(dl)}</h4>`; }
+    html += `<button class="rp-row" data-act="replay-play" data-src="list" data-i="${i}"><span class="tm">${fmtClock(x.start)}</span><span class="rp-t">${esc(x.title || 'Untitled')}</span><span class="muted">${Math.round((x.end - x.start) / 60000)} min</span>${I.play}</button>`;
+  });
+  $('#rpList', m).innerHTML = html;
+  if (document.documentElement.classList.contains('kbd')) { const f = $('.rp-row', m); f && f.focus({ preventScroll: true }); }
+}
+
+/* ---------- jump to a channel by typing its number ---------- */
+const NumJump = {
+  buf: '', t: 0,
+  press(d) {
+    this.buf = (this.buf + d).slice(-4);
+    let el = $('#numJump'); if (!el) { el = document.createElement('div'); el.id = 'numJump'; document.body.appendChild(el); }
+    el.textContent = this.buf; el.classList.add('show');
+    clearTimeout(this.t); this.t = setTimeout(() => this.go(), 1400);
+  },
+  go() {
+    const n = parseInt(this.buf, 10); this.buf = '';
+    const el = $('#numJump'); if (el) el.classList.remove('show');
+    if (!n || !LIB) return;
+    const it = LIB.live.find(c => c.num === n);
+    if (!it) { toast(`There’s no channel ${n}`); return; }
+    playLive(it);
+  }
+};
 
 /* =====================================================================
    SIGN IN
@@ -909,7 +1372,7 @@ async function runLogin() {
   try {
     let lib;
     const cached = await idb.get('lib:' + S.acct);
-    if (cached && cached.mode === 'api' && Date.now() - cached.savedAt < FRESH_MS) {
+    if (cached && cached.mode === 'api' && cached.v === LIB_V && Date.now() - cached.savedAt < FRESH_MS) {
       Steps.init([['connect', 'Connecting to server'], ['account', 'Checking your account'], ['cache', 'Opening your saved library']]);
       Steps.set('connect', 'active');
       const info = await api('', null, signal).catch(e => { if (e.name === 'AbortError') throw e; return null; });
@@ -938,6 +1401,8 @@ async function verifyQuietly() {
 function startApp(lib) {
   LIB = lib;
   S.userInfo = S.userInfo || lib.userInfo;
+  CatPrefs.load(); S.unlocked = false;
+  for (const sk of ['live', 'guide', 'movie', 'series']) if (CatPrefs.d.last[sk]) R.state[sk].cat = CatPrefs.d.last[sk];
   indexLib(LIB);
   Fav.load(); Hist.load();
   $('#login').classList.add('hidden');
@@ -993,15 +1458,17 @@ function showModal(html, cls = '') {
 }
 function closeModal() {
   const w = $('.modal-wrap'); if (!w) return;
+  const mm = w.firstElementChild;
   w.remove();
+  if (mm && typeof mm._onClose === 'function') { const f = mm._onClose; mm._onClose = null; setTimeout(f); }
   if (!Player.isOverlay()) document.body.classList.remove('noscroll');
 }
 function cleanupObservers() { OBS.forEach(o => o.disconnect()); OBS = []; }
 
-function fillChunked(box, sentinel, items, tpl, chunk = 90, root = null) {
+function fillChunked(box, sentinel, items, tpl, chunk = 90, root = null, after = null) {
   if (box._io) box._io.disconnect();
   box.innerHTML = ''; let i = 0;
-  const more = () => { const end = Math.min(items.length, i + chunk); let s = ''; for (; i < end; i++) s += tpl(items[i], i); if (s) box.insertAdjacentHTML('beforeend', s); };
+  const more = () => { const end = Math.min(items.length, i + chunk); let s = ''; for (; i < end; i++) s += tpl(items[i], i); if (s) box.insertAdjacentHTML('beforeend', s); if (after) after(box); };
   more();
   if (i >= items.length) return;
   const io = new IntersectionObserver(es => {
@@ -1060,7 +1527,7 @@ function metaBits(it, extra = []) {
 /* =====================================================================
    ROUTING
    ===================================================================== */
-const VIEWS = ['home', 'live', 'movies', 'series', 'mylist'];
+const VIEWS = ['home', 'live', 'guide', 'movies', 'series', 'mylist'];
 function route() {
   if (!LIB) return;
   let v = location.hash.slice(1) || 'home';
@@ -1073,18 +1540,19 @@ function route() {
 }
 function go(view) { if (location.hash === '#' + view) route(); else location.hash = view; }
 function render() {
+  if (Player.isDocked()) Player.close();
   cleanupObservers();
   $$('#nav a').forEach(a => a.classList.toggle('active', !R.q && a.dataset.v === R.view));
   const m = $('#main');
   if (R.q) return renderSearch(m);
-  ({ home: renderHome, live: renderLive, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList })[R.view](m);
+  ({ home: renderHome, live: renderLive, guide: renderGuide, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList })[R.view](m);
 }
 
 /* ---------- Home ---------- */
 function continueItems() {
   const seen = new Set(), out = [];
   for (const h of Hist.list()) {
-    if (h.k === 'live' || !resumeOf(h)) continue;
+    if (h.k === 'live' || !resumeOf(h) || !histVisible(h)) continue;
     const g = h.k === 'ep' ? 'S' + h.seriesId : h.key;
     if (seen.has(g)) continue; seen.add(g); out.push(h);
     if (out.length >= 20) break;
@@ -1119,7 +1587,7 @@ function renderHome(m) {
   if (favVod.length) parts.push(rowHTML('My List', favVod.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'mylist', k: '', cat: '' }));
   const favCh = Fav.items('live');
   if (favCh.length) parts.push(rowHTML('Favorite channels', favCh.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'live', k: 'live', cat: '__fav' }));
-  const recentCh = Hist.list().filter(h => h.k === 'live').slice(0, 20);
+  const recentCh = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 20);
   if (recentCh.length) parts.push(rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }));
   if (LIB.movie.length) parts.push(rowHTML(LIB.hasDates ? 'Recently added movies' : 'Movies', LIB.recentMovies.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'movies', k: 'movie', cat: '__all' }));
   if (LIB.series.length) parts.push(rowHTML(LIB.hasDates ? 'Recently added series' : 'Series', LIB.recentSeries.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'series', k: 'series', cat: '__all' }));
@@ -1171,7 +1639,7 @@ function renderHome(m) {
 function itemsFor(kind, cat) {
   if (cat === '__all') return LIB[kind];
   if (cat === '__fav') return Fav.items(kind);
-  if (cat === '__recent') return Hist.list().filter(h => h.k === 'live').map(h => LIB.byKey.get('live:' + h.id)).filter(Boolean);
+  if (cat === '__recent') return Hist.list().filter(h => h.k === 'live').map(h => LIB.byKey.get('live:' + h.id)).filter(itemVisible);
   return LIB.byCat[kind].get(cat) || [];
 }
 function catsHTML(kind) {
@@ -1186,8 +1654,8 @@ function catsHTML(kind) {
 }
 function renderBrowse(kind) {
   const m = $('#main'), st = R.state[kind];
-  if (st.cat !== '__all' && st.cat !== '__fav' && !LIB.byCat[kind].has(st.cat)) st.cat = '__all';
-  m.innerHTML = `<div class="browse"><aside class="rail-cats">${catsHTML(kind)}</aside><div class="browse-main">`
+  validCat(kind, kind);
+  m.innerHTML = `<div class="browse">${catBarHTML(kind, kind)}<div class="browse-main">`
     + `<div class="browse-head"><h2 id="bTitle"></h2><span class="count" id="bCount"></span>`
     + `<select class="select" id="bSort" aria-label="Sort"><option value="added">${LIB.hasDates ? 'Recently added' : 'Default order'}</option><option value="az">A–Z</option>${LIB.mode === 'api' ? '<option value="rating">Top rated</option>' : ''}</select></div>`
     + `<div class="grid" id="bGrid"></div><div class="sentinel" id="bSent"></div></div></div>`;
@@ -1216,28 +1684,42 @@ function fillGrid(kind) {
 
 /* ---------- Live TV ---------- */
 function renderLive(m) {
-  const st = R.state.live;
-  if (!['__all', '__fav', '__recent'].includes(st.cat) && !LIB.byCat.live.has(st.cat)) st.cat = '__all';
+  validCat('live', 'live');
   m.innerHTML = `<div class="live">
-    <aside class="rail-cats">${catsHTML('live')}</aside>
     <section class="chan-col">
+      ${catBarHTML('live', 'live')}
       <div class="chan-head"><div class="mini-search">${I.search}<input id="chanFilter" placeholder="Filter channels" autocomplete="off" aria-label="Filter channels"></div><span class="count" id="chanCount"></span></div>
       <div class="chan-list" id="chanList"><div id="chanItems"></div><div class="sentinel" id="chanSent"></div></div>
     </section>
     <section class="dock">
-      <div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute</small></div></div>
-      <div id="dockInfo"></div>
+      ${IS_APP ? '' : `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute · type a number to jump</small></div></div>`}
+      <div id="dockInfo">${IS_APP ? `<div class="dock-hint">${I.tv}<p>Choose a channel</p><small>What’s on now and next shows here. Type a channel number to jump straight to it.</small></div>` : ''}</div>
     </section></div>`;
   $('#chanFilter').addEventListener('input', debounce(fillChannels, 120));
+  // remote / keyboard: show the guide for the channel you move to, without playing it
+  $('#chanItems').addEventListener('focusin', debounce(e => {
+    const b = e.target.closest && e.target.closest('.chan'); if (!b || !document.contains(b)) return;
+    const it = LIB.byKey.get(b.dataset.key); if (it && $('#dockInfo') && $('#dockInfo').dataset.key !== b.dataset.key) renderDockInfo(it, true);
+  }, 260));
   fillChannels();
-  const pending = st.pending; st.pending = null;
+  const st = R.state.live, pending = st.pending; st.pending = null;
   if (pending) selectChannel(pending);
+  else if (R.curLiveKey && IS_APP) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
+}
+function chanEpgHTML(it) {
+  if (LIB.mode !== 'api') return '';
+  const d = EPG.peek(it.id); if (!d) return '<i class="cn-wait"></i>';
+  const { cur, next } = nowNext(d);
+  if (!cur && !next) return '<span class="cn-none">No guide info</span>';
+  return (cur ? `<span class="cn-now">${esc(cur.title || 'Untitled')}</span><span class="cn-bar"><i style="width:${progPct(cur).toFixed(0)}%"></i></span>` : '')
+    + (next ? `<span class="cn-next">${fmtClock(next.start)} ${esc(next.title || '')}</span>` : '');
 }
 function chanHTML(it, i) {
   const key = 'live:' + it.id, fav = Fav.has(key);
   const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
-  return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}"><span class="no">${it.num || i + 1}</span>`
-    + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="nm">${esc(it.name)}</span>`
+  return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${it.num || i + 1}</span>`
+    + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
+    + (it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : '')
     + `<span class="star${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="Favorite" role="button">${fav ? I.starF : I.star}</span></button>`;
 }
 function fillChannels() {
@@ -1248,16 +1730,20 @@ function fillChannels() {
   R.liveList = items;
   $('#chanCount').textContent = fmtNum(items.length);
   const box = $('#chanItems');
-  if (!items.length) { box.innerHTML = `<div class="empty small">${st.cat === '__fav' ? 'No favorite channels yet. Click the ☆ next to a channel.' : 'No channels here.'}</div>`; return; }
-  fillChunked(box, $('#chanSent'), items, chanHTML, 150, $('#chanList'));
+  if (!items.length) { box.innerHTML = `<div class="empty small">${st.cat === '__fav' ? 'No favorite channels yet. Use the ☆ next to a channel.' : 'No channels here.'}</div>`; return; }
+  fillChunked(box, $('#chanSent'), items, chanHTML, 120, $('#chanList'),
+    () => watchEpg(box, $('#chanList'), '.chan', 3, (el, it) => { const t = el.querySelector('.cn-epg'); if (t) t.innerHTML = chanEpgHTML(it); }));
 }
 function playLive(it) {
-  R.state.live.pending = it;
-  if (R.view === 'live' && !R.q) { R.state.live.pending = null; selectChannel(it); }
-  else { if (!LIB.byCat.live.has(R.state.live.cat) && !['__all', '__fav', '__recent'].includes(R.state.live.cat)) R.state.live.cat = '__all'; go('live'); }
+  const st = R.state.live;
+  if (!itemsFor('live', st.cat).includes(it)) st.cat = (it.cat && LIB.byCat.live.has(it.cat) && catVisible('live', it.cat)) ? it.cat : '__all';
+  st.pending = it;
+  if (R.view === 'live' && !R.q) { st.pending = null; refreshCatBar('live', 'live'); fillChannels(); selectChannel(it); }
+  else go('live');
 }
 function selectChannel(it) {
   const key = 'live:' + it.id;
+  if (R.curLiveKey && R.curLiveKey !== key) R.prevLiveKey = R.curLiveKey;
   R.curLiveKey = key;
   $$('#chanItems .chan.active').forEach(b => b.classList.remove('active'));
   const btn = $$('#chanItems .chan').find(b => b.dataset.key === key);
@@ -1277,41 +1763,126 @@ function stepChannel(d) {
   i = i < 0 ? 0 : (i + d + list.length) % list.length;
   selectChannel(list[i]);
 }
-function renderDockInfo(it) {
+function renderDockInfo(it, preview) {
   const el = $('#dockInfo'); if (!el) return;
-  const key = 'live:' + it.id;
-  el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div>`
-    + `<div class="acts">${favBtnHTML(key).replace('class="btn"', 'class="btn sm"')}<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button></div></div><div class="epg" id="epg"></div>`;
+  const key = 'live:' + it.id; el.dataset.key = key;
+  const prevKey = R.prevLiveKey && R.prevLiveKey !== key ? R.prevLiveKey : (R.curLiveKey && R.curLiveKey !== key ? R.curLiveKey : '');
+  const prev = prevKey ? LIB.byKey.get(prevKey) : null;
+  const playing = !IS_APP && !preview && R.curLiveKey === key;
+  el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${it.num ? `<span class="ch-no">${it.num}</span>` : ''}${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div></div>`
+    + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
+    + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
+    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.restart} Replay</button>` : '')
+    + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
+    + (IS_APP ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
+    + `</div><div class="epg" id="epg"></div>`;
   loadEpg(it);
 }
 async function loadEpg(it) {
   const el = $('#epg'); if (!el) return;
   if (LIB.mode !== 'api') { el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="skel" style="height:92px"></div><div class="skel" style="height:92px"></div>';
-  try {
-    const r = await api('action=get_short_epg&stream_id=' + eu(it.id) + '&limit=4');
-    if (R.curLiveKey !== 'live:' + it.id || !$('#epg')) return;
-    const now = Date.now();
-    const L = arr(r && r.epg_listings).map(x => ({
-      title: b64(x.title), desc: b64(x.description),
-      start: (+x.start_timestamp * 1000) || Date.parse(x.start), end: (+x.stop_timestamp * 1000) || Date.parse(x.end || x.stop)
-    })).filter(x => x.end > now).sort((a, b) => a.start - b.start);
-    if (!L.length) { $('#epg').innerHTML = '<div class="epg-none">No program guide for this channel.</div>'; return; }
-    const item = (x, lbl, cls) => {
-      const pct = cls === 'now' ? Math.min(100, Math.max(0, (now - x.start) / (x.end - x.start) * 100)) : 0;
-      return `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
-        + (cls === 'now' ? `<div class="epg-bar"><i style="width:${pct}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
-    };
-    const cur = L[0].start <= now ? L[0] : null, nxt = cur ? L[1] : L[0];
-    $('#epg').innerHTML = (cur ? item(cur, 'NOW', 'now') : '') + (nxt ? item(nxt, 'NEXT', 'next') : '');
-  } catch { if ($('#epg')) $('#epg').innerHTML = ''; }
+  if (!EPG.peek(it.id)) el.innerHTML = '<div class="skel" style="height:92px"></div><div class="skel" style="height:92px"></div>';
+  const d = await EPG.get(it.id, 6);
+  const box = $('#dockInfo');
+  if (!$('#epg') || !box || box.dataset.key !== 'live:' + it.id) return;
+  const { cur, next, later } = nowNext(d);
+  if (!cur && !next) { $('#epg').innerHTML = '<div class="epg-none">No programme guide for this channel.</div>'; return; }
+  const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
+    + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
+  $('#epg').innerHTML = (cur ? item(cur, 'NOW', 'now') : '') + (next ? item(next, 'NEXT', 'next') : '')
+    + (later.length ? `<div class="epg-later"><div class="lbl">LATER</div>${later.slice(0, 4).map(x => `<div><span class="tm">${fmtClock(x.start)}</span>${esc(x.title || 'Untitled')}</div>`).join('')}</div>` : '');
 }
+
+/* ---------- TV Guide ---------- */
+const GUIDE = { PX: 4, HOURS: 6, CH: 220 };
+const guideMode = () => (document.documentElement.classList.contains('tv') || window.innerWidth >= 900) ? 'grid' : 'list';
+function renderGuide(m) {
+  validCat('live', 'guide');
+  if (LIB.mode !== 'api') {
+    m.innerHTML = `<div class="page"><h2 class="page-title">TV Guide</h2><div class="empty">${I.tv}<p>The TV guide needs your provider’s login (server, username and password).<br>It isn’t available when you open a playlist file.</p></div></div>`;
+    return;
+  }
+  m.innerHTML = `<div class="guide-page"><div class="guide-top"><h2 class="page-title">TV Guide</h2><span class="muted" id="gdDate"></span></div>${catBarHTML('live', 'guide')}<div id="guideBody"></div></div>`;
+  fillGuide();
+}
+function fillGuide() {
+  const body = $('#guideBody'); if (!body) return;
+  const list = itemsFor('live', R.state.guide.cat);
+  R.guideList = list; R.guideMode = guideMode();
+  $('#gdDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (!list.length) { body.innerHTML = '<div class="empty small">No channels in this category.</div>'; return; }
+  if (R.guideMode === 'grid') {
+    const T0 = Math.floor(Date.now() / 1800e3) * 1800e3, T1 = T0 + GUIDE.HOURS * 3600e3, W = GUIDE.HOURS * 60 * GUIDE.PX;
+    R.guideWin = { T0, T1 };
+    let ruler = '';
+    for (let t = T0; t < T1; t += 1800e3) ruler += `<div class="gd-slot" style="width:${30 * GUIDE.PX}px">${fmtClock(t)}</div>`;
+    body.innerHTML = `<div class="gd-scroll" id="gdScroll"><div class="gd-inner" style="width:${W + GUIDE.CH}px;--gw:${W}px">`
+      + `<div class="gd-ruler"><div class="gd-corner">${I.tv}${fmtNum(list.length)} channels</div><div class="gd-times">${ruler}</div></div>`
+      + `<div class="gd-nowline" id="gdNow"></div><div id="gdRows"></div><div class="sentinel" id="gdSent"></div></div></div>`;
+    moveNowLine();
+    fillChunked($('#gdRows'), $('#gdSent'), list, guideRowHTML, 40, $('#gdScroll'),
+      box => watchEpg(box, $('#gdScroll'), '.gd-row', 12, (el, it) => { const p = el.querySelector('.gd-progs'); if (p) p.innerHTML = gridProgsHTML(it); }));
+  } else {
+    body.innerHTML = `<div class="gl-list" id="gdRows"></div><div class="sentinel" id="gdSent"></div>`;
+    fillChunked($('#gdRows'), $('#gdSent'), list, guideListRowHTML, 40, null,
+      box => watchEpg(box, null, '.gl-row', 5, (el, it) => { const p = el.querySelector('.gl-epg'); if (p) p.innerHTML = listProgsHTML(it); }));
+  }
+}
+function moveNowLine() {
+  const l = $('#gdNow'); if (!l || !R.guideWin) return;
+  l.style.left = (GUIDE.CH + (Date.now() - R.guideWin.T0) / 60000 * GUIDE.PX) + 'px';
+}
+function guideChanHTML(it, cls) {
+  const key = 'live:' + it.id;
+  return `<button class="${cls}" data-act="gch" data-key="${esc(key)}" title="Watch ${esc(it.name)}"><span class="no">${it.num || ''}</span><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><span class="nm">${esc(it.name)}</span>${it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : ''}</button>`;
+}
+function guideRowHTML(it) {
+  return `<div class="gd-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gd-ch')}<div class="gd-progs">${gridProgsHTML(it)}</div></div>`;
+}
+function gridProgsHTML(it) {
+  const d = EPG.peek(it.id); if (!d) return '<div class="gd-wait skel"></div>';
+  const { T0, T1 } = R.guideWin, now = Date.now(), P = GUIDE.PX;
+  const L = d.filter(x => x.end > T0 && x.start < T1);
+  if (!L.length) return `<button class="gd-p none" data-act="gch" data-key="live:${esc(it.id)}" style="left:0;width:${(T1 - T0) / 60000 * P - 4}px">No programme info · select to watch</button>`;
+  return L.map(x => {
+    const s = Math.max(x.start, T0), e = Math.min(x.end, T1), isNow = x.start <= now && x.end > now;
+    return `<button class="gd-p${isNow ? ' now' : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
+  }).join('');
+}
+function guideListRowHTML(it) {
+  return `<div class="gl-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${it.arc ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.restart} Replay</button>` : ''}</div>`;
+}
+function listProgsHTML(it) {
+  const d = EPG.peek(it.id); if (!d) return '<div class="gd-wait skel"></div>';
+  const { cur, next, later } = nowNext(d);
+  if (!cur && !next) return '<span class="cn-none">No programme info</span>';
+  const row = (x, lbl, cls) => `<button class="gl-p ${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}"><span class="tm">${lbl}</span><b>${esc(x.title || 'Untitled')}</b>${cls === 'now' ? `<span class="cn-bar"><i style="width:${progPct(x).toFixed(0)}%"></i></span>` : ''}</button>`;
+  return (cur ? row(cur, 'Now', 'now') : '') + (next ? row(next, fmtClock(next.start), 'next') : '') + (later[0] ? row(later[0], fmtClock(later[0].start), 'later') : '');
+}
+function guidePlay(it) {
+  R.state.live.cat = R.state.guide.cat;
+  if (IS_APP) { R.liveList = R.guideList || itemsFor('live', R.state.guide.cat); selectChannel(it); }
+  else playLive(it);
+}
+function openProg(sid, i) {
+  const it = LIB.byKey.get('live:' + sid), d = EPG.peek(sid), x = d && d[+i];
+  if (!it || !x) return;
+  const now = Date.now();
+  if (x.start <= now && x.end > now) return guidePlay(it);
+  const canReplay = x.end <= now && it.arc;
+  showModal(`<div class="m-pad"><span class="tag">${esc(it.name)}</span><h2>${esc(x.title || 'Untitled')}</h2><p class="muted" style="margin:0">${esc(dayLabel(x.start))} · ${fmtClock(x.start)} – ${fmtClock(x.end)}</p>`
+    + (x.desc ? `<p class="m-plot" style="margin-top:14px">${esc(x.desc)}</p>` : '')
+    + `<div class="acts" style="margin-top:20px">${canReplay ? `<button class="btn primary" data-act="replay-play" data-src="short" data-sid="${esc(sid)}" data-i="${i}">${I.play} Play from the start</button>` : ''}`
+    + `<button class="btn${canReplay ? '' : ' primary'}" data-act="gch" data-key="live:${esc(sid)}">${I.tv} Watch ${esc(it.name)} now</button></div></div>`, 'small');
+}
+setInterval(() => { if (R.view === 'guide' && !R.q) moveNowLine(); }, 60e3);
+window.addEventListener('resize', debounce(() => { if (LIB && R.view === 'guide' && !R.q && R.guideMode !== guideMode()) fillGuide(); }, 250));
 
 /* ---------- My List ---------- */
 function renderMyList(m) {
   const favs = Fav.items(), vod = favs.filter(i => i.k !== 'live'), ch = favs.filter(i => i.k === 'live');
-  const played = Hist.list().filter(h => h.k !== 'live').slice(0, 48);
-  const chans = Hist.list().filter(h => h.k === 'live').slice(0, 24);
+  const played = Hist.list().filter(h => h.k !== 'live' && histVisible(h)).slice(0, 48);
+  const chans = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 24);
   m.innerHTML = `<div class="page"><h2 class="page-title">My List</h2>`
     + (vod.length ? `<div class="grid">${vod.map(i => cardHTML(i)).join('')}</div>` : `<div class="empty-card">${I.plus}<span>Add movies and series with the <b>+</b> on any poster and they’ll show up here.</span></div>`)
     + (ch.length ? `<div class="sec-head"><h3 class="sec-title">Favorite channels</h3></div><div class="grid chans">${ch.map(i => cardHTML(i)).join('')}</div>` : '')
@@ -1513,6 +2084,7 @@ function renderMenu() {
     + `<div class="kv"><span>Library</span><b>${fmtNum(LIB.live.length)} ch · ${fmtNum(LIB.movie.length)} movies · ${fmtNum(LIB.series.length)} series</b></div>`
     + `<div class="kv"><span>Updated</span><b>${ago(LIB.savedAt)}</b></div></div>`
     + `<button data-act="refresh">${I.refresh}${S.fileMode ? 'Load a newer playlist file' : 'Refresh library'}</button>`
+    + (Pin.isSet() ? `<button data-act="pin-toggle">${I.lock}${S.unlocked ? 'Lock categories again' : 'Unlock locked categories'}</button>` : '')
     + `<button data-act="settings">${I.gear}Settings</button><button data-act="signout">${I.logout}Sign out</button>`;
 }
 function openSettings() {
@@ -1522,6 +2094,10 @@ function openSettings() {
     ['ts', 'MPEG-TS (.ts)', 'A little less delay. Needs your provider to allow browser playback.']];
   const m = showModal(`<div class="m-pad"><h2>Settings</h2><h4>Live TV stream format</h4>`
     + opts.map(([v, l, d]) => `<label class="radio"><input type="radio" name="lf" value="${v}"${f === v ? ' checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')
+    + `<h4>Parental lock</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${Pin.isSet()
+        ? `A PIN is set. ${KINDS.reduce((n, k) => n + CatPrefs.d.locked[k].length, 0)} categories are locked. Lock or unlock categories with the ${I.lock.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} button in Categories.`
+        : 'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.'}</p>`
+    + `<div class="acts">${Pin.isSet() ? `<button class="btn" data-act="pin-set">Change PIN</button><button class="btn" data-act="pin-remove">Remove PIN</button>` : `<button class="btn" data-act="pin-set">${I.lock} Set a PIN</button>`}</div>`
     + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only in this browser.</p>`
     + `<button class="btn" data-act="clear-hist">Clear watch history</button></div>`, 'small');
   $$('input[name=lf]', m).forEach(r => r.addEventListener('change', () => { S.settings.liveFmt = r.value; store.set('settings', S.settings); toast('Saved — applies to the next channel you open'); }));
@@ -1985,6 +2561,20 @@ document.addEventListener('click', e => {
       break;
     }
     case 'close-modal': closeModal(); break;
+    case 'catpick': openCatPicker(a.dataset.k, a.dataset.sk); break;
+    case 'qcat': setCat(a.dataset.sk, a.dataset.k, a.dataset.cat); break;
+    case 'gch': if (it) { closeModal(); guidePlay(it); } break;
+    case 'gprog': openProg(a.dataset.sid, a.dataset.i); break;
+    case 'replay-list': if (it) openReplay(it); break;
+    case 'replay-play': {
+      const mm = a.closest('.modal');
+      if (a.dataset.src === 'list' && mm && mm._replay) { const x = mm._replay.list[+a.dataset.i]; if (x) playReplay(mm._replay.it, x); }
+      else { const ch = LIB.byKey.get('live:' + a.dataset.sid), d = EPG.peek(a.dataset.sid), x = d && d[+a.dataset.i]; if (ch && x) playReplay(ch, x); }
+      break;
+    }
+    case 'pin-set': closeModal(); setupPin(); break;
+    case 'pin-remove': closeModal(); removePin(); break;
+    case 'pin-toggle': $('#menu').classList.add('hidden'); toggleLock(); break;
     case 'refresh': $('#menu').classList.add('hidden'); refreshLibrary(false); break;
     case 'settings': $('#menu').classList.add('hidden'); openSettings(); break;
     case 'signout': signOut(); break;
@@ -2008,6 +2598,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (typing) return;
+  if (LIB && /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !$('.modal-wrap') && !Player.isOverlay() && !$('#app').classList.contains('hidden')) { e.preventDefault(); NumJump.press(e.key); return; }
   if (e.key === '/' && LIB && !$('#app').classList.contains('hidden')) { e.preventDefault(); $('#q').focus(); }
   else if ((e.key === 'Enter' || e.key === ' ') && (t.classList.contains('card') || t.classList.contains('ep'))) { e.preventDefault(); t.click(); }
 });
@@ -2102,6 +2693,7 @@ $('#fileIn').addEventListener('change', async e => {
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), urls: liveUrls(ch), resume: 0,
+    sid: String(ch.id), num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
   Player.open = o => {
@@ -2112,7 +2704,8 @@ $('#fileIn').addEventListener('change', async e => {
       let idx = list.findIndex(x => 'live:' + x.id === key);
       if (idx < 0) { const it = LIB.byKey.get(key); if (!it) return; list = [it]; idx = 0; }
       const lo = Math.max(0, idx - 1500), part = list.slice(lo, idx + 1500);   // channel up/down works through this list
-      send({ kind: 'live', index: idx - lo, items: part.map(liveItem) });
+      const prev = R.prevLiveKey && LIB.byKey.get(R.prevLiveKey);
+      send({ kind: 'live', index: idx - lo, items: part.map(liveItem), epgApi: LIB.mode === 'api' ? apiUrl('') : null, prev: prev && prev !== list[idx] ? liveItem(prev) : null });
       return;
     }
     send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: [{ url: o.url, ext: o.ext }].concat(o.alts || []), resume: ms(o.resume), hist: o.hist || null }] });
@@ -2154,8 +2747,10 @@ $('#fileIn').addEventListener('change', async e => {
         if (r.hist.k !== 'live' && r.dur > 0) Hist.progress(r.hist.key, r.pos / 1000, r.dur / 1000);
       }
       const last = recs.filter(r => r && r.hist && r.hist.k === 'live').pop();
+      if (last && last.hist.key !== R.curLiveKey) { if (R.curLiveKey) R.prevLiveKey = R.curLiveKey; R.curLiveKey = last.hist.key; }
+      const prevLive = recs.filter(r => r && r.hist && r.hist.k === 'live').slice(-2, -1)[0];
+      if (prevLive && prevLive.hist.key !== R.curLiveKey) R.prevLiveKey = prevLive.hist.key;
       if (last && R.view === 'live' && !R.q) {
-        R.curLiveKey = last.hist.key;
         $$('#chanItems .chan').forEach(b => b.classList.toggle('active', b.dataset.key === last.hist.key));
         const it = LIB && LIB.byKey.get(last.hist.key); if (it) renderDockInfo(it);
       } else if (R.view === 'home' && !R.q) fillContinue();
@@ -2265,7 +2860,7 @@ $('#fileIn').addEventListener('change', async e => {
     const cached = await idb.get('lib:' + S.acct);
     if (cached) {
       startApp(cached);
-      if (Date.now() - cached.savedAt > FRESH_MS) refreshLibrary(true); else verifyQuietly();
+      if (Date.now() - cached.savedAt > FRESH_MS || cached.v !== LIB_V) refreshLibrary(true); else verifyQuietly();
       return;
     }
     return runLogin();

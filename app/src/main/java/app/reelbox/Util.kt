@@ -9,9 +9,15 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.widget.Toast
 
-/** Hands a playback request from the web page to the native player. */
+/**
+ * Hands a playback request from the web page to the native player, and what was watched back again.
+ * The player runs as its own task (so it can shrink to picture-in-picture), so it reports through
+ * this listener instead of an activity result.
+ */
 object PlaySession {
     @Volatile var payload: String? = null
+    @Volatile var onPlayed: ((String) -> Unit)? = null
+    fun reportPlayed(json: String) { onPlayed?.invoke(json) }
 }
 
 fun Context.isTvDevice(): Boolean {

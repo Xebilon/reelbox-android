@@ -1,47 +1,76 @@
 package app.reelbox
 
 import android.app.AlertDialog
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
+import android.util.Rational
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebSettings
+import android.widget.BaseAdapter
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.media3.ui.PlayerView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.videolan.libvlc.util.VLCVideoLayout
+import java.util.Date
 
 /**
  * Full-screen native player. Plays one movie, an episode queue (auto "next episode"),
- * or a list of live channels (up/down = change channel). Starts with ExoPlayer, or VLC for AVI & co,
- * and switches engine by itself if one can't play the stream.
+ * or a list of live channels (up/down = change channel, OK = channel list, digits = jump to a number).
+ * Starts with ExoPlayer, or VLC for AVI & co, and switches engine by itself if one can't play the stream.
+ * Can shrink to picture-in-picture and keep playing while you use the app or other apps.
  */
 class PlayerActivity : ComponentActivity(), EngineListener {
 
     companion object {
-        const val EXTRA_PLAYED = "played"
         /** formats that go straight to the VLC engine */
         private val VLC_FIRST = setOf("avi", "wmv", "flv", "divx", "xvid", "rmvb", "rm", "vob", "mpg", "mpeg", "asf", "3gp", "ogm")
+        private const val ACTION_PIP = "app.reelbox.PIP_CONTROL"
+        private const val EXTRA_CMD = "cmd"
+        private const val CMD_TOGGLE = 1
+        private const val CMD_NEXT = 2
+        private const val CMD_PREV = 3
     }
 
-    private data class Item(val key: String, val title: String, val sub: String, val urls: List<Pair<String, String>>, val resumeMs: Long, val hist: JSONObject?)
+    private data class Item(
+        val key: String, val title: String, val sub: String, val urls: List<Pair<String, String>>,
+        val resumeMs: Long, val hist: JSONObject?, val sid: String, val num: Int, val arc: Boolean
+    )
 
+    private lateinit var root: View
     private lateinit var exoView: PlayerView
     private lateinit var vlcView: VLCVideoLayout
     private lateinit var spinner: ProgressBar
@@ -58,28 +87,49 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private lateinit var btnNext: ImageButton
     private lateinit var btnRew: ImageButton
     private lateinit var btnFf: ImageButton
+    private lateinit var btnPip: ImageButton
+    private lateinit var btnChannels: ImageButton
+    private lateinit var btnLast: ImageButton
     private lateinit var btnEngine: Button
     private lateinit var errorPanel: View
     private lateinit var errTitle: TextView
     private lateinit var errMsg: TextView
+    private lateinit var chanPanel: View
+    private lateinit var chanHead: TextView
+    private lateinit var chanList: ListView
+    private lateinit var infoCard: View
+    private lateinit var icNum: TextView
+    private lateinit var icName: TextView
+    private lateinit var icClock: TextView
+    private lateinit var icNow: TextView
+    private lateinit var icBar: ProgressBar
+    private lateinit var icNext: TextView
+    private lateinit var numOverlay: TextView
 
     private var engine: Engine? = null
     private var engineKind = "exo"          // "exo" or "vlc"
     private var items = listOf<Item>()
     private var index = 0
+    private var started = false
+    private var prevIndex = -1              // last channel, for the "back to previous channel" key
     private var kind = "movie"              // "movie", "ep" or "live"
     private var urlIdx = 0
     private var triedOther = false
     private var retries = 0
     private var wasPlaying = false
+    private var lastPlaying = false
     private var userSeeking = false
     private var remoteSeekUntil = 0L
     private var lastSave = 0L
     private var nextIn = 0
+    private var digits = ""
+    private var inPip = false
+    private var pipReceiver: BroadcastReceiver? = null
     private val records = LinkedHashMap<String, JSONObject>()
     private val ui = Handler(Looper.getMainLooper())
     private val isTv by lazy { isTvDevice() }
     private val userAgent by lazy { try { WebSettings.getDefaultUserAgent(this) } catch (_: Exception) { "Reelbox/1.0 (Android)" } }
+    private val pipSupported by lazy { Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) }
     private val isLive get() = kind == "live"
 
     private val tick = object : Runnable {
@@ -87,6 +137,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
     private val hideControlsTask = Runnable { if (engine?.isPlaying == true && errorPanel.visibility != View.VISIBLE) showControls(false) }
     private val hideBannerTask = Runnable { if (nextIn <= 0) banner.isVisible = false }
+    private val hideInfoTask = Runnable { infoCard.isVisible = false }
+    private val digitTask = Runnable { jumpToNumber() }
+    private val refreshListTask = Runnable { if (chanPanel.isVisible) chanAdapter.notifyDataSetChanged() }
     private val nextTask = object : Runnable {
         override fun run() {
             if (nextIn <= 0) return
@@ -104,6 +157,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
+        root = findViewById(R.id.root)
         exoView = findViewById(R.id.exoView)
         vlcView = findViewById(R.id.vlcView)
         spinner = findViewById(R.id.spinner)
@@ -120,33 +174,82 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnNext = findViewById(R.id.btnNext)
         btnRew = findViewById(R.id.btnRew)
         btnFf = findViewById(R.id.btnFf)
+        btnPip = findViewById(R.id.btnPip)
+        btnChannels = findViewById(R.id.btnChannels)
+        btnLast = findViewById(R.id.btnLast)
         btnEngine = findViewById(R.id.btnEngine)
         errorPanel = findViewById(R.id.errorPanel)
         errTitle = findViewById(R.id.errTitle)
         errMsg = findViewById(R.id.errMsg)
+        chanPanel = findViewById(R.id.chanPanel)
+        chanHead = findViewById(R.id.chanHead)
+        chanList = findViewById(R.id.chanList)
+        infoCard = findViewById(R.id.infoCard)
+        icNum = findViewById(R.id.icNum)
+        icName = findViewById(R.id.icName)
+        icClock = findViewById(R.id.icClock)
+        icNow = findViewById(R.id.icNow)
+        icBar = findViewById(R.id.icBar)
+        icNext = findViewById(R.id.icNext)
+        numOverlay = findViewById(R.id.numOverlay)
+        Epg.userAgent = userAgent
+        sizePanels()
 
-        val payload = PlaySession.payload
-        PlaySession.payload = null
-        try {
-            parse(payload ?: "")
-        } catch (e: Exception) {
-            Toast.makeText(this, "Couldn't start playback", Toast.LENGTH_LONG).show(); finish(); return
-        }
-        if (items.isEmpty()) { finish(); return }
+        if (!loadPayload()) { finish(); return }
 
         wireControls()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     nextIn > 0 -> cancelNext()
-                    errorPanel.isVisible -> finishWithResult()
+                    chanPanel.isVisible -> closeChannels()
+                    digits.isNotEmpty() -> { digits = ""; ui.removeCallbacks(digitTask); numOverlay.isVisible = false }
+                    errorPanel.isVisible -> finishSession()
                     isTv && controls.isVisible && engine?.isPlaying == true -> showControls(false)
-                    else -> finishWithResult()
+                    else -> finishSession()
                 }
             }
         })
+        registerPipReceiver()
         startItem(index.coerceIn(0, items.lastIndex), resume = true)
         ui.post(tick)
+    }
+
+    /** A new title was chosen in the app while this player is open (for example in picture-in-picture). */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (PlaySession.payload == null) return
+        saveRecord(); report()
+        records.clear()
+        closeChannels(); cancelNext()
+        if (!loadPayload()) return
+        startItem(index.coerceIn(0, items.lastIndex), resume = true)
+    }
+
+    private fun loadPayload(): Boolean {
+        val payload = PlaySession.payload
+        PlaySession.payload = null
+        try {
+            parse(payload ?: "")
+        } catch (e: Exception) {
+            Toast.makeText(this, "Couldn't start playback", Toast.LENGTH_LONG).show(); return false
+        }
+        return items.isNotEmpty()
+    }
+
+    private fun parseItem(it: JSONObject): Item {
+        val us = it.getJSONArray("urls")
+        return Item(
+            key = it.optString("key"),
+            title = it.optString("title"),
+            sub = it.optString("sub"),
+            urls = (0 until us.length()).map { j -> us.getJSONObject(j).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } },
+            resumeMs = it.optLong("resume", 0),
+            hist = it.optJSONObject("hist"),
+            sid = it.optString("sid", ""),
+            num = it.optInt("num", 0),
+            arc = it.optInt("arc", 0) == 1
+        )
     }
 
     private fun parse(json: String) {
@@ -154,18 +257,21 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         kind = o.optString("kind", "movie")
         index = o.optInt("index", 0)
         val arr = o.getJSONArray("items")
-        items = (0 until arr.length()).map { i ->
-            val it = arr.getJSONObject(i)
-            val us = it.getJSONArray("urls")
-            Item(
-                key = it.optString("key"),
-                title = it.optString("title"),
-                sub = it.optString("sub"),
-                urls = (0 until us.length()).map { j -> us.getJSONObject(j).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } },
-                resumeMs = it.optLong("resume", 0),
-                hist = it.optJSONObject("hist")
-            )
-        }.filter { it.urls.isNotEmpty() }
+        val list = (0 until arr.length()).map { i -> parseItem(arr.getJSONObject(i)) }.filter { it.urls.isNotEmpty() }.toMutableList()
+        Epg.api = if (o.isNull("epgApi")) null else o.optString("epgApi").takeIf { it.startsWith("http") }
+        prevIndex = -1
+        started = false
+        // the channel you watched before this one (it may be in another category)
+        if (kind == "live" && !o.isNull("prev")) {
+            try {
+                val p = parseItem(o.getJSONObject("prev"))
+                if (p.urls.isNotEmpty()) {
+                    prevIndex = list.indexOfFirst { it.key == p.key }
+                    if (prevIndex < 0) { list.add(p); prevIndex = list.lastIndex }
+                }
+            } catch (_: Exception) {}
+        }
+        items = list
     }
 
     private fun wireControls() {
@@ -174,18 +280,26 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnFf.setOnClickListener { seekBy(10_000) }
         btnPrev.setOnClickListener { step(-1) }
         btnNext.setOnClickListener { step(1) }
-        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finishWithResult() }
+        btnChannels.setOnClickListener { openChannels() }
+        btnLast.setOnClickListener { goLast() }
+        btnPip.setOnClickListener { enterPip() }
+        btnPip.isVisible = pipSupported
+        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finishSession() }
         findViewById<ImageButton>(R.id.btnAudio).setOnClickListener { pickTrack(audio = true) }
         findViewById<ImageButton>(R.id.btnSubs).setOnClickListener { pickTrack(audio = false) }
-        findViewById<ImageButton>(R.id.btnExternal).setOnClickListener { openExternal() }
         btnEngine.setOnClickListener { switchEngine(manual = true) }
         findViewById<Button>(R.id.btnRetry).setOnClickListener { triedOther = false; urlIdx = 0; retries = 0; play(currentPos()) }
         findViewById<Button>(R.id.btnOtherEngine).setOnClickListener { switchEngine(manual = true) }
         findViewById<Button>(R.id.btnErrExternal).setOnClickListener { openExternal() }
-        findViewById<Button>(R.id.btnClose).setOnClickListener { finishWithResult() }
+        findViewById<Button>(R.id.btnClose).setOnClickListener { finishSession() }
 
-        findViewById<View>(R.id.root).setOnClickListener { showControls(!controls.isVisible) }
+        root.setOnClickListener {
+            if (chanPanel.isVisible) closeChannels() else showControls(!controls.isVisible)
+        }
         controls.setOnClickListener { showControls(false) }
+
+        chanList.adapter = chanAdapter
+        chanList.setOnItemClickListener { _, _, pos, _ -> closeChannels(); if (pos != index) startItem(pos, resume = true) else showInfo(items[pos]) }
 
         seek.max = 1000
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -204,6 +318,20 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         })
     }
 
+    private fun sizePanels() {
+        val dp = resources.displayMetrics.density
+        val w = resources.configuration.screenWidthDp
+        (chanPanel.layoutParams as FrameLayout.LayoutParams).width = (minOf(420, (w * 0.82f).toInt()) * dp).toInt()
+        (infoCard.layoutParams as FrameLayout.LayoutParams).width =
+            if (w > 820) (720 * dp).toInt() else ViewGroup.LayoutParams.MATCH_PARENT
+        chanPanel.requestLayout(); infoCard.requestLayout()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!inPip) sizePanels()
+    }
+
     private val seekFromBar = Runnable {
         val d = engine?.duration ?: -1
         if (d > 0) engine?.seekTo(seek.progress * d / 1000)
@@ -214,10 +342,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun startItem(i: Int, resume: Boolean) {
         cancelNext()
         saveRecord()
+        if (isLive && started && i != index) prevIndex = index
         index = i
+        started = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         val it = items[i]
-        title.text = it.title
+        title.text = if (isLive && it.num > 0) "${it.num}  ${it.title}" else it.title
         subtitle.text = it.sub
         subtitle.isVisible = it.sub.isNotEmpty()
         liveBadge.isVisible = isLive
@@ -225,10 +355,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnRew.isVisible = !isLive; btnFf.isVisible = !isLive
         btnPrev.isVisible = items.size > 1 && (isLive || i > 0)
         btnNext.isVisible = items.size > 1 && (isLive || i < items.lastIndex)
+        btnChannels.isVisible = isLive && items.size > 1
+        btnLast.isVisible = isLive && prevIndex in items.indices && prevIndex != i
         touchRecord(it)
         engineKind = if (it.urls[0].second in VLC_FIRST) "vlc" else "exo"
         play(if (resume) it.resumeMs else 0L)
-        if (isLive) flashBanner(it.title)
+        if (isLive) showInfo(it)
+        updatePipParams()
     }
 
     private fun play(startMs: Long) {
@@ -238,7 +371,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         ensureEngine()
         engine?.load(url, ext, startMs)
         btnEngine.text = engine?.name ?: ""
-        if (!isLive) showControls(true)
+        if (!isLive && !inPip) showControls(true)
     }
 
     private fun ensureEngine() {
@@ -263,7 +396,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun togglePlay() {
         val e = engine ?: return
-        if (e.isPlaying) { e.pause(); showControls(true) } else e.play()
+        if (e.isPlaying) { e.pause(); if (!inPip) showControls(true) } else e.play()
     }
 
     private fun seekBy(delta: Long) {
@@ -283,6 +416,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         startItem(n, resume = true)
     }
 
+    private fun goLast() {
+        if (!isLive) return
+        if (prevIndex in items.indices && prevIndex != index) startItem(prevIndex, resume = true)
+        else if (!inPip) Toast.makeText(this, "No previous channel yet", Toast.LENGTH_SHORT).show()
+    }
+
     /* ---------------- engine callbacks ---------------- */
 
     override fun onState(buffering: Boolean, playing: Boolean) {
@@ -293,12 +432,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             hideError()
             scheduleHide()
         }
+        if (playing != lastPlaying) { lastPlaying = playing; updatePipParams() }
     }
 
     override fun onEnded() {
         if (isLive) { onError("The stream ended", false); return }
         saveRecord(ended = true)
-        if (index < items.lastIndex) { nextIn = 6; nextTask.run() } else finishWithResult()
+        if (index < items.lastIndex) { nextIn = 6; nextTask.run() } else finishSession()
     }
 
     override fun onError(message: String, decode: Boolean) {
@@ -324,14 +464,16 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         showError(message)
     }
 
-    override fun onTracksChanged() {}
+    override fun onTracksChanged() { updatePipParams() }
 
     /* ---------------- UI ---------------- */
 
     private fun showControls(show: Boolean) {
+        if (inPip) { controls.isVisible = false; return }
         controls.isVisible = show
         ui.removeCallbacks(hideControlsTask)
         if (show) {
+            infoCard.isVisible = false
             scheduleHide()
             if (isTv && currentFocus?.let { isInside(it, controls) } != true) btnPlay.requestFocus()
         }
@@ -349,6 +491,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private fun flashBanner(text: String) {
+        if (inPip) return
         banner.text = text
         banner.isVisible = true
         ui.removeCallbacks(hideBannerTask)
@@ -359,6 +502,117 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (nextIn > 0) { nextIn = 0; banner.isVisible = false }
         ui.removeCallbacks(nextTask)
     }
+
+    private fun clock(ms: Long): String = DateFormat.getTimeFormat(this).format(Date(ms))
+
+    /** The now / next card shown when the channel changes. */
+    private fun showInfo(it: Item) {
+        if (inPip) return
+        icNum.text = if (it.num > 0) it.num.toString() else ""
+        icNum.isVisible = it.num > 0
+        icName.text = it.title
+        icClock.text = clock(System.currentTimeMillis())
+        val guide = Epg.api != null && it.sid.isNotEmpty()
+        icNow.isVisible = guide; icBar.isVisible = false; icNext.isVisible = false
+        if (guide) {
+            val cached = Epg.peek(it.sid)
+            if (cached != null) fillInfo(cached) else {
+                icNow.text = "Loading the programme guide…"
+                Epg.get(it.sid) { list -> if (items.getOrNull(index)?.sid == it.sid) fillInfo(list) }
+            }
+        }
+        if (!controls.isVisible && !chanPanel.isVisible) infoCard.isVisible = true
+        ui.removeCallbacks(hideInfoTask)
+        ui.postDelayed(hideInfoTask, 5000)
+    }
+
+    private fun fillInfo(list: List<Prog>) {
+        val (cur, next, _) = Epg.nowNext(list)
+        if (cur == null && next == null) { icNow.text = "No programme guide for this channel"; icBar.isVisible = false; icNext.isVisible = false; return }
+        icNow.text = if (cur != null) "Now   ${cur.title.ifEmpty { "Untitled" }}   ·   ${clock(cur.start)} – ${clock(cur.end)}" else "Nothing listed right now"
+        icBar.isVisible = cur != null
+        if (cur != null) icBar.progress = cur.pct()
+        icNext.isVisible = next != null
+        if (next != null) icNext.text = "Next   ${clock(next.start)}   ${next.title.ifEmpty { "Untitled" }}"
+    }
+
+    /* ---------------- channel list ---------------- */
+
+    private val chanAdapter = object : BaseAdapter() {
+        override fun getCount() = items.size
+        override fun getItem(position: Int): Any = items[position]
+        override fun getItemId(position: Int) = position.toLong()
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false)
+            val it = items[position]
+            v.findViewById<TextView>(R.id.chNum).text = (if (it.num > 0) it.num else position + 1).toString()
+            v.findViewById<TextView>(R.id.chName).text = it.title
+            v.findViewById<View>(R.id.chArc).isVisible = it.arc
+            val now = v.findViewById<TextView>(R.id.chNow)
+            val bar = v.findViewById<ProgressBar>(R.id.chBar)
+            val guide = if (Epg.api != null && it.sid.isNotEmpty()) Epg.peek(it.sid) else null
+            if (guide != null) {
+                val (cur, next, _) = Epg.nowNext(guide)
+                now.text = cur?.title?.ifEmpty { "Untitled" } ?: next?.let { n -> "${clock(n.start)}  ${n.title}" } ?: "No guide info"
+                bar.isVisible = cur != null
+                if (cur != null) bar.progress = cur.pct()
+            } else {
+                now.text = if (position == index) "Playing now" else ""
+                bar.isVisible = false
+                if (Epg.api != null && it.sid.isNotEmpty()) Epg.get(it.sid) { _ -> ui.removeCallbacks(refreshListTask); ui.postDelayed(refreshListTask, 200) }
+            }
+            now.isVisible = now.text.isNotEmpty()
+            v.isActivated = position == index
+            return v
+        }
+    }
+
+    private fun openChannels() {
+        if (!isLive || items.size <= 1 || inPip) return
+        showControls(false)
+        infoCard.isVisible = false
+        chanHead.text = "Channels · ${items.size}"
+        chanPanel.isVisible = true
+        chanAdapter.notifyDataSetChanged()
+        chanList.requestFocus()
+        chanList.setSelectionFromTop(index, (chanList.height / 3).coerceAtLeast(0))
+        chanList.post { chanList.setSelectionFromTop(index, chanList.height / 3) }
+    }
+
+    private fun closeChannels() {
+        if (!chanPanel.isVisible) return
+        chanPanel.isVisible = false
+        root.requestFocus()
+    }
+
+    /* ---------------- number keys ---------------- */
+
+    private fun pressDigit(d: Int) {
+        digits = (digits + d).takeLast(4)
+        numOverlay.text = digits
+        numOverlay.isVisible = !inPip
+        ui.removeCallbacks(digitTask)
+        ui.postDelayed(digitTask, 1500)
+    }
+
+    private fun jumpToNumber() {
+        val n = digits.toIntOrNull(); digits = ""
+        numOverlay.isVisible = false
+        if (n == null || n <= 0) return
+        var i = items.indexOfFirst { it.num == n }
+        if (i < 0 && items.all { it.num == 0 } && n <= items.size) i = n - 1
+        if (i < 0) { Toast.makeText(this, "Channel $n isn't in this list", Toast.LENGTH_SHORT).show(); return }
+        closeChannels()
+        if (i != index) startItem(i, resume = true) else showInfo(items[i])
+    }
+
+    private fun digitOf(code: Int): Int = when (code) {
+        in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> code - KeyEvent.KEYCODE_0
+        in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> code - KeyEvent.KEYCODE_NUMPAD_0
+        else -> -1
+    }
+
+    /* ---------------- updateProgress / errors / tracks ---------------- */
 
     private fun updateProgress() {
         val e = engine ?: return
@@ -381,6 +635,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         errMsg.text = "Both players (ExoPlayer and VLC) failed. The stream may be offline, or your provider refused the connection.\n\n$message"
         errorPanel.isVisible = true
         controls.isVisible = false
+        infoCard.isVisible = false
         findViewById<Button>(R.id.btnRetry).requestFocus()
     }
 
@@ -406,16 +661,99 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             .show()
     }
 
+    /** Only offered when both engines failed: hand the stream to VLC or another installed video app. */
     private fun openExternal() {
         val it = items.getOrNull(index) ?: return
         engine?.pause()
         openInExternalPlayer(it.urls[urlIdx].first, it.title + if (it.sub.isNotEmpty()) " · ${it.sub}" else "")
     }
 
+    /* ---------------- picture-in-picture ---------------- */
+
+    @RequiresApi(26)
+    private fun pipParams(): PictureInPictureParams {
+        val a = (engine?.aspect ?: 0f).takeIf { it > 0f } ?: (16f / 9f)
+        val clamped = a.coerceIn(1f / 2.39f + 0.01f, 2.39f - 0.01f)
+        val b = PictureInPictureParams.Builder().setAspectRatio(Rational((clamped * 1000).toInt(), 1000))
+        val acts = ArrayList<RemoteAction>()
+        if (isLive && items.size > 1) acts.add(pipAction(CMD_PREV, R.drawable.ic_prev, "Previous channel"))
+        val playing = engine?.isPlaying == true
+        acts.add(pipAction(CMD_TOGGLE, if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) "Pause" else "Play"))
+        if (isLive && items.size > 1) acts.add(pipAction(CMD_NEXT, R.drawable.ic_next, "Next channel"))
+        b.setActions(acts)
+        // phones and tablets: going to the home screen while something plays keeps it in a small window
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(!isTv && playing)
+        return b.build()
+    }
+
+    @RequiresApi(26)
+    private fun pipAction(cmd: Int, icon: Int, label: String): RemoteAction {
+        val pi = PendingIntent.getBroadcast(
+            this, cmd, Intent(ACTION_PIP).setPackage(packageName).putExtra(EXTRA_CMD, cmd),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return RemoteAction(Icon.createWithResource(this, icon), label, label, pi)
+    }
+
+    private fun updatePipParams() {
+        if (!pipSupported || Build.VERSION.SDK_INT < 26) return
+        try { setPictureInPictureParams(pipParams()) } catch (_: Exception) {}
+    }
+
+    private fun enterPip() {
+        if (!pipSupported || Build.VERSION.SDK_INT < 26) return
+        try {
+            controls.isVisible = false; chanPanel.isVisible = false; infoCard.isVisible = false
+            enterPictureInPictureMode(pipParams())
+        } catch (_: Exception) {
+            Toast.makeText(this, "Picture-in-picture isn't available on this device", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun registerPipReceiver() {
+        if (!pipSupported) return
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.getIntExtra(EXTRA_CMD, 0)) {
+                    CMD_TOGGLE -> togglePlay()
+                    CMD_NEXT -> step(1)
+                    CMD_PREV -> step(-1)
+                }
+                updatePipParams()
+            }
+        }
+        ContextCompat.registerReceiver(this, r, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
+        pipReceiver = r
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android 8–11: no automatic picture-in-picture, so start it when the user leaves with Home
+        if (Build.VERSION.SDK_INT in 26..30 && !isTv && engine?.isPlaying == true && !isFinishing) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip = isInPictureInPictureMode
+        if (inPip) {
+            controls.isVisible = false; chanPanel.isVisible = false; infoCard.isVisible = false
+            banner.isVisible = false; numOverlay.isVisible = false
+            report()
+        } else if (lifecycle.currentState == Lifecycle.State.CREATED) {
+            finishSession()   // the small window was closed
+        } else {
+            sizePanels()
+            if (isLive) items.getOrNull(index)?.let { showInfo(it) }
+        }
+    }
+
     /* ---------------- remote control ---------------- */
 
     override fun dispatchKeyEvent(ev: KeyEvent): Boolean {
+        if (inPip) return super.dispatchKeyEvent(ev)
         if (ev.action == KeyEvent.ACTION_DOWN) {
+            val d = digitOf(ev.keyCode)
+            if (d >= 0 && isLive) { pressDigit(d); return true }
             when (ev.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_SPACE -> { togglePlay(); return true }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> { engine?.play(); return true }
@@ -424,15 +762,24 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBy(-30_000); return true }
                 KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_NEXT -> { step(1); return true }
                 KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { step(-1); return true }
+                KeyEvent.KEYCODE_LAST_CHANNEL -> { goLast(); return true }
+                KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_TV_INPUT -> { if (isLive) { if (chanPanel.isVisible) closeChannels() else openChannels(); return true } }
+                KeyEvent.KEYCODE_INFO -> { if (isLive) { items.getOrNull(index)?.let { showInfo(it) }; return true } }
             }
-            if (!controls.isVisible && !errorPanel.isVisible) {
+            if (chanPanel.isVisible) {
                 when (ev.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> { if (!isLive) seekBy(-10_000); return true }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> { if (!isLive) seekBy(10_000); return true }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { closeChannels(); return true }
+                    KeyEvent.KEYCODE_DPAD_LEFT -> return true
+                }
+            } else if (!controls.isVisible && !errorPanel.isVisible) {
+                when (ev.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> { if (isLive) openChannels() else seekBy(-10_000); return true }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { if (isLive) showControls(true) else seekBy(10_000); return true }
                     KeyEvent.KEYCODE_DPAD_UP -> { if (isLive) step(-1) else showControls(true); return true }
                     KeyEvent.KEYCODE_DPAD_DOWN -> { if (isLive) step(1) else showControls(true); return true }
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                        showControls(true); btnPlay.requestFocus(); return true
+                        if (isLive && items.size > 1) openChannels() else { showControls(true); btnPlay.requestFocus() }
+                        return true
                     }
                 }
             } else if (controls.isVisible) {
@@ -442,7 +789,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         return super.dispatchKeyEvent(ev)
     }
 
-    /* ---------------- results for the web page ---------------- */
+    /* ---------------- what was watched, for the app's history ---------------- */
 
     private fun touchRecord(it: Item) {
         val h = it.hist ?: return
@@ -462,16 +809,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         }
     }
 
-    private fun resultIntent(): Intent {
+    private fun report() {
+        if (records.isEmpty()) return
         val arr = JSONArray()
         records.values.forEach { arr.put(it) }
-        return Intent().putExtra(EXTRA_PLAYED, arr.toString())
+        PlaySession.reportPlayed(arr.toString())
     }
 
-    private fun finishWithResult() {
+    private fun finishSession() {
         saveRecord()
-        setResult(RESULT_OK, resultIntent())
-        finish()
+        report()
+        finishAndRemoveTask()
     }
 
     /* ---------------- lifecycle ---------------- */
@@ -491,22 +839,25 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus && !inPip) hideSystemBars()
     }
 
     override fun onPause() {
         super.onPause()
         saveRecord()
-        setResult(RESULT_OK, resultIntent())
+        report()
     }
 
     override fun onStop() {
         super.onStop()
+        if (inPip && !isFinishing) { finishSession(); return }   // picture-in-picture window was dismissed
         if (!isFinishing) engine?.pause()
     }
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)
+        pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        pipReceiver = null
         engine?.release()
         engine = null
         super.onDestroy()

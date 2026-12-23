@@ -8,6 +8,13 @@ Private IPTV player for Android phones, tablets and TV boxes. Not for the Play S
   * **VLC** (libVLC): used for AVI, WMV, FLV and as an automatic fallback when ExoPlayer can't play something.
   The player switches engine by itself if one fails, and the **ExoPlayer / VLC** button switches it by hand.
 * No CORS or `http://` limits: the app talks to your provider's server directly.
+* **Picture-in-picture**: the PiP button in the player (or the Home button on a phone/tablet while something plays)
+  shrinks the video to a small window that keeps playing. Close the small window to stop.
+* **Live TV**: programme guide (now / next) under every channel, a **TV Guide** page, a channel list inside the player,
+  number keys jump to a channel, a key/button to go back to the previous channel, and **Replay** of past programmes
+  on channels your provider records.
+* **Categories**: one Categories button with search, country groups, pinned favorites and hidden categories.
+  An optional PIN (Settings) locks adult categories.
 
 ## Getting the APK
 
@@ -36,8 +43,14 @@ New builds install over the old one and keep your login, favorites and history (
 | Browsing | OK | open / play |
 | Browsing | Back | close pop-up → go back a page → exit |
 | Player (movies) | ← / → | back / forward 10 s |
+| Player (movies) | OK | show controls |
 | Player (live TV) | ↑ / ↓, CH+ / CH− | previous / next channel |
-| Player | OK | show controls |
+| Player (live TV) | OK or ← | channel list (with what's on now); → or Back closes it |
+| Player (live TV) | → | show controls (PiP, audio, subtitles, engine) |
+| Player (live TV) | 0–9 | jump to that channel number |
+| Player (live TV) | Last / Recall key | back to the previous channel (also a button in the controls) |
+| Player (live TV) | Guide / Info | channel list / what's on now and next |
+| Browsing | 0–9 | jump to that channel number |
 | Player | Play/Pause, ⏪ ⏩ | as labeled (⏪ ⏩ jump 30 s) |
 
 ## Debugging

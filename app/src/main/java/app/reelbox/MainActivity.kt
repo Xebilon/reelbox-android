@@ -38,9 +38,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
-    private val playerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        val played = res.data?.getStringExtra(PlayerActivity.EXTRA_PLAYED) ?: return@registerForActivityResult
-        web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onPlayed(${JSONObject.quote(played)})", null)
+    /** The player tells the page what was watched (history, "continue watching", current channel). */
+    private val onPlayed: (String) -> Unit = { played ->
+        if (::web.isInitialized) web.post {
+            web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onPlayed(${JSONObject.quote(played)})", null)
+        }
     }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -124,6 +126,7 @@ class MainActivity : ComponentActivity() {
 
         web.loadUrl("file:///android_asset/Reelbox.html")
         web.requestFocus()
+        PlaySession.onPlayed = onPlayed
     }
 
     override fun onResume() {
@@ -137,6 +140,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (PlaySession.onPlayed === onPlayed) PlaySession.onPlayed = null
         (web.parent as? ViewGroup)?.removeView(web)
         web.destroy()
         super.onDestroy()
@@ -156,7 +160,8 @@ class MainActivity : ComponentActivity() {
         fun play(json: String) {
             runOnUiThread {
                 PlaySession.payload = json
-                playerLauncher.launch(Intent(this@MainActivity, PlayerActivity::class.java))
+                // the player is its own task, so it can carry on in picture-in-picture while you browse
+                startActivity(Intent(this@MainActivity, PlayerActivity::class.java))
             }
         }
 

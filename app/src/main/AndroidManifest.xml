@@ -42,11 +42,18 @@
             </intent-filter>
         </activity>
 
+        <!-- The player is its own task so it can keep playing in a picture-in-picture window -->
         <activity
             android:name=".PlayerActivity"
+            android:autoRemoveFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
             android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
             android:screenOrientation="sensorLandscape"
+            android:supportsPictureInPicture="true"
+            android:taskAffinity="app.reelbox.player"
             android:theme="@style/Theme.Reelbox.Player" />
     </application>
 </manifest>

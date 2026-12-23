@@ -57,6 +57,8 @@ interface Engine {
     fun subtitleTracks(): List<Track>
     fun selectAudio(t: Track)
     fun selectSubtitle(t: Track?)
+    /** width / height of the picture, or 0 if not known yet */
+    val aspect: Float get() = 0f
     fun release()
 }
 
@@ -157,6 +159,8 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         get() = if (player.isCurrentMediaItemLive || player.duration == C.TIME_UNSET) -1 else player.duration
 
     override fun seekTo(ms: Long) = player.seekTo(ms.coerceAtLeast(0))
+    override val aspect: Float
+        get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
 
     private fun tracksOf(type: Int): List<Track> {
         val out = mutableListOf<Track>()
