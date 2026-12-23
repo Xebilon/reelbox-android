@@ -1,0 +1,48 @@
+name: Build Reelbox APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build the APK
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk "Reelbox-${{ github.run_number }}.apk"
+
+      - name: Keep the APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reelbox-${{ github.run_number }}
+          path: Reelbox-${{ github.run_number }}.apk
+
+      - name: Publish it as a release (easy to download on a phone or TV box)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Reelbox build ${{ github.run_number }}
+          body: |
+            Install: download the APK on your device, open it, and allow installing from this source if Android asks.
+            Built from commit ${{ github.sha }}.
+          files: Reelbox-${{ github.run_number }}.apk
+          make_latest: true

@@ -1,0 +1,294 @@
+package app.reelbox
+
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
+import androidx.media3.ui.PlayerView
+import org.videolan.libvlc.LibVLC
+import org.videolan.libvlc.Media
+import org.videolan.libvlc.MediaPlayer
+import org.videolan.libvlc.util.VLCVideoLayout
+import java.util.Locale
+
+/** An audio or subtitle track the user can pick. */
+data class Track(val id: Any, val label: String, val selected: Boolean)
+
+interface EngineListener {
+    fun onState(buffering: Boolean, playing: Boolean)
+    fun onEnded()
+    /** decode = the stream loaded but its format can't be played by this engine */
+    fun onError(message: String, decode: Boolean)
+    fun onTracksChanged()
+}
+
+/** One playback engine. ExoPlayer and VLC both implement this, so the player screen works the same with either. */
+interface Engine {
+    val name: String
+    fun load(url: String, ext: String, startMs: Long)
+    fun play()
+    fun pause()
+    val isPlaying: Boolean
+    val position: Long
+    /** total length in ms, or -1 for live / unknown */
+    val duration: Long
+    fun seekTo(ms: Long)
+    fun audioTracks(): List<Track>
+    fun subtitleTracks(): List<Track>
+    fun selectAudio(t: Track)
+    fun selectSubtitle(t: Track?)
+    fun release()
+}
+
+private fun languageName(code: String?): String? {
+    if (code.isNullOrBlank() || code == "und") return null
+    val name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+    return name.takeIf { it.isNotBlank() && !it.equals(code, true) } ?: code
+}
+
+private fun codecName(mime: String?): String? = when {
+    mime == null -> null
+    mime.contains("eac3") || mime.contains("ec-3") -> "Dolby Digital Plus"
+    mime.contains("ac3") || mime.contains("ac-3") -> "Dolby Digital"
+    mime.contains("true-hd") -> "Dolby TrueHD"
+    mime.contains("dts") -> "DTS"
+    mime.contains("mp4a") -> "AAC"
+    mime.contains("mpeg") -> "MP3"
+    mime.contains("opus") -> "Opus"
+    mime.contains("flac") -> "FLAC"
+    else -> null
+}
+
+/* ================================================================== */
+/*  ExoPlayer (Media3) with FFmpeg audio decoders                      */
+/* ================================================================== */
+@OptIn(UnstableApi::class)
+class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String) : Engine {
+    override val name = "ExoPlayer"
+    private val player: ExoPlayer
+
+    init {
+        // EXTENSION_RENDERER_MODE_ON: use the device's own decoders, fall back to FFmpeg for
+        // Dolby (AC-3 / E-AC-3), DTS and TrueHD audio when the device can't decode them
+        val renderers = DefaultRenderersFactory(ctx)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+            .setEnableDecoderFallback(true)
+        val extractors = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(userAgent)
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(30_000)
+        player = ExoPlayer.Builder(ctx, renderers)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http), extractors))
+            .build()
+        player.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            true
+        )
+        view.useController = false
+        view.player = player
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) l.onEnded()
+                notifyState()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) = notifyState()
+
+            override fun onPlayerError(error: PlaybackException) {
+                // 3xxx = container can't be parsed, 4xxx = decoder problems -> worth trying the VLC engine
+                val decode = error.errorCode in 3000..4999
+                l.onError("${error.errorCodeName}: ${error.message ?: ""}", decode)
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                l.onTracksChanged()
+                // the file loaded but nothing in it can be decoded (e.g. a rare audio codec): let VLC try
+                val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+                if ((audio.isNotEmpty() && audio.none { it.isSupported }) || (video.isNotEmpty() && video.none { it.isSupported })) {
+                    l.onError("This file's ${if (video.isNotEmpty() && video.none { it.isSupported }) "video" else "audio"} format isn't supported by ExoPlayer", true)
+                }
+            }
+        })
+    }
+
+    private fun notifyState() {
+        val s = player.playbackState
+        l.onState(s == Player.STATE_BUFFERING, player.isPlaying)
+    }
+
+    override fun load(url: String, ext: String, startMs: Long) {
+        val b = MediaItem.Builder().setUri(url)
+        if (ext == "m3u8") b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        if (startMs > 0) player.setMediaItem(b.build(), startMs) else player.setMediaItem(b.build())
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    override fun play() = player.play()
+    override fun pause() = player.pause()
+    override val isPlaying get() = player.isPlaying
+    override val position get() = player.currentPosition
+    override val duration: Long
+        get() = if (player.isCurrentMediaItemLive || player.duration == C.TIME_UNSET) -1 else player.duration
+
+    override fun seekTo(ms: Long) = player.seekTo(ms.coerceAtLeast(0))
+
+    private fun tracksOf(type: Int): List<Track> {
+        val out = mutableListOf<Track>()
+        for (g in player.currentTracks.groups) {
+            if (g.type != type) continue
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                out += Track(Pair(g.mediaTrackGroup, i), label(g.getTrackFormat(i), out.size, type), g.isTrackSelected(i))
+            }
+        }
+        return out
+    }
+
+    private fun label(f: Format, n: Int, type: Int): String {
+        val parts = mutableListOf<String>()
+        f.label?.let { parts += it }
+        languageName(f.language)?.let { if (parts.none { p -> p.contains(it, true) }) parts += it }
+        if (type == C.TRACK_TYPE_AUDIO) {
+            codecName(f.sampleMimeType)?.let { parts += it }
+            if (f.channelCount > 2) parts += if (f.channelCount == 6) "5.1" else if (f.channelCount == 8) "7.1" else "${f.channelCount} ch"
+        }
+        return parts.distinct().joinToString(" · ").ifEmpty { "Track ${n + 1}" }
+    }
+
+    override fun audioTracks() = tracksOf(C.TRACK_TYPE_AUDIO)
+    override fun subtitleTracks() = tracksOf(C.TRACK_TYPE_TEXT)
+
+    @Suppress("UNCHECKED_CAST")
+    override fun selectAudio(t: Track) {
+        val (g, i) = t.id as Pair<TrackGroup, Int>
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(g, i)).build()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun selectSubtitle(t: Track?) {
+        val p = player.trackSelectionParameters.buildUpon()
+        if (t == null) {
+            p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        } else {
+            val (g, i) = t.id as Pair<TrackGroup, Int>
+            p.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(g, i))
+        }
+        player.trackSelectionParameters = p.build()
+    }
+
+    override fun release() {
+        view.player = null
+        player.release()
+    }
+}
+
+/* ================================================================== */
+/*  VLC engine (libVLC) — plays AVI, WMV, FLV and anything else        */
+/* ================================================================== */
+class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener) : Engine {
+    override val name = "VLC"
+    private val main = Handler(Looper.getMainLooper())
+    private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch"))
+    private val mp = MediaPlayer(vlc)
+    private var buffering = true
+    private var length = -1L
+    private var released = false
+
+    init {
+        mp.attachViews(layout, null, true, false)
+        mp.setEventListener(object : MediaPlayer.EventListener {
+            override fun onEvent(e: MediaPlayer.Event) {
+                main.post { if (!released) handle(e) }
+            }
+        })
+    }
+
+    private fun handle(e: MediaPlayer.Event) {
+        when (e.type) {
+            MediaPlayer.Event.Opening -> { buffering = true; l.onState(true, false) }
+            MediaPlayer.Event.Buffering -> { buffering = e.buffering < 100f; l.onState(buffering, mp.isPlaying) }
+            MediaPlayer.Event.Playing -> { buffering = false; l.onState(false, true) }
+            MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> l.onState(false, false)
+            MediaPlayer.Event.LengthChanged -> length = e.lengthChanged
+            MediaPlayer.Event.EndReached -> l.onEnded()
+            MediaPlayer.Event.EncounteredError -> l.onError("VLC couldn't play this stream", false)
+            MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> l.onTracksChanged()
+        }
+    }
+
+    override fun load(url: String, ext: String, startMs: Long) {
+        length = -1
+        val m = Media(vlc, Uri.parse(url))
+        m.setHWDecoderEnabled(true, false)
+        m.addOption(":network-caching=2000")
+        if (startMs > 0) m.addOption(":start-time=${startMs / 1000.0}")
+        mp.setMedia(m)
+        m.release()
+        mp.play()
+    }
+
+    override fun play() { mp.play() }
+    override fun pause() { mp.pause() }
+    override val isPlaying get() = mp.isPlaying
+    override val position get() = mp.getTime()
+    override val duration: Long
+        get() {
+            val d = if (length > 0) length else mp.getLength()
+            return if (d > 0) d else -1
+        }
+
+    override fun seekTo(ms: Long) { mp.setTime(ms.coerceAtLeast(0)) }
+
+    override fun audioTracks(): List<Track> {
+        val cur = mp.getAudioTrack()
+        return (mp.getAudioTracks() ?: emptyArray()).filter { it.id >= 0 }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Track ${i + 1}", t.id == cur) }
+    }
+
+    override fun subtitleTracks(): List<Track> {
+        val cur = mp.getSpuTrack()
+        return (mp.getSpuTracks() ?: emptyArray()).filter { it.id >= 0 }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Subtitle ${i + 1}", t.id == cur) }
+    }
+
+    override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
+    override fun selectSubtitle(t: Track?) { mp.setSpuTrack(if (t == null) -1 else t.id as Int) }
+
+    override fun release() {
+        released = true
+        main.removeCallbacksAndMessages(null)
+        try { mp.setEventListener(null) } catch (_: Exception) {}
+        try { mp.stop() } catch (_: Exception) {}
+        try { mp.detachViews() } catch (_: Exception) {}
+        mp.release()
+        vlc.release()
+        layout.visibility = View.GONE
+    }
+}
