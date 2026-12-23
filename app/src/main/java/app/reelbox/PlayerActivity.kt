@@ -137,9 +137,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
     private val hideControlsTask = Runnable { if (engine?.isPlaying == true && errorPanel.visibility != View.VISIBLE) showControls(false) }
     private val hideBannerTask = Runnable { if (nextIn <= 0) banner.isVisible = false }
-    private val hideInfoTask = Runnable { infoCard.isVisible = false }
-    private val digitTask = Runnable { jumpToNumber() }
-    private val refreshListTask = Runnable { if (chanPanel.isVisible) chanAdapter.notifyDataSetChanged() }
+    private val hideInfoTask: Runnable = Runnable { infoCard.isVisible = false }
+    private val digitTask: Runnable = Runnable { jumpToNumber() }
+    private val refreshListTask: Runnable = Runnable { if (chanPanel.isVisible) chanAdapter.notifyDataSetChanged() }
     private val nextTask = object : Runnable {
         override fun run() {
             if (nextIn <= 0) return
@@ -538,7 +538,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     /* ---------------- channel list ---------------- */
 
-    private val chanAdapter = object : BaseAdapter() {
+    private val chanAdapter: BaseAdapter = object : BaseAdapter() {
         override fun getCount() = items.size
         override fun getItem(position: Int): Any = items[position]
         override fun getItemId(position: Int) = position.toLong()
