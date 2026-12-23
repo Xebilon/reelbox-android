@@ -1000,7 +1000,8 @@ function checkAccount(info) {
   return +ui.exp_date ? 'active until ' + fmtDate(ui.exp_date) : 'active';
 }
 
-async function loadFresh(signal) {
+async function loadFresh(signal, prev) {
+  const refresh = !!(prev && prev.mode === 'api' && prev.allItems);   // updating a library you already have
   Steps.init([['connect', 'Connecting to server'], ['account', 'Checking your account']]);
   Steps.set('connect', 'active');
   let info;
@@ -1008,7 +1009,7 @@ async function loadFresh(signal) {
   catch (e) {
     if (e.name === 'AbortError') throw e;
     if (e.status === 401 || e.status === 403) throw userErr('Wrong username or password. Check them and try again.');
-    if (e.notJson || e.status) return await loadM3UUrl(signal);   // no Xtream API — fall back to the playlist
+    if ((e.notJson || e.status) && !refresh) return await loadM3UUrl(signal);   // no Xtream API — fall back to the playlist
     throw e;
   }
   Steps.set('connect', 'done');
@@ -1018,13 +1019,17 @@ async function loadFresh(signal) {
 
   const cats = await Promise.all(['get_live_categories', 'get_vod_categories', 'get_series_categories']
     .map(a => api('action=' + a, null, signal).catch(e => { if (e.name === 'AbortError') throw e; return []; })));
+  // only real entries count: a busy server can answer with an error object instead of a list
+  const valid = { live: x => x && x.stream_id != null, movie: x => x && x.stream_id != null, series: x => x && x.series_id != null };
   const get = (id, action) => {
     Steps.set(id, 'active');
     return api('action=' + action, b => Steps.set(id, 'active', fmtBytes(b)), signal)
-      .then(r => { r = arr(r); Steps.set(id, 'done', fmtNum(r.length)); return r; })
-      .catch(e => { if (e.name === 'AbortError') throw e; Steps.set(id, 'fail', 'unavailable'); return []; });
+      .then(r => { r = arr(r).filter(valid[id]); Steps.set(id, 'done', fmtNum(r.length)); return r; })
+      .catch(e => { if (e.name === 'AbortError') throw e; Steps.set(id, 'fail', 'unavailable'); return null; });
   };
-  const [ls, vs, ss] = await Promise.all([get('live', 'get_live_streams'), get('movie', 'get_vod_streams'), get('series', 'get_series')]);
+  let [ls, vs, ss] = await Promise.all([get('live', 'get_live_streams'), get('movie', 'get_vod_streams'), get('series', 'get_series')]);
+  const failed = { live: !ls, movie: !vs, series: !ss };
+  ls = ls || []; vs = vs || []; ss = ss || [];
   Steps.set('build', 'active');
   await sleep(30);
   const catList = k => arr(k).map(c => ({ id: String(c.category_id), name: c.category_name || 'Unnamed' }));
@@ -1035,6 +1040,18 @@ async function loadFresh(signal) {
     movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0 })),
     series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path) }))
   };
+  if (refresh) {
+    // an update never wipes out what you have: a part that fails or comes back empty keeps the old one
+    const plain = ({ _s, ...rest }) => rest;
+    for (const k of KINDS) {
+      const old = prev.allItems[k] || [];
+      if ((failed[k] || !lib[k].length) && old.length) { lib[k] = old.map(plain); lib.cats[k] = prev.allCats[k].slice(); }
+      else if (!lib.cats[k].length && prev.allCats[k].length) lib.cats[k] = prev.allCats[k].slice();
+    }
+    const before = KINDS.reduce((n, k) => n + (prev.allItems[k] || []).length, 0);
+    const after = lib.live.length + lib.movie.length + lib.series.length;
+    if (before > 50 && after < before * 0.25) throw userErr('The server sent a much smaller library than before, so your current one was kept.');
+  }
   const total = lib.live.length + lib.movie.length + lib.series.length;
   if (!total) throw userErr('Your account works, but the server returned no channels or titles.');
   Steps.set('build', 'done', fmtNum(total) + ' titles');
@@ -1496,7 +1513,8 @@ async function runLogin() {
   try {
     let lib;
     const cached = await idb.get('lib:' + S.acct);
-    if (cached && cached.mode === 'api' && cached.v === LIB_V && Date.now() - cached.savedAt < FRESH_MS) {
+    const hasItems = c => !!c && arr(c.live).length + arr(c.movie).length + arr(c.series).length > 0;
+    if (hasItems(cached) && cached.mode === 'api' && cached.v === LIB_V && Date.now() - cached.savedAt < FRESH_MS) {
       Steps.init([['connect', 'Connecting to server'], ['account', 'Checking your account'], ['cache', 'Opening your saved library']]);
       Steps.set('connect', 'active');
       const info = await api('', null, signal).catch(e => { if (e.name === 'AbortError') throw e; return null; });
@@ -1542,7 +1560,7 @@ async function refreshLibrary(silent) {
   if (!pill.classList.contains('hidden')) return;
   pill.classList.remove('hidden');
   try {
-    const lib = await loadFresh(null);
+    const lib = await loadFresh(null, LIB);
     await idb.set('lib:' + S.acct, lib);
     LIB = lib; indexLib(LIB); seriesCache.clear();
     if (!(R.view === 'live' && Player.isDocked())) render();
@@ -1551,6 +1569,10 @@ async function refreshLibrary(silent) {
     if (!silent) toast('Update failed: ' + friendly(e));
   } finally { pill.classList.add('hidden'); }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && LIB && !S.fileMode && LIB.mode === 'api' && Date.now() - (LIB.savedAt || 0) > FRESH_MS) refreshLibrary(true);
+});
 
 function signOut() {
   Player.close(); closeModal();
@@ -3053,7 +3075,8 @@ $('#fileIn').addEventListener('change', async e => {
   } else if (saved.remember && saved.server && saved.user && saved.pass) {
     Object.assign(S, { server: saved.server, user: saved.user, pass: saved.pass });
     S.acct = (S.server + '|' + S.user).toLowerCase();
-    const cached = await idb.get('lib:' + S.acct);
+    let cached = await idb.get('lib:' + S.acct);
+    if (cached && !(arr(cached.live).length + arr(cached.movie).length + arr(cached.series).length)) cached = null;
     if (cached) {
       startApp(cached);
       if (Date.now() - cached.savedAt > FRESH_MS || cached.v !== LIB_V) refreshLibrary(true); else verifyQuietly();

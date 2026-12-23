@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -36,11 +37,12 @@ import java.security.MessageDigest
 class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
+    private var webGone = false
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     /** The player tells the page what was watched (history, "continue watching", current channel). */
     private val onPlayed: (String) -> Unit = { played ->
-        if (::web.isInitialized) web.post {
+        if (::web.isInitialized && !webGone) web.post {
             web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onPlayed(${JSONObject.quote(played)})", null)
         }
     }
@@ -103,6 +105,16 @@ class MainActivity : ComponentActivity() {
                     true
                 }
             }
+
+            // Android closed the page's process to free memory while the app was in the background
+            // (or it crashed): build the page again instead of letting the whole app close
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (webGone) return true
+                webGone = true
+                try { (view.parent as? ViewGroup)?.removeView(view); view.destroy() } catch (_: Throwable) {}
+                recreate()
+                return true
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
@@ -131,18 +143,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        web.onResume()
+        if (!webGone) web.onResume()
     }
 
     override fun onPause() {
-        web.onPause()
+        if (!webGone) web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
         if (PlaySession.onPlayed === onPlayed) PlaySession.onPlayed = null
-        (web.parent as? ViewGroup)?.removeView(web)
-        web.destroy()
+        if (!webGone) {
+            (web.parent as? ViewGroup)?.removeView(web)
+            web.destroy()
+        }
         super.onDestroy()
     }
 
@@ -181,19 +195,20 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun cacheGet(key: String): String? = try {
-            cacheFile(key).takeIf { it.exists() }?.readText()
-        } catch (_: Exception) {
+            cacheFile(key).takeIf { it.exists() && it.length() > 0 }?.readText()
+        } catch (_: Throwable) {
             null
         }
 
         @JavascriptInterface
         fun cacheSet(key: String, value: String) {
+            val f = cacheFile(key)
+            val tmp = File(f.path + ".tmp")
             try {
-                val f = cacheFile(key)
-                val tmp = File(f.path + ".tmp")
                 tmp.writeText(value)
-                tmp.renameTo(f)
-            } catch (_: Exception) {
+                if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+            } catch (_: Throwable) {
+                tmp.delete()   // keep the old saved library rather than a half-written one
             }
         }
 
