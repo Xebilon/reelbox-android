@@ -704,6 +704,39 @@ html.zoomed .hero .slide{padding-bottom:72px}
 html.zoomed .hero .inner{max-width:calc(100% - 60px)}
 html.zoomed .hero p{-webkit-line-clamp:1}
 html.zoomed .hero-dots{bottom:30px}
+/* ---------- batch A ---------- */
+.merge-fix{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.linkish{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+.linkish:hover,.linkish:focus{color:var(--text)}
+.ver-row.cam{opacity:.7}
+.sel{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 10px;font:inherit;font-size:14.5px}
+.card .s{font-variant-numeric:tabular-nums}
+/* ---------- batch B ---------- */
+.browse-head .btn.sm{height:34px}
+.flt{display:grid;gap:8px;background:var(--surface);border-radius:14px;padding:12px 14px;margin:4px 0 18px}
+.flt-g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flt-g > span{min-width:72px;color:var(--muted);font-size:13px;font-weight:650}
+.card-menu h3{margin:0 0 12px;font-size:18px}
+.cm-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:10px;font-size:15px;text-align:left}
+.cm-row:hover,.cm-row:focus{background:var(--surface2)}
+.cm-row svg{width:20px;height:20px;color:var(--muted)}
+@media (hover:none){ .card .fav-btn{display:none} }
+/* ---------- batch C ---------- */
+.gd-tools{display:flex;gap:10px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.gs-box{width:300px;margin:0}
+.gd-nav{display:flex;gap:6px}
+.gs-res{margin:12px 4vw 0;background:var(--surface);border-radius:14px;padding:6px;max-height:min(420px,50vh);overflow-y:auto}
+.gs-h{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;color:var(--muted);font-size:13px}
+.gs-row{display:flex;gap:14px;align-items:center;width:100%;padding:10px;border-radius:9px;text-align:left}
+.gs-row:hover,.gs-row:focus{background:var(--surface2)}
+.gs-row .tm{min-width:118px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.gs-row .live-dot{background:var(--live);color:#fff;font-size:10.5px;padding:2px 6px;border-radius:4px}
+.gs-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gs-t b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gd-p.past{opacity:.55}
+.gd-p.past.arc{opacity:.8;box-shadow:inset 0 -2px 0 rgba(239,45,86,.6)}
+.gd-nowline.hidden{display:none}
+@media (max-width:640px){ .gs-box{width:100%} .gd-tools{width:100%} }
 /* ---------- Android app & remote control ---------- */
 html.app .rail-nav{display:none}
 html.app .fav-btn{opacity:.9}
@@ -878,7 +911,7 @@ html.tv .ep:focus .th-play{opacity:1}
    ===================================================================== */
 
 // Your provider's address. It is only a pre-filled default on the sign-in screen.
-const DEFAULT_SERVER = '';   // optional: your provider's address, filled in on the sign-in page
+const DEFAULT_SERVER = '';
 
 // File types StreamMe plays in the browser. Anything else (avi, wmv, …) gets "Copy link for VLC".
 // MKV plays in Chrome and Edge when its video/audio codecs are supported; Edge on Windows also plays Dolby (AC3/E-AC3) audio.
@@ -900,7 +933,6 @@ const fmtNum = n => Number(n || 0).toLocaleString();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const eu = encodeURIComponent;
 const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
-const firstUrl = x => (typeof x === 'string' ? x : String(arr(x)[0] || '')).trim();
 const hashStr = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h >>> 0; };
 const hue = s => hashStr(String(s)) % 360;
 const extOf = url => { const m = String(url).split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i); return m ? m[1].toLowerCase() : ''; };
@@ -1162,7 +1194,7 @@ function checkAccount(info) {
   const ui = info && info.user_info;
   if (!ui || String(ui.auth) === '0') throw userErr('Wrong username or password. Check them and try again.');
   if (ui.status && ui.status !== 'Active') throw userErr(`Your account status is “${ui.status}”.` + (+ui.exp_date ? ` It expired on ${fmtDate(ui.exp_date)}.` : '') + ' Contact your provider.');
-  S.userInfo = ui;
+  S.userInfo = ui; readServerInfo(info);
   return +ui.exp_date ? 'active until ' + fmtDate(ui.exp_date) : 'active';
 }
 
@@ -1203,8 +1235,10 @@ async function loadFresh(signal, prev) {
     mode: 'api', v: LIB_V, savedAt: Date.now(), userInfo: S.userInfo,
     cats: { live: catList(cats[0]), movie: catList(cats[1]), series: catList(cats[2]) },
     live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0 })),
-    movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0 })),
-    series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path) }))
+    movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0,
+      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: /^https?:\/\//.test(s.direct_source || '') ? s.direct_source : '', trailer: s.trailer || s.youtube_trailer || '' })),
+    series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path),
+      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, genre: genreList(s.genre).join(', '), cast: String(s.cast || '').slice(0, 240), dir: String(s.director || '').slice(0, 100), trailer: s.youtube_trailer || s.trailer || '', run: +s.episode_run_time || 0 }))
   };
   if (refresh) {
     // an update never wipes out what you have: a part that fails or comes back empty keeps the old one
@@ -1299,106 +1333,241 @@ async function parseM3U(text, onProg) {
 
 /* =====================================================================
    CLEAN TITLES & MERGED VERSIONS
-   "SE - Dune: Part Two (2024) [4K] MULTI-SUB" -> title "Dune: Part Two", year 2024, badges 4K · SE · MULTI-SUB.
-   The full original name is always kept (it.full) and shown wherever you pick a version.
+   Works with any provider: titles are tidied with general rules, versions are joined by the TMDB number
+   when the server has one (any field name), otherwise by title + year. The full original name is always kept.
    ===================================================================== */
-const Q_MAP = [[/\b(4k|uhd|2160p)\b/i, '4K'], [/\b(1080p|fhd|full ?hd)\b/i, 'FHD'], [/\b(720p|hd)\b/i, 'HD'], [/\bhdr(10\+?)?\b|\bdolby ?vision\b|\bdv\b/i, 'HDR'], [/\b3d\b/i, '3D']];
-const TAG_RE = /^(4k|uhd|2160p|1080p|720p|480p|fhd|full ?hd|hd|sd|hq|hdr|hdr10\+?|dv|dolby ?vision|hevc|h\.?26[45]|x26[45]|3d|imax|multi(?:[- ]?(?:sub|subs|audio|lang))?|dual(?:[- ]?audio)?|subbed|dubbed|sub|subs|dub|vostfr|vost|extended|remastered|uncut|directors? ?cut|theatrical|nordic|cam|ts|web(?:-?dl|rip)?|blu-?ray|bdrip|dvdrip|[a-z]{2}(?:[-/+][a-z]{2})*|\d{4})$/i;
+const Q_MAP = [[/\b(4k|uhd|2160p)\b/i, '4K'], [/\b(1080p|fhd|full ?hd)\b/i, 'FHD'], [/\b(720p)\b/i, 'HD'], [/\bhdr(10\+?)?\b|\bdolby ?vision\b|\bdv\b/i, 'HDR'], [/\b3d\b/i, '3D']];
+const TAG_RE = /^(4k|uhd|2160p|1080p|720p|480p|fhd|full ?hd|hd|sd|hq|hdr|hdr10\+?|dv|dolby ?vision|hevc|h\.?26[45]|x26[45]|3d|imax|multi(?:[- ]?(?:sub|subs|audio|lang))?|multisub|dual(?:[- ]?audio)?|subbed|dubbed|sub|subs|dub|vostfr|vost|extended|remastered|uncut|directors? ?cut|theatrical|nordic|cam|ts|web(?:-?dl|rip)?|blu-?ray|bdrip|dvdrip|only|eng-?sub|[a-z]{2}(?:[-/+][a-z]{2})*)$/i;
 const LANGS = new Set('SE SV EN UK GB US DE FR ES IT NL NO DK DA FI PL PT BR RU TR AR GR EL HU CZ CS RO HR SR BG UA JP JA KR KO CN ZH HI FA IS EE LT LV SK SL AL SQ MK BA LAT LATAM ESP MX CA AU IE BE CH AT HE TH VN VI ID KU SO'.split(' '));
+const LANG_WORDS = { swedish: 'SV', svensk: 'SV', svenska: 'SV', english: 'EN', french: 'FR', italian: 'IT', spanish: 'ES', german: 'DE', japanese: 'JA', korean: 'KO', hindi: 'HI', portuguese: 'PT', danish: 'DA', norwegian: 'NO', finnish: 'FI', turkish: 'TR', chinese: 'ZH', arabic: 'AR', russian: 'RU', polish: 'PL', dutch: 'NL', persian: 'FA', thai: 'TH' };
+const SERVICES = { NF: 'Netflix', NETFLIX: 'Netflix', 'D+': 'Disney+', DSNP: 'Disney+', 'A+': 'Apple TV+', ATVP: 'Apple TV+', HBO: 'HBO Max', HMAX: 'HBO Max', AMZ: 'Prime Video', PRIME: 'Prime Video', 'P+': 'Paramount+', SKY: 'SkyShowtime', VIAPLAY: 'Viaplay' };
+const NORDIC = new Set(['SC', 'SCA', 'NORDIC', 'NRD']);
 const qualityOf = s => { const out = []; for (const [re, q] of Q_MAP) if (re.test(s) && !out.includes(q)) out.push(q); if (out.includes('4K')) return out.filter(q => q !== 'FHD' && q !== 'HD'); if (out.includes('FHD')) return out.filter(q => q !== 'HD'); return out; };
+const THIS_YEAR = new Date().getFullYear();
+const isYear = y => /^(19|20)\d{2}$/.test(y) && +y <= THIS_YEAR + 2;
+
+/* ---------- tolerant reading of server data: lists may come as lists, "['a','b']", "[1,2]" or "a, b" ---------- */
+function listOf(x) {
+  if (Array.isArray(x)) return x;
+  if (x && typeof x === 'object') return Object.values(x);
+  if (x == null || x === '') return [];
+  if (typeof x !== 'string') return [x];
+  const s = x.trim(); if (!s) return [];
+  if (/^\[[\s\S]*\]$/.test(s)) {
+    try { return JSON.parse(s); } catch {}
+    try { return JSON.parse(s.replace(/'/g, '"')); } catch {}
+    return s.slice(1, -1).split(',').map(t => t.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  }
+  return [s];
+}
+const firstUrl = x => { for (const u of listOf(x)) { const m = String(u).match(/https?:\/\/[^\s'"\],]+/); if (m) return m[0]; } return ''; };
+function tmdbOf(o) {
+  if (!o) return '';
+  for (const k of ['tmdb', 'tmdb_id', 'tmdbId', 'tmdb_movie_id', 'tmdb_tv_id', 'tmdbid']) {
+    const v = String(o[k] == null ? '' : o[k]).trim();
+    if (/^\d{1,9}$/.test(v) && !/^0+$/.test(v)) return v;
+  }
+  const m = String(o.kinopoisk_url || o.tmdb_url || o.tmdb_link || '').match(/themoviedb\.org\/(?:movie|tv)\/(\d+)/);
+  return m ? m[1] : '';
+}
+const genreList = g => [...new Set(listOf(g).flatMap(x => String(x).split(/\s*[,/|&]\s*|\s+and\s+/i)).map(x => x.trim()).filter(Boolean))];
+
 function parseName(raw) {
   const full = String(raw || '').trim();
-  let s = full.replace(/[_]+/g, ' ').replace(/\s+/g, ' ');
-  const tags = [];
-  // leading codes: "SE - ", "|EN| ", "[DE] ", "4K-NF: ", "EN/SE - "
-  for (let i = 0; i < 3; i++) {
-    const m = s.match(/^\s*(?:[|[(]\s*([A-Za-z0-9+/ -]{2,12}?)\s*[|\])]|([A-Z0-9]{2,5}(?:[-/+][A-Z0-9]{2,5})?)\s*(?:\s[-–|:]|[|:]))\s*(.+)$/);
-    if (!m || !m[3] || m[3].length < 2) break;
-    tags.push(...(m[1] || m[2]).split(/[\s/+-]+/).filter(Boolean)); s = m[3];
+  let s = full.replace(/_+/g, ' ').replace(/\s+/g, ' ');
+  if (!/\s/.test(s) && /\.\w/.test(s)) s = s.replace(/\.(?=\w)/g, ' ');                 // "Monsters.Vs.Aliens"
+  const tags = [], kw = [];
+  let svc = '', cam = false, mv = false, dub = '', sub = '';
+  const take = t => {
+    const u = t.toUpperCase();
+    if (u === 'MV') { mv = true; return; }
+    if (u === 'CAM' || u === 'SD/CAM' || u === 'TS') { cam = true; return; }
+    if (SERVICES[u]) { svc = SERVICES[u]; return; }
+    if (NORDIC.has(u)) { tags.push('NORDIC'); return; }
+    tags.push(u);
+  };
+  // leading markers: "EN - ", "|EN| ", "[SE]", "SE-4K - ", "4K-SC - ", "D+ - ", "[MV][4K]", "SD/CAM - "
+  for (let i = 0; i < 4; i++) {
+    let m = s.match(/^\s*[[|(]\s*([A-Za-z0-9+/ -]{1,14}?)\s*[\]|)]\s*(?:[-–:|]\s*)?(.+)$/);
+    if (!m) m = s.match(/^\s*([A-Z0-9+]{1,6}(?:[-/][A-Z0-9+]{1,6}){0,2}|[A-Z][a-z])\s*[-–:|]\s*(.+)$/);
+    if (!m || m[2].replace(/[^\p{L}\p{N}]/gu, '').length < 1) break;
+    m[1].split(/[\s-]+/).filter(Boolean).forEach(t => (/^SD\/CAM$/i.test(t) ? take('CAM') : t.split('/').forEach(take)));
+    s = m[2];
   }
+  if (/^imax\s+/i.test(s)) { tags.push('IMAX'); s = s.replace(/^imax\s+/i, ''); }
   let year = '';
-  // bracketed bits at the end or anywhere: "(2023)", "[4K]", "(MULTI-SUB)"
-  s = s.replace(/[[(]([^\])]{1,30})[\])]/g, (all, inner) => {
-    const words = inner.trim().split(/[\s,/|+]+/);
-    if (/^(19|20)\d{2}$/.test(inner.trim())) { year = inner.trim(); return ' '; }
-    if (all[0] === '(' && /^[A-Z]{2}$/.test(inner.trim())) return all;   // "The Office (US)" is part of the name
-    if (words.every(w => TAG_RE.test(w))) { tags.push(...words); return ' '; }
+  // a year in brackets ends the title; everything after it is extra information ("(MULTI) PAUL NEWMAN")
+  let after = '';
+  const ym = s.match(/^(.*?\S)\s*\((\d{4})(?:\s*-\s*(?:\d{4}|\s*))?\)(.*)$/);
+  if (ym && isYear(ym[2])) { year = ym[2]; after = ym[3]; s = ym[1]; }
+  else {
+    const bm = s.match(/^(.*?\S)\s+(\d{4})((?:\s*\(.*|\s+[A-Z0-9][A-Z0-9 ,.&'-]*)?)$/);   // "Zootopia 2 2025 (Svensk Text)", "Title 2022 4K HDR"
+    if (bm && isYear(bm[2]) && bm[3].trim()) { year = bm[2]; after = bm[3]; s = bm[1]; }
+  }
+  const langNote = txt => {
+    if (/svenskt?\s*tal|swedish\s*(dub|audio|speech)/i.test(txt)) dub = 'SV';
+    if (/svensk\s*text|swe-?sub|swedish\s*sub/i.test(txt)) sub = 'SV';
+    const lm = txt.match(/\b([a-z]+)\s+(eng|en)-?\s*sub/i); if (lm && LANG_WORDS[lm[1].toLowerCase()]) { tags.push(LANG_WORDS[lm[1].toLowerCase()]); sub = sub || 'EN'; }
+    const om = txt.match(/\b([a-z]+)\s+only\b/i); if (om && LANG_WORDS[om[1].toLowerCase()]) tags.push(LANG_WORDS[om[1].toLowerCase()]);
+    if (/\bmulti[- ]?sub|\bmultisub\b/i.test(txt)) tags.push('MULTI-SUB');
+    else if (/\bmulti\b/i.test(txt)) tags.push('MULTI');
+    if (/\b(dub|dubbed)\b/i.test(txt) && !dub) tags.push('DUB');
+  };
+  // bracketed groups: "(Svenskt Tal)", "[4K]", "(FHD)", "(ITALIAN ENG-SUB)"; "(US)" stays part of the name
+  const brack = (txt, keepCountry) => txt.replace(/[[(]([^\])]{1,40})[\])]/g, (all, inner) => {
+    const t = inner.trim();
+    if (isYear(t) && !year) { year = t; return ' '; }
+    if (keepCountry && all[0] === '(' && /^[A-Z]{2}$/.test(t)) return all;
+    const words = t.split(/[\s,/|+]+/);
+    if (/svensk|swedish|eng-?sub|only|multi|dub|sub/i.test(t) || words.every(w => TAG_RE.test(w) || LANG_WORDS[w.toLowerCase()])) { langNote(t); words.forEach(w => { if (/^(4k|uhd|fhd|hd|hdr|3d|imax|cam)$/i.test(w)) tags.push(w.toUpperCase()); }); return ' '; }
     return all;
   });
-  // trailing tags and year: "Dune 2021 4K HDR", "Dune - 4K"
+  s = brack(s, true);
+  if (after) {
+    after = brack(after, false);
+    langNote(after);
+    // what's left after the year: quality words, and names in capitals ("STEVEN SPIELBERG, TOM HANKS", "Oscar Winner")
+    for (const w of after.split(/\s+/)) if (/^(4k|uhd|fhd|hdr|imax|3d)$/i.test(w)) tags.push(w.toUpperCase());
+    after.split(/\s*,\s*/).map(x => x.replace(/\b(4k|uhd|fhd|hdr|imax|3d|multi(-?sub)?|dub|sub)\b/gi, '').trim()).filter(x => x.length > 2).forEach(x => kw.push(x));
+  }
+  // quality and labels inside the title: "Dune 4K", "Everything Everywhere 4k", "The Running Man FHD"
+  s = s.replace(/\s+\b(4k|uhd|2160p|1080p|fhd|hdr10\+?|hdr)\b(?=\s|$)/gi, (m0, q) => { tags.push(q.toUpperCase()); return ''; });
+  // trailing tags without a year: "Dune - 4K", "Movie HDR MULTI-SUB"
   let sawTag = false;
   for (let i = 0; i < 6; i++) {
     const m = s.match(/^(.*?\S)\s*(?:[-–|:]\s*)?\b([A-Za-z0-9+.-]{2,12})\s*$/);
     if (!m || m[1].length < 2) break;
     const w = m[2];
-    // a bare year at the end only counts when quality/language tags followed it ("The Batman 2022 4K"), so "Blade Runner 2049" stays whole
-    if (/^(19|20)\d{2}$/.test(w) && !year && sawTag && m[1].replace(/[^\p{L}\p{N}]/gu, '').length > 1) { year = w; s = m[1]; continue; }
-    if (TAG_RE.test(w) && !/^\d{4}$/.test(w) && (w === w.toUpperCase() || /\d|^(multi|sub|dub|hdr|hevc)/i.test(w)) && (!/^[A-Z]{2,3}$/.test(w) || LANGS.has(w) || /^(HD|SD|HQ|DV|UHD|FHD|HDR|CAM|SUB|DUB|WEB|IMAX|TS)$/.test(w))) { tags.push(w); s = m[1]; sawTag = true; continue; }
+    if (isYear(w) && !year && sawTag && m[1].replace(/[^\p{L}\p{N}]/gu, '').length > 1) { year = w; s = m[1]; continue; }
+    if (TAG_RE.test(w) && !/^\d{4}$/.test(w) && (w === w.toUpperCase() || /\d|^(multi|sub|dub|hdr|hevc)/i.test(w)) && (!/^[A-Z]{2,3}$/.test(w) || LANGS.has(w) || /^(HD|SD|HQ|DV|UHD|FHD|HDR|CAM|SUB|DUB|WEB|IMAX|TS)$/.test(w))) { take(w); s = m[1]; sawTag = true; continue; }
     break;
   }
-  let title = s.replace(/\s*[-–|:]+\s*$/, '').replace(/^\s*[-–|:]+\s*/, '').trim();
+  if (!/\s/.test(s.trim()) && /\.\w/.test(s)) s = s.replace(/\.(?=\w)/g, ' ');   // "Monsters.Vs.Aliens"
+  let title = s.replace(/\s*[-–|:]+\s*$/, '').replace(/^\s*[-–|:]+\s*/, '').replace(/\s{2,}/g, ' ').trim();
   if (title.replace(/[^\p{L}\p{N}]/gu, '').length < 1) title = full;
-  const tagStr = tags.join(' ');
-  const quality = qualityOf(tagStr + ' ' + full);
-  const langs = [...new Set(tags.map(t => t.toUpperCase()).filter(t => LANGS.has(t)))];
-  const extra = [...new Set(tags.filter(t => /multi|sub|dub|vost|dual/i.test(t)).map(t => t.toUpperCase().replace(/\s+/g, '-')))];
-  return { title, year, quality, langs, extra, full };
+  const allTags = tags.join(' ');
+  const quality = qualityOf(allTags + ' ' + full.replace(/\b(19|20)\d{2}\b/g, ''));
+  const langs = [...new Set(tags.map(t => t.toUpperCase()).map(t => t === 'SV' ? 'SE' : t).filter(t => LANGS.has(t) || t === 'NORDIC'))];
+  const extra = [...new Set(tags.filter(t => /^(multi|multi-sub|dub|imax)$/i.test(t)).map(t => t.toUpperCase()))];
+  return { title, year, quality, langs, extra, dub, sub, svc, cam, mv, kw, full };
 }
 
 /* ---------- versions: the same title from several categories, languages or qualities ---------- */
-const verPref = () => store.get('verpref', '');
-function versionScore(v, pref) {
-  return (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 2 : 0) + (pref && v.lang && v.lang.includes(pref) ? 5 : 0)
-    + (v.q && v.q.includes('4K') ? 1.5 : v.q && v.q.includes('FHD') ? 1 : 0) + (v.rating ? .5 : 0) + (v.added || 0) / 1e11;
+const MergeFix = {
+  get() { return store.get('mergefix:' + S.acct, { split: [], join: {} }); },
+  split(it) { const f = this.get(); f.split = [...new Set([...f.split, it.k + ':' + it.id])]; for (const v of it.versions || []) delete f.join[v.k + ':' + v.id]; store.set('mergefix:' + S.acct, f); },
+  join(it, target) { const f = this.get(); f.join[it.k + ':' + it.id] = target.k + ':' + target.id; f.split = f.split.filter(x => x !== it.k + ':' + it.id); store.set('mergefix:' + S.acct, f); }
+};
+function versionPref() {
+  const p = prefs(), prof = typeof Profiles !== 'undefined' && S.acct ? Profiles.cur() : null;
+  return { lang: (prof && prof.verLang && prof.verLang !== 'app' ? prof.verLang : p.verLang) || 'any', quality: p.verQuality || '4k', ask: p.verAsk || 'ask' };
 }
+function langMatch(v, lang) {
+  switch (lang) {
+    case 'sv-dub': return v.dub === 'SV';
+    case 'sv-sub': return v.sub === 'SV' || ((v.lang || []).includes('SE') && v.dub !== 'SV');
+    case 'sv': return v.dub === 'SV' || v.sub === 'SV' || (v.lang || []).includes('SE');
+    case 'nordic': return (v.lang || []).includes('NORDIC') || (v.lang || []).includes('SE');
+    case 'en': return (v.lang || []).includes('EN') || (!(v.lang || []).length && !v.dub);
+    default: return false;
+  }
+}
+function versionScore(v, pref) {
+  pref = pref || versionPref();
+  const q = v.q || [];
+  return (v.cam ? -50 : 0) + (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 1 : 0)
+    + (pref.lang !== 'any' && langMatch(v, pref.lang) ? 12 : 0)
+    + (pref.quality === '4k' ? (q.includes('4K') ? 3 : q.includes('FHD') ? 1 : 0) : pref.quality === 'hd' ? (q.includes('4K') ? -1 : 1) : 0)
+    + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
+}
+const titleKey = t => norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const franchiseFree = t => titleKey(t).replace(/^(\S+(?: \S+){0,3}?) (?:\d{1,2}|[ivx]{1,4})(?= |$)/u, '$1').replace(/\s+/g, ' ');   // "alien 6 covenant" -> "alien covenant"
 function groupVersions(lib) {
-  const pref = verPref();
+  const pref = versionPref(), off = prefs().merge === 'off', fix = off ? { split: [], join: {} } : MergeFix.get(), split = new Set(fix.split);
   for (const k of ['movie', 'series']) {
-    for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; }
-    const byTitle = new Map();
-    for (const it of lib[k]) {
-      const t = norm(it.name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-      if (!t) continue;
-      let a = byTitle.get(t); if (!a) byTitle.set(t, a = []); a.push(it);
+    for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; if (it.cname != null) { it.name = it.cname; it.year = it.cyear; } }
+    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv); continue; }
+    const groups = new Map();   // key -> items
+    const add = (key, it) => { let a = groups.get(key); if (!a) groups.set(key, a = []); a.push(it); return a; };
+    const loose = [];
+    // 1) the provider's TMDB number (a year far off means a data mistake: leave that one out)
+    const byT = new Map();
+    for (const it of lib[k]) { if (split.has(k + ':' + it.id)) continue; if (it.tmdb) { let a = byT.get(it.tmdb); if (!a) byT.set(it.tmdb, a = []); a.push(it); } else loose.push(it); }
+    for (const [t, a] of byT) {
+      const ys = a.map(x => +x.year).filter(Boolean).sort((x, y) => x - y), mid = ys[Math.floor(ys.length / 2)];
+      for (const it of a) { if (mid && it.year && Math.abs(+it.year - mid) > 1) loose.push(it); else add('t' + t, it); }
     }
-    for (const list of byTitle.values()) {
-      if (list.length < 2) continue;
-      // split by year; titles without a year join the only year group there is
-      const byYear = new Map();
-      for (const it of list) { const y = it.year || ''; let a = byYear.get(y); if (!a) byYear.set(y, a = []); a.push(it); }
-      const years = [...byYear.keys()].filter(Boolean);
-      if (years.length === 1 && byYear.has('')) { byYear.get(years[0]).push(...byYear.get('')); byYear.delete(''); }
-      for (const g of byYear.values()) {
-        if (g.length < 2) continue;
-        g.sort((a, b) => versionScore(b, pref) - versionScore(a, pref));
-        g.forEach((it, i) => { it.versions = g; it.dup = i > 0; });
-      }
+    // 2) everything else: same title and year (a missing year joins; a year apart is fine), numbering ignored when years match
+    const idx = new Map();
+    for (const [key, a] of groups) for (const it of a) { const tk = titleKey(it.name); if (!idx.has(tk)) idx.set(tk, []); idx.get(tk).push([key, it.year]); }
+    for (const it of loose) {
+      const tk = titleKey(it.name); if (!tk) continue;
+      const fits = (idx.get(tk) || []).find(([, y]) => !y || !it.year || Math.abs(+y - +it.year) <= 1)
+        || (it.year && (idx.get('~' + franchiseFree(it.name) + '|' + it.year) || [])[0]);
+      const key = fits ? fits[0] : 'n' + tk + '|' + (it.year || '?');
+      add(key, it);
+      if (!fits) { if (!idx.has(tk)) idx.set(tk, []); idx.get(tk).push([key, it.year]); }
+      if (it.year) { const fk = '~' + franchiseFree(it.name) + '|' + it.year; if (!idx.has(fk)) idx.set(fk, [[key, it.year]]); }
     }
-    lib[k + 'U'] = lib[k].filter(it => !it.dup);   // one card per title
+    // 3) your own corrections: "Same movie as…"
+    for (const [from, to] of Object.entries(fix.join)) {
+      const a = lib.byKey.get(from), b = lib.byKey.get(to); if (!a || !b || a.k !== k) continue;
+      for (const g of groups.values()) { const i = g.indexOf(a); if (i >= 0) g.splice(i, 1); }
+      for (const [key, g] of groups) if (g.includes(b)) { g.push(a); break; }
+    }
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      g.sort((a, b) => versionScore(b, pref) - versionScore(a, pref));
+      g.forEach((it, i) => { it.versions = g; it.dup = i > 0; });
+      // the card shows the name most versions agree on (one with a year wins a tie, then the shortest), and the year
+      const cnt = new Map(); for (const v of g) { const tk = titleKey(v.name); cnt.set(tk, (cnt.get(tk) || 0) + 1); }
+      const best = g.slice().sort((a, b) => (cnt.get(titleKey(b.name)) - cnt.get(titleKey(a.name))) || ((b.cyear ? 1 : 0) - (a.cyear ? 1 : 0)) || (/\s\d{1,2}\s*:/.test(a.name) - /\s\d{1,2}\s*:/.test(b.name)) || a.name.length - b.name.length)[0];
+      const yc = new Map(); for (const v of g) if (v.year) yc.set(v.year, (yc.get(v.year) || 0) + 1);
+      const gy = [...yc.entries()].sort((a, b) => b[1] - a[1])[0];
+      const bk = titleKey(best.name), pretty = g.filter(v => titleKey(v.name) === bk).sort((a, b) => b.name.length - a.name.length)[0];   // "Alien: Romulus" over "Alien Romulus"
+      g[0].name = pretty.name; if (gy) for (const v of g) if (!v.year) v.year = gy[0];
+    }
+    lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv);   // one card per title; music videos stay in their own category
   }
   lib.liveU = lib.live;
 }
 const uniq = list => { const seen = new Set(); return list.filter(it => { const g = it.versions || it; if (seen.has(g)) return false; seen.add(g); return true; }); };
 function versionLabel(v) {
-  return [catName(v.k, v.cat), ...(v.q || []), ...(v.lang || []), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
+  return [catName(v.k, v.cat), v.cam ? 'Cinema recording' : '', v.dub === 'SV' ? 'Swedish speech' : '', v.sub === 'SV' ? 'Swedish subtitles' : '', v.svc || '', ...(v.q || []), ...(v.lang || []).filter(l => !(l === 'SE' && (v.dub || v.sub))), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
 }
-// several versions: let the user pick, showing each one's full original name
-function pickVersion(it, then) {
+// several versions: play your preferred one, or let you pick (each shown with its full provider name)
+function pickVersion(it, then, force) {
   const vs = it.versions;
   if (!vs || vs.length < 2) return then(it);
+  const pref = versionPref();
+  const sorted = vs.slice().sort((a, b) => versionScore(b, pref) - versionScore(a, pref));
+  if (!force && pref.ask === 'auto' && !sorted[0].cam) {
+    then(sorted[0]);
+    const t = document.createElement('div'); t.className = 'toast big';
+    t.innerHTML = `<span>${I.play}</span><span>${esc(sorted[0].full || sorted[0].name)}</span><button class="btn sm" data-vchange="1">Change</button>`;
+    $('#toasts').appendChild(t); t.style.pointerEvents = 'auto';
+    t.querySelector('[data-vchange]').onclick = () => { t.remove(); if (typeof Player !== 'undefined' && Player.close) Player.close(); pickVersion(it, then, true); };
+    setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 6000);
+    return;
+  }
   const m = showModal(`<div class="m-pad"><span class="tag">${vs.length} versions</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 14px">Pick the version to play. The full name from your provider is shown for each.</p>`
-    + `<div class="ver-list">${vs.map((v, i) => {
+    + `<div class="ver-list">${sorted.map((v, i) => {
       const h = Hist.get(v.k + ':' + v.id), res = v.k === 'movie' ? resumeOf(h) : 0, played = h && h.dur && h.pos / h.dur >= .94;
-      return `<button class="ver-row" data-vi="${i}"><span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span>`
+      return `<button class="ver-row${v.cam ? ' cam' : ''}" data-vi="${i}"><span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span>`
         + `<span class="ver-side">${res ? 'Resume ' + fmtTime(res) : played ? 'Watched' : ''}${v.k === 'movie' && !BROWSER_EXT.has(v.ext) ? I.link : I.play}</span></button>`;
     }).join('')}</div></div>`, 'small');
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-vi]'); if (!b) return;
-    const v = vs[+b.dataset.vi]; if (v.lang && v.lang[0]) store.set('verpref', v.lang[0]);
-    closeModal(); then(v);
+    closeModal(); then(sorted[+b.dataset.vi]);
   });
 }
 
+// streaming service from the category name ("|MULTI| NETFLIX SERIES", "|EN| HBO MAX")
+const SVC_CAT = [[/netflix/i, 'Netflix'], [/disney/i, 'Disney+'], [/apple/i, 'Apple TV+'], [/hbo|max\b/i, 'HBO Max'], [/amazon|prime/i, 'Prime Video'], [/paramount|cbs/i, 'Paramount+'], [/viaplay/i, 'Viaplay'], [/skyshowtime/i, 'SkyShowtime'], [/hulu/i, 'Hulu']];
+function svcOfCat(lib, k, id) {
+  const c = (lib.cats[k] || []).find(x => x.id === id); if (!c) return '';
+  const hit = SVC_CAT.find(([re]) => re.test(c.name)); return hit ? hit[1] : '';
+}
 function indexLib(lib) {
   lib.byKey = new Map();
   lib.byCat = { live: new Map(), movie: new Map(), series: new Map() };
@@ -1408,8 +1577,11 @@ function indexLib(lib) {
       if (k !== 'live') {   // tidy titles; the provider's full name stays in it.full
         const p = parseName(it.full || it.name);
         it.full = p.full; it.name = p.title; if (!it.year && p.year) it.year = p.year;
-        it.q = p.quality; it.lang = p.langs; it.xtra = p.extra;
-        it._s = norm(p.title + ' ' + p.full);
+        it.cname = it.name; it.cyear = it.year || '';
+        it.q = p.quality; it.lang = p.langs; it.xtra = p.extra; it.dub = p.dub; it.sub = p.sub; it.cam = p.cam; it.mv = p.mv; it.kw = p.kw;
+        it.svc = p.svc || svcOfCat(lib, k, it.cat);
+        it._s = norm(p.title + ' ' + p.full + (it.cast ? ' ' + it.cast : '') + (it.dir ? ' ' + it.dir : ''));
+        const ot = S.acct ? OTitles.get(it) : ''; if (ot) it._s += ' ' + norm(ot);
       } else it._s = norm(it.name);
       lib.byKey.set(k + ':' + it.id, it);
       let a = m.get(it.cat); if (!a) m.set(it.cat, a = []); a.push(it);
@@ -1435,7 +1607,7 @@ const catName = (k, id) => (LIB.catName[k + ':' + id]) || '';
    CATEGORIES — picker, pinned / hidden / locked, parental PIN
    ===================================================================== */
 const KINDS = ['live', 'movie', 'series'];
-const LIB_V = 3;   // bump when the library format changes (forces a fresh download)
+const LIB_V = 4;   // bump when the library format changes (forces a fresh download)
 const CatPrefs = {
   d: null,
   load() {
@@ -1476,8 +1648,11 @@ function histVisible(h) {
 function applyCatFilters(lib = LIB) {
   if (!lib || !lib.allItems) return;
   R.kids = Profiles.isKids(); _kidsCat.clear();
+  const hideAdult = R.kids || (Pin.isSet() && !S.unlocked);
+  HiddenTitles.reset(); const hid = new Set(HiddenTitles.get());
+  _fr = null; _genreCache.clear();
   for (const k of KINDS) {
-    lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat));
+    lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat) && !(hideAdult && it.adult) && !hid.has(k + ':' + it.id));
     lib.cats[k] = lib.allCats[k].filter(c => catVisible(k, c.id));
   }
   groupVersions(lib);
@@ -1515,7 +1690,7 @@ const SPECIAL = {
   movie: [['__all', 'All movies'], ['__fav', 'My List']],
   series: [['__all', 'All series'], ['__fav', 'My List']]
 };
-function catLabel(k, id) { const s = SPECIAL[k].find(x => x[0] === id); return s ? s[1] : catName(k, id) || 'Category'; }
+function catLabel(k, id) { const s = SPECIAL[k].find(x => x[0] === id); return s ? tr(s[1]) : catName(k, id) || tr('Category'); }
 function validCat(k, sk) {
   const c = String(R.state[sk].cat || '__all');
   if (c.startsWith('__') ? !SPECIAL[k].some(x => x[0] === c) : (!LIB.byCat[k].has(c) || !catVisible(k, c))) R.state[sk].cat = '__all';
@@ -1681,12 +1856,136 @@ function normEpg(r) {
     raw: String(x.start || ''), archive: +x.has_archive === 1
   })).filter(x => isFinite(x.start) && isFinite(x.end) && x.end > x.start).sort((a, b) => a.start - b.start);
 }
-function nowNext(list, at = Date.now()) {
+function nowNext(list, at = nowMs()) {
   const L = list.filter(x => x.end > at);
   const cur = L[0] && L[0].start <= at ? L[0] : null;
   return { cur, next: cur ? L[1] : L[0], later: L.slice(cur ? 2 : 1) };
 }
-const progPct = x => Math.min(100, Math.max(0, (Date.now() - x.start) / (x.end - x.start) * 100));
+const progPct = x => Math.min(100, Math.max(0, (nowMs() - x.start) / (x.end - x.start) * 100));
+/* =====================================================================
+   BATCH C (web): guide search & earlier hours, server clock, sound/picture info, secure connection, episode watch
+   ===================================================================== */
+// the server's clock: cheap TV boxes are often minutes or hours off, which breaks "on now"
+const nowMs = () => Date.now() + (S.skew || 0);
+function readServerInfo(info) {
+  const si = info && info.server_info; if (!si) return;
+  S.serverInfo = si;
+  const ts = +si.timestamp_now;
+  if (ts > 1e9) { const d = ts * 1000 - Date.now(); S.skew = Math.abs(d) > 90e3 ? d : 0; }
+}
+
+/* ---------- programmes: the short list plus full listings (for earlier hours), one index for both ---------- */
+EPG.fullCache = new Map();
+EPG.fullQ = []; EPG.fullActive = 0;
+EPG.fullGet = function (sid) {
+  const c = this.fullCache.get(String(sid));
+  if (c && Date.now() - c.t < 30 * 60e3) return c.p;
+  let res; const p = new Promise(r => { res = r; });
+  this.fullCache.set(String(sid), { t: Date.now(), p, data: c && c.data });
+  this.fullQ.push({ sid: String(sid), res });
+  const pump = () => {
+    while (this.fullActive < 2 && this.fullQ.length) {
+      const j = this.fullQ.pop(); this.fullActive++;
+      this.full(j.sid).then(d => { const e = this.fullCache.get(j.sid); if (e) e.data = d; j.res(d); }).finally(() => { this.fullActive--; pump(); });
+    }
+  };
+  pump(); return p;
+};
+function progList(sid) {
+  const s = EPG.peek(sid) || [], f = (EPG.fullCache.get(String(sid)) || {}).data;
+  if (!f || !f.length) return s;
+  const seen = new Set(), out = [];
+  for (const x of [...f, ...s]) { const k = x.start + '|' + x.title; if (!seen.has(k)) { seen.add(k); out.push(x); } }
+  return out.sort((a, b) => a.start - b.start);
+}
+function guideShift(h) {
+  R.guideOff = h === 0 ? 0 : Math.max(-72, Math.min(24, (R.guideOff || 0) + h));
+  fillGuide();
+}
+
+/* ---------- search the TV Guide ---------- */
+let _gsTok = 0;
+async function guideSearch(q) {
+  const box = $('#gsRes'); if (!box) return;
+  const terms = norm(q).trim().split(/\s+/).filter(t => t.length > 1);
+  if (!terms.length || norm(q).trim().length < 3) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+  const tok = ++_gsTok;
+  const chans = [...new Set([...Fav.items('live'), ...(R.guideList || itemsFor('live', R.state.guide.cat))])].slice(0, 240);
+  box.classList.remove('hidden');
+  const now = nowMs(), hits = [];
+  const draw = (done, total) => {
+    if (tok !== _gsTok || !box.isConnected) return;
+    const list = hits.sort((a, b) => a.x.start - b.x.start).slice(0, 60);
+    box.innerHTML = `<div class="gs-h">${done < total ? `Searching ${fmtNum(done)} of ${fmtNum(total)} channels…` : `${fmtNum(hits.length)} programme${hits.length === 1 ? '' : 's'} found in ${fmtNum(total)} channels`}<button class="linkish" data-act="gs-close">Close</button></div>`
+      + (list.length ? list.map(({ it, x }) => {
+        const live = x.start <= now && x.end > now, past = x.end <= now;
+        return `<button class="gs-row" data-act="gs-open" data-sid="${esc(it.id)}" data-start="${x.start}"><span class="tm">${live ? '<b class="live-dot">NOW</b>' : esc(dayLabel(x.start) + ' ' + fmtClock(x.start))}</span><span class="gs-t"><b>${esc(x.title || 'Untitled')}</b><span class="muted">${esc(it.name)}${past && it.arc ? ' · replay' : ''}</span></span></button>`;
+      }).join('') : (done >= total ? '<div class="empty small">Nothing found. The guide only covers the next day or so.</div>' : ''));
+  };
+  draw(0, chans.length);
+  for (let i = 0; i < chans.length; i += 30) {
+    const part = chans.slice(i, i + 30);
+    await Promise.all(part.map(it => EPG.get(it.id, 24).then(() => {
+      for (const x of progList(it.id)) { if ((x.end > now || it.arc) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x }); }
+    })));
+    if (tok !== _gsTok) return;
+    draw(Math.min(chans.length, i + 30), chans.length);
+  }
+}
+
+/* ---------- sound and picture details (when the provider fills them in) ---------- */
+function avInfo(i) {
+  const p = x => { if (!x) return null; if (typeof x === 'string') { try { x = JSON.parse(x); } catch { return null; } } return Array.isArray(x) ? x[0] : (typeof x === 'object' ? x : null); };
+  const v = p(i && i.video), a = p(i && i.audio), tags = [];
+  if (v) {
+    const h = +v.height || 0;
+    if (h >= 1600) tags.push('4K'); else if (h >= 1000) tags.push('1080p'); else if (h >= 700) tags.push('720p');
+    if (/hevc|h265/i.test(v.codec_name || '')) tags.push('HEVC');
+    if (/smpte2084|arib-std-b67/i.test(v.color_transfer || '')) tags.push('HDR');
+  }
+  const ac = String((a && a.codec_name) || '').toLowerCase();
+  if (a) {
+    const ch = +a.channels || 0; if (ch >= 8) tags.push('7.1'); else if (ch >= 6) tags.push('5.1');
+    if (ac === 'eac3') tags.push('Dolby Digital Plus'); else if (ac === 'ac3') tags.push('Dolby Digital'); else if (/truehd/.test(ac)) tags.push('Dolby TrueHD'); else if (/dts/.test(ac)) tags.push('DTS');
+  }
+  return { tags, dolby: /^(ac3|eac3|truehd)$|dts/.test(ac) };
+}
+
+/* ---------- secure connection (https) when the server offers it ---------- */
+function secureCandidate() {
+  const si = S.serverInfo || {};
+  if (!S.server || /^https:/i.test(S.primary || S.server) || !+si.https_port) return '';
+  let host = si.url; try { host = host || new URL(S.primary || S.server).hostname; } catch {}
+  return host ? `https://${host}${+si.https_port === 443 ? '' : ':' + si.https_port}` : '';
+}
+async function setSecure(on) {
+  if (!on) { store.del('secure:' + S.acct); S.server = S.primary; toast('Back to the normal connection'); return true; }
+  const url = secureCandidate(); if (!url) return false;
+  try {
+    const r = await fetch(`${url}/player_api.php?username=${eu(S.user)}&password=${eu(S.pass)}`, { cache: 'no-store' });
+    const j = await r.json();
+    if (!j || !j.user_info || String(j.user_info.auth) === '0') throw new Error('no answer');
+    store.set('secure:' + S.acct, url); S.server = url; toast('Using a secure connection'); return true;
+  } catch { toast('The secure address didn’t answer, so the normal one stays'); return false; }
+}
+
+/* ---------- new episodes: the app checks your series in the background and notifies you ---------- */
+const EpWatch = {
+  counts() { return store.get('epcount:' + S.acct, {}); },
+  note(it, n) { if (!n) return; const c = this.counts(); if (c[it.id] === n) return; c[it.id] = n; store.set('epcount:' + S.acct, c); this.sync(); },
+  sync() {
+    const A = window.ReelboxApp; if (!A || typeof A.watchSeries !== 'function' || !LIB || LIB.mode !== 'api') return;
+    clearTimeout(this._t);
+    this._t = setTimeout(() => {
+      const c = this.counts(), ids = new Set();
+      for (const f of Fav._l) if (f.key.startsWith('series:')) ids.add(f.key.slice(7));
+      for (const h of Hist.list()) if (h.k === 'ep') ids.add(String(h.seriesId));
+      const items = [...ids].slice(0, 40).map(id => { const it = LIB.byKey.get('series:' + id); return it ? { id: String(id), name: it.name, count: c[id] || 0 } : null; }).filter(Boolean);
+      try { A.watchSeries(JSON.stringify({ api: apiUrl(''), items })); } catch {}
+    }, 1500);
+  }
+};
+
 function dayLabel(ms) {
   const d = new Date(ms), diff = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400e3);
   return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
@@ -1700,7 +1999,7 @@ function watchEpg(box, root, rowSel, limit, draw) {
       for (const e of es) {
         if (!e.isIntersecting) continue;
         const el = e.target; box._epgIo.unobserve(el);
-        EPG.get(el.dataset.sid, limit).then(() => { if (el.isConnected) { const it = LIB.byKey.get('live:' + el.dataset.sid); if (it) draw(el, it); } });
+        (box._fetch ? box._fetch(el.dataset.sid) : EPG.get(el.dataset.sid, limit)).then(() => { if (el.isConnected) { const it = LIB.byKey.get('live:' + el.dataset.sid); if (it) draw(el, it); } });
       }
     }, { root, rootMargin: '200px 0px' });
     OBS.push(box._epgIo);
@@ -1814,7 +2113,7 @@ async function runLogin() {
 
 async function verifyQuietly() {
   if (S.fileMode || LIB.mode !== 'api') return;
-  try { const info = await api(''); if (info && info.user_info) S.userInfo = info.user_info; } catch {}
+  try { const info = await api(''); if (info && info.user_info) S.userInfo = info.user_info; readServerInfo(info); } catch {}
 }
 
 function startApp(lib) {
@@ -1822,6 +2121,7 @@ function startApp(lib) {
   S.primary = S.primary || S.server;
   const as = store.get('activeServer:' + S.acct, '');
   if (as && (S.settings.backups || []).map(x => String(x).replace(/\/+$/, '')).includes(as)) S.server = as;
+  const sec = store.get('secure:' + S.acct, ''); if (sec) S.server = sec;
   S.profile = store.get('profile:' + S.acct, 'main');
   if (!Profiles.list().some(p => p.id === S.profile)) S.profile = Profiles.list()[0].id;
   S.userInfo = S.userInfo || lib.userInfo;
@@ -1834,6 +2134,7 @@ function startApp(lib) {
   updateAvatar();
   route();
   Reminders.sync();
+  EpWatch.sync();
   setTimeout(() => checkUpdate(false), 4000);
   if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
   if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
@@ -1889,7 +2190,7 @@ function showModal(html, cls = '') {
   closeModal();
   const w = document.createElement('div'); w.className = 'modal-wrap';
   w.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true"><button class="icon-btn close" data-act="close-modal" title="Close (Esc)">${I.x}</button>${html}</div>`;
-  w.addEventListener('mousedown', e => { if (e.target === w) closeModal(); });
+  w.addEventListener('mousedown', e => { if (e.target === w && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press
   document.body.appendChild(w);
   document.body.classList.add('noscroll');
   return w.firstElementChild;
@@ -1929,7 +2230,7 @@ function cardHTML(it, o = {}) {
   return `<div class="card${chan ? ' chan' : ''}" tabindex="0" data-act="open" data-key="${esc(o.histKey || key)}"${o.hist ? ' data-hist="1"' : ''} title="${esc(it.full || it.name)}">`
     + `<div class="art" style="--h:${hue(it.name)}"><div class="ph">${ph}</div>${imgTag(it.logo)}${extBadge}${rate}${prog}${nv > 1 && !o.hist ? `<span class="vers">${nv} versions</span>` : ''}`
     + (o.noFav ? '' : `<button class="fav-btn${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="${fav ? 'Remove from' : 'Add to'} My List">${fav ? I.check : I.plus}</button>`)
-    + `</div><div class="t">${esc(o.title || it.name)}</div>${o.sub ? `<div class="s">${esc(o.sub)}</div>` : ''}</div>`;
+    + `</div><div class="t">${esc(o.title || it.name)}</div>${o.sub ? `<div class="s">${esc(o.sub)}</div>` : !chan && it.year ? `<div class="s">${esc(it.year)}</div>` : ''}</div>`;
 }
 function histCardHTML(h) {
   const base = { k: h.k === 'ep' ? 'series' : h.k, id: h.k === 'ep' ? h.seriesId : h.id, name: h.name, logo: h.logo, ext: h.ext };
@@ -2210,7 +2511,10 @@ function renderHome(m) {
   }
 
   parts.push(becauseRow());
-  if (LIB.mode === 'api') parts.push(topRatedRow());
+  parts.push(collectionRow());
+  parts.push(newEpisodesRow());
+  parts.push(serviceRows());
+  if (LIB.mode === 'api') parts.push(topRatedRows());
 
   // genre rows (the same genre in several languages becomes one row), then other categories — filled in as you scroll
   const lazy = [];
@@ -2276,7 +2580,9 @@ function renderBrowse(kind) {
   validCat(kind, kind);
   m.innerHTML = `<div class="browse">${catBarHTML(kind, kind)}<div class="browse-main">`
     + `<div class="browse-head"><h2 id="bTitle"></h2><span class="count" id="bCount"></span>`
+    + `<button class="btn sm" data-act="flt-toggle" data-kind="${kind}" id="fltBtn">${I.list} Filters${Object.keys(st.f || {}).length ? ` (${Object.keys(st.f).length})` : ''}</button><button class="btn sm" data-act="surprise" data-kind="${kind}">${I.spark} Surprise me</button>`
     + `<select class="select" id="bSort" aria-label="Sort"><option value="added">${LIB.hasDates ? 'Recently added' : 'Default order'}</option><option value="az">A–Z</option>${LIB.mode === 'api' ? '<option value="rating">Top rated</option>' : ''}</select></div>`
+    + `<div id="fltBox"${Object.keys(st.f || {}).length || st.fOpen ? '' : ' class="hidden"'}>${filtersHTML(kind)}</div>`
     + `<div class="grid" id="bGrid"></div><div class="sentinel" id="bSent"></div></div></div>`;
   $('#bSort').value = st.sort;
   $('#bSort').addEventListener('change', e => { st.sort = e.target.value; fillGrid(kind); });
@@ -2285,6 +2591,7 @@ function renderBrowse(kind) {
 function fillGrid(kind) {
   const st = R.state[kind];
   let items = itemsFor(kind, st.cat);
+  if (st.f && Object.keys(st.f).length) items = items.filter(x => passesFilters(x, st.f));
   if (st.cat !== '__fav') {
     if (st.sort === 'az') items = items.slice().sort((a, b) => a._s < b._s ? -1 : a._s > b._s ? 1 : 0);
     else if (st.sort === 'rating') items = items.slice().sort((a, b) => b.rating - a.rating);
@@ -2422,7 +2729,8 @@ function renderGuide(m) {
     m.innerHTML = `<div class="page"><h2 class="page-title">TV Guide</h2><div class="empty">${I.tv}<p>The TV guide needs your provider’s login (server, username and password).<br>It isn’t available when you open a playlist file.</p></div></div>`;
     return;
   }
-  m.innerHTML = `<div class="guide-page"><div class="lt-tabs"><a href="#live">Channels</a><a href="#guide" class="active">TV Guide</a></div><div class="guide-top"><h2 class="page-title">TV Guide</h2><span class="muted" id="gdDate"></span></div>${catBarHTML('live', 'guide')}<div id="guideBody"></div></div>`;
+  m.innerHTML = `<div class="guide-page"><div class="lt-tabs"><a href="#live">Channels</a><a href="#guide" class="active">TV Guide</a></div><div class="guide-top"><h2 class="page-title">TV Guide</h2><span class="muted" id="gdDate"></span><span class="gd-tools"><span class="mini-search gs-box">${I.search}<input id="gsQ" placeholder="Search programmes, e.g. football" autocomplete="off" aria-label="Search the TV Guide"></span><span id="gdNav" class="gd-nav hidden"><button class="btn sm" data-act="guide-shift" data-h="-3">‹ Earlier</button><button class="btn sm hidden" id="gdNowBtn" data-act="guide-shift" data-h="0">Now</button><button class="btn sm" data-act="guide-shift" data-h="3">Later ›</button></span></span></div><div id="gsRes" class="gs-res hidden"></div>${catBarHTML('live', 'guide')}<div id="guideBody"></div></div>`;
+  $('#gsQ').addEventListener('input', debounce(e => guideSearch(e.target.value), 450));
   fillGuide();
 }
 function fillGuide() {
@@ -2432,7 +2740,7 @@ function fillGuide() {
   $('#gdDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   if (!list.length) { body.innerHTML = '<div class="empty small">No channels in this category.</div>'; return; }
   if (R.guideMode === 'grid') {
-    const T0 = Math.floor(Date.now() / 1800e3) * 1800e3, T1 = T0 + GUIDE.HOURS * 3600e3, W = GUIDE.HOURS * 60 * GUIDE.PX;
+    const T0 = Math.floor(nowMs() / 1800e3) * 1800e3 + (R.guideOff || 0) * 3600e3, T1 = T0 + GUIDE.HOURS * 3600e3, W = GUIDE.HOURS * 60 * GUIDE.PX;
     R.guideWin = { T0, T1 };
     let ruler = '';
     for (let t = T0; t < T1; t += 1800e3) ruler += `<div class="gd-slot" style="width:${30 * GUIDE.PX}px">${fmtClock(t)}</div>`;
@@ -2440,9 +2748,12 @@ function fillGuide() {
       + `<div class="gd-ruler"><div class="gd-corner">${I.tv}${fmtNum(list.length)} channels</div><div class="gd-times">${ruler}</div></div>`
       + `<div class="gd-nowline" id="gdNow"></div><div id="gdRows"></div><div class="sentinel" id="gdSent"></div></div></div>`;
     moveNowLine();
+    $('#gdRows')._fetch = (R.guideOff || 0) < 0 ? sid => Promise.all([EPG.get(sid, 12), EPG.fullGet(sid)]) : null;
+    if ($('#gdNav')) { $('#gdNav').classList.remove('hidden'); $('#gdNowBtn').classList.toggle('hidden', !R.guideOff); }
     fillChunked($('#gdRows'), $('#gdSent'), list, guideRowHTML, 40, $('#gdScroll'),
       box => watchEpg(box, $('#gdScroll'), '.gd-row', 12, (el, it) => { const p = el.querySelector('.gd-progs'); if (p) p.innerHTML = gridProgsHTML(it); }));
   } else {
+    if ($('#gdNav')) $('#gdNav').classList.add('hidden');
     body.innerHTML = `<div class="gl-list" id="gdRows"></div><div class="sentinel" id="gdSent"></div>`;
     fillChunked($('#gdRows'), $('#gdSent'), list, guideListRowHTML, 40, null,
       box => watchEpg(box, null, '.gl-row', 5, (el, it) => { const p = el.querySelector('.gl-epg'); if (p) p.innerHTML = listProgsHTML(it); }));
@@ -2450,7 +2761,8 @@ function fillGuide() {
 }
 function moveNowLine() {
   const l = $('#gdNow'); if (!l || !R.guideWin) return;
-  l.style.left = (GUIDE.CH + (Date.now() - R.guideWin.T0) / 60000 * GUIDE.PX) + 'px';
+  const n = nowMs(); l.classList.toggle('hidden', n < R.guideWin.T0 || n > R.guideWin.T1);
+  l.style.left = (GUIDE.CH + (n - R.guideWin.T0) / 60000 * GUIDE.PX) + 'px';
 }
 function guideChanHTML(it, cls) {
   const key = 'live:' + it.id;
@@ -2460,20 +2772,22 @@ function guideRowHTML(it) {
   return `<div class="gd-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gd-ch')}<div class="gd-progs">${gridProgsHTML(it)}</div></div>`;
 }
 function gridProgsHTML(it) {
-  const d = EPG.peek(it.id); if (!d) return '<div class="gd-wait skel"></div>';
-  const { T0, T1 } = R.guideWin, now = Date.now(), P = GUIDE.PX;
+  if (!EPG.peek(it.id) && !(EPG.fullCache.get(String(it.id)) || {}).data) return '<div class="gd-wait skel"></div>';
+  const d = progList(it.id);
+  const { T0, T1 } = R.guideWin, now = nowMs(), P = GUIDE.PX;
   const L = d.filter(x => x.end > T0 && x.start < T1);
   if (!L.length) return `<button class="gd-p none" data-act="gch" data-key="live:${esc(it.id)}" style="left:0;width:${(T1 - T0) / 60000 * P - 4}px">No programme info · select to watch</button>`;
   return L.map(x => {
     const s = Math.max(x.start, T0), e = Math.min(x.end, T1), isNow = x.start <= now && x.end > now;
-    return `<button class="gd-p${isNow ? ' now' : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
+    return `<button class="gd-p${isNow ? ' now' : x.end <= now ? (it.arc ? ' past arc' : ' past') : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
   }).join('');
 }
 function guideListRowHTML(it) {
   return `<div class="gl-row" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${it.arc ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.restart} Replay</button>` : ''}</div>`;
 }
 function listProgsHTML(it) {
-  const d = EPG.peek(it.id); if (!d) return '<div class="gd-wait skel"></div>';
+  if (!EPG.peek(it.id)) return '<div class="gd-wait skel"></div>';
+  const d = progList(it.id);
   const { cur, next, later } = nowNext(d);
   if (!cur && !next) return '<span class="cn-none">No programme info</span>';
   const row = (x, lbl, cls) => `<button class="gl-p ${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}"><span class="tm">${lbl}</span><b>${esc(x.title || 'Untitled')}</b>${cls === 'now' ? `<span class="cn-bar"><i style="width:${progPct(x).toFixed(0)}%"></i></span>` : ''}</button>`;
@@ -2485,9 +2799,9 @@ function guidePlay(it) {
   else playLive(it);
 }
 function openProg(sid, i) {
-  const it = LIB.byKey.get('live:' + sid), d = EPG.peek(sid), x = d && d[+i];
+  const it = LIB.byKey.get('live:' + sid), d = progList(sid), x = d && d[+i];
   if (!it || !x) return;
-  const now = Date.now();
+  const now = nowMs();
   if (x.start <= now && x.end > now) return guidePlay(it);
   const canReplay = x.end <= now && it.arc;
   showModal(`<div class="m-pad"><span class="tag">${esc(it.name)}</span><h2>${esc(x.title || 'Untitled')}</h2><p class="muted" style="margin:0">${esc(dayLabel(x.start))} · ${fmtClock(x.start)} – ${fmtClock(x.end)}</p>`
@@ -2559,6 +2873,217 @@ function setSearch(q) {
    BATCH 2 (web): details extras, smarter rows, better search, voice, preferences
    ===================================================================== */
 const prefs = () => Object.assign({ subSize: 'm', subBg: 'shadow', startWith: 'home', audioLang: '', subLang: '' }, store.get('prefs', {}));
+
+/* =====================================================================
+   SWEDISH INTERFACE — interface text is translated as it appears; titles, channels and categories are left alone
+   ===================================================================== */
+const SV = {
+  "Allow StreamMe to install apps, then press Install again.": "Tillåt StreamMe att installera appar och tryck sedan på Installera igen.",
+  "Backup saved to your downloads": "Säkerhetskopian sparades i Hämtade filer",
+  "Couldn’t load this episode": "Kunde inte läsa in avsnittet",
+  "Couldn’t start the player": "Kunde inte starta spelaren",
+  "Couldn’t start the update": "Kunde inte starta uppdateringen",
+  "Filled in from your playlist link": "Ifyllt från din spellistelänk",
+  "Hidden. Show hidden titles again in Settings.": "Dold. Visa dolda titlar igen i Inställningar.",
+  "Joined. They’re one card now.": "Sammanslagna. De är ett kort nu.",
+  "Library updated": "Biblioteket är uppdaterat",
+  "Link copied — paste it into VLC": "Länken är kopierad – klistra in den i VLC",
+  "PIN changed": "PIN-koden är ändrad",
+  "PIN removed — locked categories are visible again": "PIN-koden är borttagen – låsta kategorier syns igen",
+  "Saved — applies to the next channel you open": "Sparat – gäller nästa kanal du öppnar",
+  "Split. This version has its own card now.": "Uppdelad. Den här versionen har ett eget kort nu.",
+  "That file isn’t a StreamMe backup": "Filen är ingen StreamMe-säkerhetskopia",
+  "The PINs didn’t match — try again": "PIN-koderna stämde inte – försök igen",
+  "The secure address didn’t answer, so the normal one stays": "Den säkra adressen svarade inte, så den vanliga används",
+  "The update download failed. Try again later.": "Nedladdningen av uppdateringen misslyckades. Försök igen senare.",
+  "This channel is no longer available": "Kanalen finns inte längre",
+  "This movie is no longer available": "Filmen finns inte längre",
+  "This series is no longer available": "Serien finns inte längre",
+  "This title is no longer available": "Titeln finns inte längre",
+  "Use 4 to 8 digits": "Använd 4 till 8 siffror",
+  "Watch history cleared": "Tittarhistoriken är rensad",
+  "Backup addresses saved": "Reservadresserna sparades",
+  "Backup addresses removed": "Reservadresserna togs bort",
+  "Add movies and series with the": "Lägg till filmer och serier med",
+  "on any poster and they’ll show up here.": "på valfri affisch så visas de här.",
+  "Copy the stream link": "Kopiera strömlänken",
+  "Couldn’t load the episodes.": "Kunde inte läsa in avsnitten.",
+  "Favorite": "Favorit",
+  "Find a category": "Hitta en kategori",
+  "In VLC choose": "I VLC väljer du",
+  "It isn’t available when you open a playlist file.": "Det finns inte när du öppnar en spellistefil.",
+  "Name from your provider": "Namn från din leverantör",
+  "No channels in this category.": "Inga kanaler i den här kategorin.",
+  "No episodes available.": "Inga avsnitt finns.",
+  "No matching titles.": "Inga matchande titlar.",
+  "No programme info · select to watch": "Ingen programinfo · välj för att titta",
+  "Nothing found. The guide only covers the next day or so.": "Inget hittades. Guiden täcker bara ungefär det närmaste dygnet.",
+  "Nothing played yet.": "Inget spelat än.",
+  "Open in VLC": "Öppna i VLC",
+  "Opens straight in VLC if it’s your default player. Also works in mpv, PotPlayer, IINA and Kodi.": "Öppnas direkt i VLC om det är din standardspelare. Fungerar även i mpv, PotPlayer, IINA och Kodi.",
+  "Paste the link and press": "Klistra in länken och tryck på",
+  "Replay available": "Repris finns",
+  "Search titles": "Sök titlar",
+  "Stream link": "Strömlänk",
+  "StreamMe can’t play": "StreamMe kan inte spela",
+  "StreamMe home": "StreamMe start",
+  "The link is already copied to your clipboard.": "Länken är redan kopierad till urklipp.",
+  "This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.": "Filmen har Dolby- eller DTS-ljud, som Chrome inte kan spela. Microsoft Edge spelar det, eller öppna den i VLC.",
+  "Up next": "Härnäst",
+  "What’s on now and next shows here. Type a channel number to jump straight to it.": "Vad som sänds nu och sedan visas här. Skriv ett kanalnummer för att hoppa direkt dit.",
+  "files. Copy the link, then in VLC choose": "-filer. Kopiera länken och välj sedan i VLC",
+  "Media → Open Network Stream": "Media → Öppna nätverksström",
+  "(Ctrl+N) and paste.": "(Ctrl+N) och klistra in.",
+  "↑ ↓ switch channels · F fullscreen · M mute · type a number to jump": "↑ ↓ byt kanal · F helskärm · M ljud av · skriv ett nummer för att hoppa",
+  "Save as playlist file": "Spara som spellistefil",
+  "Open in VLC or another app": "Öppna i VLC eller en annan app",
+  "Couldn’t copy the link": "Kunde inte kopiera länken",
+  "Couldn’t copy — select the link and press Ctrl+C": "Kunde inte kopiera – markera länken och tryck Ctrl+C",
+  "Couldn’t reach the server. Check the server address and your internet connection. If the address is right, the server may block requests from browser pages — use “Open an M3U file” below instead.": "Kunde inte nå servern. Kontrollera serveradressen och din internetanslutning. Om adressen stämmer kan servern blockera förfrågningar från webbsidor – använd ”Öppna en M3U-fil” nedan i stället.",
+  "Enter both your username and password.": "Ange både användarnamn och lösenord.",
+  "Hide password": "Dölj lösenord",
+  "Its video or audio format isn’t supported here. Microsoft Edge on Windows plays more formats (including Dolby audio) — or open it in VLC.": "Video- eller ljudformatet stöds inte här. Microsoft Edge på Windows spelar fler format (även Dolby-ljud) – eller öppna i VLC.",
+  "Player component didn’t load": "Spelarkomponenten lästes inte in",
+  "Something went wrong while playing.": "Något gick fel under uppspelningen.",
+  "Something went wrong.": "Något gick fel.",
+  "Streaming this format needs a small player library from the internet (cdn.jsdelivr.net). Check your connection, or open the stream in VLC.": "Det här formatet behöver ett litet spelarbibliotek från internet (cdn.jsdelivr.net). Kontrollera anslutningen eller öppna strömmen i VLC.",
+  "That doesn’t look like a playlist. Check your username and password.": "Det ser inte ut som en spellista. Kontrollera användarnamn och lösenord.",
+  "The playlist came back empty. That usually means a wrong username or password, or an expired account.": "Spellistan var tom. Det betyder oftast fel användarnamn eller lösenord, eller ett utgånget konto.",
+  "The server didn’t answer, the stream is offline, or it doesn’t allow playback inside a browser. You can still open it in VLC.": "Servern svarade inte, strömmen är nere eller tillåter inte uppspelning i webbläsaren. Du kan fortfarande öppna den i VLC.",
+  "Wrong username or password. Check them and try again.": "Fel användarnamn eller lösenord. Kontrollera dem och försök igen.",
+  "Your account works, but the server returned no channels or titles.": "Ditt konto fungerar, men servern skickade inga kanaler eller titlar.",
+  "Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.": "Din server har också en krypterad adress (https). Den döljer vad du tittar på för ditt nätverk. Byt tillbaka om videor slutar spela.",
+  "Interface language": "Språk i appen",
+  "Automatic": "Automatiskt",
+  "Previous (P)": "Föregående (P)",
+  "Next (N)": "Nästa (N)",
+  "Play now": "Spela nu",
+  "Cinema recording": "Biofilmad",
+  "Change": "Byt",
+  "Edit profiles": "Redigera profiler",
+  "Who is watching?": "Vem tittar?",
+  "Search for a channel": "Sök en kanal",
+  'Home': 'Hem', 'Live TV': 'Live-TV', 'TV Guide': 'TV-guide', 'Movies': 'Filmer', 'Series': 'Serier', 'My List': 'Min lista', 'Settings': 'Inställningar',
+  'Search': 'Sök', 'Search movies, series and channels': 'Sök filmer, serier och kanaler', 'Clear search': 'Rensa sökning', 'Search by voice': 'Sök med rösten',
+  'Your world. Your next obsession.': 'Din värld. Din nästa besatthet.', 'Use the details from your IPTV provider.': 'Använd uppgifterna från din IPTV-leverantör.',
+  'Server': 'Server', 'Username': 'Användarnamn', 'Password': 'Lösenord', 'Show password': 'Visa lösenord', 'Sign in': 'Logga in', 'Sign out': 'Logga ut',
+  'Remember me on this computer': 'Kom ihåg mig på den här datorn', 'Have a playlist file instead?': 'Har du en spellistefil i stället?', 'Open an M3U file': 'Öppna en M3U-fil',
+  'Tip: paste your full playlist link (the one with': 'Tips: klistra in hela spellistelänken (den med', ') into Server and the rest fills in by itself.': ') i Server så fylls resten i av sig själv.',
+  'Connecting to server': 'Ansluter till servern', 'Checking your account': 'Kontrollerar ditt konto', 'Building your library': 'Bygger ditt bibliotek', 'Getting things ready': 'Gör i ordning',
+  'The first load can take a moment for big libraries. After that it opens instantly.': 'Första gången kan ta en stund för stora bibliotek. Sedan öppnas det direkt.',
+  'Continue watching': 'Fortsätt titta', 'On now': 'Sänds nu', 'Recently added': 'Nyligen tillagt', 'Top rated': 'Högst betyg', 'Top rated movies': 'Filmer med högst betyg', 'Top rated series': 'Serier med högst betyg',
+  'New episodes this week': 'Nya avsnitt den här veckan', 'Favorite channels': 'Favoritkanaler', 'Recently watched channels': 'Nyligen sedda kanaler', 'Last played': 'Senast spelat',
+  'See all ›': 'Visa alla ›', 'Scroll left': 'Bläddra vänster', 'Scroll right': 'Bläddra höger', 'More info': 'Mer info', 'Play': 'Spela', 'Episodes': 'Avsnitt', 'Trailer': 'Trailer',
+  'Featured series': 'Utvald serie', 'Featured movie': 'Utvald film', 'New movie': 'Ny film', 'Movie': 'Film', 'Copy link': 'Kopiera länk', 'Copy link for VLC': 'Kopiera länk för VLC',
+  'Add to My List': 'Lägg till i Min lista', 'Remove from My List': 'Ta bort från Min lista', 'Added to My List': 'Tillagd i Min lista', 'Removed from My List': 'Borttagen från Min lista', 'In My List': 'I Min lista',
+  'Watched': 'Sedd', 'New episodes': 'Nya avsnitt', 'Mark as watched': 'Markera som sedd', 'Mark as unwatched': 'Markera som osedd', 'Marked as watched': 'Markerad som sedd', 'Marked as unwatched': 'Markerad som osedd',
+  'Remove from Continue watching': 'Ta bort från Fortsätt titta', 'Removed from Continue watching': 'Borttagen från Fortsätt titta', 'Hide this title': 'Dölj den här titeln', 'Details': 'Detaljer',
+  'Versions': 'Versioner', 'Pick the version to play. The full name from your provider is shown for each.': 'Välj version att spela. Det fullständiga namnet från din leverantör visas för varje.',
+  'Not the same movie?': 'Inte samma film?', 'Not the same series?': 'Inte samma serie?', 'Same movie as…': 'Samma film som…', 'Same series as…': 'Samma serie som…',
+  'More like this': 'Mer som detta', 'Original title:': 'Originaltitel:', 'Cast:': 'Skådespelare:', 'Created by:': 'Skapad av:', 'Director:': 'Regi:', 'Genre:': 'Genre:',
+  'Categories': 'Kategorier', 'Category': 'Kategori', 'All': 'Alla', 'All channels': 'Alla kanaler', 'All movies': 'Alla filmer', 'All series': 'Alla serier', 'Favorites': 'Favoriter', 'Recently watched': 'Nyligen sedda',
+  'Movie categories': 'Filmkategorier', 'Series categories': 'Seriekategorier', 'Channel categories': 'Kanalkategorier', 'Search categories': 'Sök kategorier', 'Pinned': 'Fästa',
+  'Pin to the quick bar': 'Fäst i snabbraden', 'Unpin': 'Lossa', 'Hide everywhere': 'Dölj överallt', 'Show again': 'Visa igen', 'Lock with your PIN': 'Lås med din PIN-kod', 'hide everywhere': 'dölj överallt', 'pin to the quick bar ·': 'fäst i snabbraden ·',
+  'Filters': 'Filter', 'Surprise me': 'Överraska mig', 'Another one': 'En till', 'Language': 'Språk', 'Quality': 'Kvalitet', 'Years': 'År', 'Rating': 'Betyg', 'Service': 'Tjänst', 'Show': 'Visa', 'Not watched': 'Inte sedda',
+  'Clear filters': 'Rensa filter', 'Older': 'Äldre', 'Swedish': 'Svenska', 'Swedish speech': 'Svenskt tal', 'Swedish subtitles': 'Svensk text', 'English': 'Engelska', 'Nordic': 'Nordiskt', 'Any': 'Alla',
+  'Sort': 'Sortera', 'A–Z': 'A–Ö', 'Default order': 'Standardordning',
+  'Channels': 'Kanaler', 'Filter channels': 'Filtrera kanaler', 'Pick a channel to start watching': 'Välj en kanal för att börja titta', 'Choose a channel': 'Välj en kanal', 'Last channel': 'Senaste kanal',
+  'Watch': 'Se', 'Replay': 'Repris', 'Start over': 'Börja om', 'NOW': 'NU', 'NEXT': 'SEDAN', 'LATER': 'SENARE', 'LIVE': 'LIVE', 'Now': 'Nu', 'No programme guide for this channel.': 'Ingen tablå för den här kanalen.',
+  'No guide info': 'Ingen tablå', 'No programme info': 'Ingen programinfo', 'Search programmes, e.g. football': 'Sök program, t.ex. fotboll', 'Search the TV Guide': 'Sök i TV-guiden', '‹ Earlier': '‹ Tidigare', 'Later ›': 'Senare ›', 'Close': 'Stäng',
+  'Remind me': 'Påminn mig', 'Reminder set': 'Påminnelse satt', 'Reminders': 'Påminnelser', 'Remove': 'Ta bort', 'Play from the start': 'Spela från början', 'Today': 'Idag', 'Yesterday': 'Igår', 'Tomorrow': 'Imorgon',
+  'Recorded programmes from the last 3 days. Pick one to watch it from the start.': 'Inspelade program från de senaste 3 dagarna. Välj ett för att se det från början.', 'No recorded programmes found for this channel.': 'Inga inspelade program hittades för den här kanalen.',
+  'Profiles': 'Profiler', 'Manage profiles': 'Hantera profiler', 'Add profile': 'Lägg till profil', 'New profile': 'Ny profil', 'Edit profile': 'Redigera profil', 'Edit': 'Redigera', 'Delete': 'Ta bort', 'Name': 'Namn', 'Colour': 'Färg', 'Save': 'Spara', 'Cancel': 'Avbryt', 'OK': 'OK',
+  'Kids profile (only children’s categories)': 'Barnprofil (bara barnkategorier)', 'Kids': 'Barn', 'Preferred version': 'Föredragen version', 'Same as in Settings': 'Samma som i Inställningar', 'Who’s watching?': 'Vem tittar?',
+  'Each profile has its own My List, history, Continue watching and categories. Kids profiles only show children’s categories.': 'Varje profil har sin egen Min lista, historik, Fortsätt titta och kategorier. Barnprofiler visar bara barnkategorier.',
+  'Account': 'Konto', 'Status': 'Status', 'Expires': 'Går ut', 'Connections': 'Anslutningar', 'Library': 'Bibliotek', 'Updated': 'Uppdaterat', 'Refresh library': 'Uppdatera biblioteket', 'Updating library…': 'Uppdaterar biblioteket…',
+  'Live TV stream format': 'Strömformat för live-TV', 'Automatic (recommended)': 'Automatiskt (rekommenderas)', 'The most compatible format for browsers.': 'Det mest kompatibla formatet för webbläsare.',
+  'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.': 'Använder HLS när leverantören tillåter det och byter själv till MPEG-TS om en kanal inte startar.',
+  'A little less delay. Needs your provider to allow browser playback.': 'Lite kortare fördröjning. Kräver att leverantören tillåter uppspelning i webbläsaren.',
+  'Subtitles': 'Undertexter', 'Size': 'Storlek', 'Background': 'Bakgrund', 'Small': 'Liten', 'Normal': 'Normal', 'Large': 'Stor', 'Extra large': 'Extra stor', 'None': 'Ingen', 'Shadow': 'Skugga', 'Dark box': 'Mörk ruta',
+  'When StreamMe starts': 'När StreamMe startar', 'Text size': 'Textstorlek',   'When a title exists in several versions (languages, 4K…).': 'När en titel finns i flera versioner (språk, 4K…).', 'Ask me': 'Fråga mig', 'My preferred version': 'Min föredragna version', 'Best (4K)': 'Bäst (4K)', 'Full HD': 'Full HD',
+  'Merging': 'Sammanslagning', 'One card per title': 'Ett kort per titel', 'Every version separately': 'Varje version för sig', 'Hidden': 'Dolda', 'Show them again': 'Visa dem igen',
+  'Backup server addresses': 'Reservadresser till servern', 'Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.': 'Många leverantörer ger dig en andra adress. Om huvudservern slutar svara byter StreamMe själv. En adress per rad.',
+  'Backup': 'Säkerhetskopia', 'Save backup': 'Spara säkerhetskopia', 'Restore from file': 'Återställ från fil', 'Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.': 'Spara profiler, Min lista, historik, kategorier, påminnelser och inställningar i en fil, och ta med dem till en annan enhet.',
+  'Secure connection': 'Säker anslutning', 'Secure (https)': 'Säker (https)', 'App': 'App', 'Check for updates': 'Sök efter uppdateringar', 'Install': 'Installera', 'Change': 'Byt',
+  'Parental lock': 'Föräldralås', 'Set a PIN': 'Välj en PIN-kod', 'Change PIN': 'Byt PIN-kod', 'Remove PIN': 'Ta bort PIN-kod', 'PIN': 'PIN-kod', 'Enter your PIN': 'Ange din PIN-kod', 'Choose a PIN': 'Välj en PIN-kod', 'Choose a new PIN': 'Välj en ny PIN-kod', 'Type the PIN again': 'Skriv PIN-koden igen',
+  'Needed to see or change locked categories.': 'Behövs för att se eller ändra låsta kategorier.', 'Needed to leave a kids profile.': 'Behövs för att lämna en barnprofil.', 'Wrong PIN': 'Fel PIN-kod',
+  'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.': 'Välj en PIN-kod för att dölja vuxenkategorier (hittas automatiskt) och andra du väljer. De är dolda tills PIN-koden anges.',
+  'Unlock locked categories': 'Lås upp låsta kategorier', 'Lock categories again': 'Lås kategorierna igen',
+  'Watch history': 'Tittarhistorik', 'Clear watch history': 'Rensa tittarhistorik', 'Clear history': 'Rensa historik',
+  'Resume positions, Continue watching and Last played are stored only in this browser.': 'Var du slutade, Fortsätt titta och Senast spelat sparas bara i den här webbläsaren.',
+'Svenska': 'Svenska',
+  'Audio': 'Ljud', 'Audio track': 'Ljudspår', 'Off': 'Av', 'Speed': 'Hastighet', 'Sleep timer': 'Insomningstimer', 'Speed and sleep timer': 'Hastighet och insomningstimer',
+  'Back (Esc)': 'Tillbaka (Esc)', 'Back': 'Tillbaka', 'Close (Esc)': 'Stäng (Esc)', 'Back 10 seconds (←)': 'Bakåt 10 sekunder (←)', 'Forward 10 seconds (→)': 'Framåt 10 sekunder (→)',
+  'Play / Pause (Space)': 'Spela / Paus (mellanslag)', 'Mute (M)': 'Ljud av (M)', 'Volume': 'Volym', 'Fullscreen (F)': 'Helskärm (F)', 'Picture in picture': 'Bild-i-bild', 'Copy stream link': 'Kopiera strömlänk', 'Subtitles (C)': 'Undertexter (C)',
+  'Next episode (N)': 'Nästa avsnitt (N)', 'Previous episode (P)': 'Föregående avsnitt (P)', 'Next channel (↓ / N)': 'Nästa kanal (↓ / N)', 'Previous channel (↑ / P)': 'Föregående kanal (↑ / P)',
+  'Try again': 'Försök igen', 'Saved': 'Sparat', 'Hide for today': 'Dölj för idag', 'Try fewer words or a different spelling.': 'Prova färre ord eller en annan stavning.',
+  'Showing the first 60. Keep typing to narrow it down.': 'Visar de första 60. Skriv mer för att begränsa.', 'Live channels': 'Live-kanaler', 'Recent searches': 'Senaste sökningar', 'Clear': 'Rensa',
+  'No exact matches — showing close spellings.': 'Inga exakta träffar – visar liknande stavningar.', 'Your account is busy': 'Ditt konto används redan', 'Couldn’t load this stream': 'Kunde inte läsa in strömmen',
+  'This video can’t play in this browser': 'Videon kan inte spelas i den här webbläsaren', 'Playback stopped': 'Uppspelningen stoppades', 'Open in VLC or another app': 'Öppna i VLC eller en annan app',
+  'You have the newest version': 'Du har den senaste versionen', 'Downloading the update…': 'Laddar ner uppdateringen…', 'Backup restored': 'Säkerhetskopian är återställd', 'Restore backup?': 'Återställa säkerhetskopia?', 'Restore': 'Återställ',
+  'Reminder removed': 'Påminnelse borttagen', 'Hidden titles are back': 'Dolda titlar är tillbaka', 'Locked categories are hidden again': 'Låsta kategorier är dolda igen', 'Unlocked until you close StreamMe': 'Upplåst tills du stänger StreamMe',
+  'Nothing to suggest yet': 'Inget att föreslå än', 'Using a secure connection': 'Använder säker anslutning', 'Back to the normal connection': 'Tillbaka till vanlig anslutning', 'Starting…': 'Startar…', 'Loading…': 'Läser in…',
+  'Sleep timer off': 'Insomningstimer av', 'End of this movie': 'Slutet av filmen', 'End of this episode': 'Slutet av avsnittet', '15 minutes': '15 minuter', '30 minutes': '30 minuter', '60 minutes': '60 minuter', '90 minutes': '90 minuter', '45 minutes': '45 minuter'
+};
+const SV_RE = [
+  [/^(\d+) titles? hidden with “Hide this title”$/, "$1 dolda med ”Dölj den här titeln”"],
+  [/^Find the title that “(.+)” belongs with\.$/, "Hitta titeln som ”$1” hör ihop med."],
+  [/^No categories match “(.+)”\.$/, "Inga kategorier matchar ”$1”."],
+  [/^Recorded programmes from the last (.+) days\. Pick one to watch it from the start\.$/, "Inspelade program från de senaste $1 dagarna. Välj ett för att se det från början."],
+  [/^Showing the first (\d+)\. Keep typing to narrow it down\.$/, "Visar de första $1. Skriv mer för att begränsa."],
+  [/^Play now · (.+)$/, "Spela nu · $1"],
+  [/^(.+) deleted$/, "$1 borttagen"],
+  [/^The server wasn’t answering — switched to (.+)$/, "Servern svarade inte – bytte till $1"],
+  [/^StreamMe version (.+)$/, "StreamMe version $1"],
+  [/^A PIN is set\. (\d+) categories are locked\. Lock or unlock categories with the$/, "En PIN-kod är satt. $1 kategorier är låsta. Lås eller lås upp kategorier med"],
+  [/^button in Categories\.$/, "-knappen i Kategorier."],
+  [/^Couldn’t check for updates: (.*)$/, "Kunde inte söka efter uppdateringar: $1"],
+  [/^Update failed: (.*)$/, "Uppdateringen misslyckades: $1"],
+  [/^Voice search didn’t work: (.*)$/, "Röstsökningen fungerade inte: $1"],
+  [/^Each profile has its own My List, history, Continue watching and categories\. Kids profiles only show children’s categories and need your PIN to leave\.$/, "Varje profil har sin egen Min lista, historik, Fortsätt titta och kategorier. Barnprofiler visar bara barnkategorier och kräver din PIN-kod för att lämnas."],
+  [/^From (.+?)( · account .+)?\. This replaces your profiles, My List, history, categories, reminders and settings on this device \((\d+) items\)\.$/, "Från $1. Detta ersätter profiler, Min lista, historik, kategorier, påminnelser och inställningar på den här enheten ($3 poster)."],
+  [/^(\d+) items?$/, "$1 poster"],
+  [/^Expires in (\d+) days?$/, "Går ut om $1 dagar"],
+  [/^(\d+) of (\d+)$/, "$1 av $2"],
+  [/^Because you watched (.+)$/, 'Eftersom du såg $1'], [/^More with (.+)$/, 'Mer med $1'], [/^(.+) collection$/, '$1 – samlingen'], [/^From (Netflix|Disney\+|Apple TV\+|HBO Max|Prime Video|Paramount\+|Viaplay|SkyShowtime|Hulu)$/, 'Från $1'],
+  [/^Results for “(.+)”$/, 'Resultat för ”$1”'], [/^No matches for “(.+)”\.$/, 'Inga träffar för ”$1”.'], [/^Watch (.+) now$/, 'Se $1 nu'], [/^Watch (.+)$/, 'Se $1'],
+  [/^([\d\s,.]+) versions$/, '$1 versioner'], [/^([\d\s,.]+) titles$/, '$1 titlar'], [/^([\d\s,.]+) channels$/, '$1 kanaler'], [/^(\d+) min left$/, '$1 min kvar'], [/^(\d+) min$/, '$1 min'],
+  [/^Play S(\d+):E(\d+)$/, 'Spela S$1:E$2'], [/^Resume S(\d+):E(\d+)$/, 'Fortsätt S$1:E$2'], [/^Resume from (.+)$/, 'Fortsätt från $1'], [/^Resume (.+)$/, 'Fortsätt $1'],
+  [/^Season (\d+)$/, 'Säsong $1'], [/^1 season$/, '1 säsong'], [/^(\d+) seasons$/, '$1 säsonger'], [/^active until (.+)$/, 'aktivt till $1'], [/^Hi (.+)!$/, 'Hej $1!'],
+  [/^Searching (.+) of (.+) channels…$/, 'Söker i $1 av $2 kanaler…'], [/^(.+) programmes? found in (.+) channels$/, '$1 program hittades i $2 kanaler'], [/^Reminder set for (.+)$/, 'Påminnelse satt till $1'],
+  [/^Today · (.+)$/, 'Idag · $1'], [/^Yesterday · (.+)$/, 'Igår · $1'], [/^Tomorrow · (.+)$/, 'Imorgon · $1'], [/^Your subscription ends on$/, 'Ditt abonnemang går ut'],
+  [/^\(in (\d+) days?\)\. Renew it with your provider so nothing stops working\.$/, '(om $1 dagar). Förnya hos din leverantör så att inget slutar fungera.'],
+  [/^Speed: (.+)$/, 'Hastighet: $1'], [/^Sleep timer: (\d+) min$/, 'Insomningstimer: $1 min'], [/^Channels · (\d+)$/, 'Kanaler · $1'], [/^(\d+) versions$/, '$1 versioner'],
+  [/^Next: (.+) in (\d+)s$/, 'Nästa: $1 om $2 s'], [/^(.+) starts soon$/, '$1 börjar snart'], [/^A new version of StreamMe is ready \(build (\d+)\)\.$/, 'En ny version av StreamMe finns (version $1).'],
+  [/^Downloading the update… (\d+)%$/, 'Laddar ner uppdateringen… $1 %'], [/^Filters \((\d+)\)$/, 'Filter ($1)'], [/^Versions \((\d+)\)$/, 'Versioner ($1)'], [/^There’s no channel (\d+)$/, 'Det finns ingen kanal $1']
+];
+const SV_SUB = [[' min left', ' min kvar'], ['Next episode', 'Nästa avsnitt'], ['Watched', 'Sedd'], ['You’re here', 'Du är här']];
+const uiLang = () => { const p = (typeof prefs === 'function' ? prefs().uiLang : '') || 'auto'; return p === 'auto' ? (/^sv\b/i.test(navigator.language || '') ? 'sv' : 'en') : p; };
+function tr(s) {
+  if (uiLang() !== 'sv' || !s) return s;
+  const t = s.replace(/\s+/g, ' ').trim(); if (!t) return s;
+  let out = SV[t];
+  if (out == null) for (const [re, rep] of SV_RE) if (re.test(t)) { out = t.replace(re, rep); break; }
+  if (out == null) { let x = t; for (const [a, b] of SV_SUB) x = x.split(a).join(b); if (x !== t) out = x; }
+  return out == null ? s : s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
+}
+const TR_SKIP = '.t,.nm,.ver-main b,.hero h2,.m-hero h2,.gs-t b,.cn-epg,.epg-item h4,.epg-item p,.rp-t,.wtxt b,.cat-btn b,.pk-name,.gd-p,.gl-p b,.nnow,.m-kv .no-tr,.m-plot,.full-name,.gd-ch .nm,.gl-ch .nm,.dock-head h2,.menu .nm,.menu .srv,.p-title,.ph,.lg,.who-p span,.prof-row b,.rem-row b,.toast b,textarea,input,script,style,svg,.no-tr,.wm,.qcat[data-act=qcat]:not([data-cat^="__"]),.ver-row b,.m-coll h4,.mini-search';
+function translateTree(root) {
+  if (uiLang() !== 'sv' || !root) return;
+  if (root.nodeType === 3) { if (!root.parentElement || !root.parentElement.closest(TR_SKIP)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+  if (root.nodeType !== 1 || root.closest && root.closest(TR_SKIP) && root !== document.body) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 ? (n.matches(TR_SKIP) ? 2 : 3) : 1 });
+  let n; while ((n = w.nextNode())) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  const els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : [];
+  for (const e of [root, ...els]) { if (!e.getAttribute || e.closest('.card')) continue; for (const a of ['placeholder', 'aria-label', 'title']) { const v = e.getAttribute(a); if (v) { const t2 = tr(v); if (t2 !== v) e.setAttribute(a, t2); } } }
+}
+const TrObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') translateTree(m.target); else m.addedNodes.forEach(translateTree); } });
+function applyUiLang() {
+  document.documentElement.lang = uiLang();
+  TrObs.disconnect();
+  if (uiLang() === 'sv') { translateTree(document.body); TrObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+}
+
 const setPref = (k, v) => { const p = prefs(); p[k] = v; store.set('prefs', p); };
 
 /* ---------- trailer + "More like this" ---------- */
@@ -2568,19 +3093,292 @@ function trailerUrl(v) {
   return /^[\w-]{6,20}$/.test(v) ? 'https://www.youtube.com/watch?v=' + v : '';
 }
 function trailerBtn(url) { return url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${I.film} Trailer</a>` : ''; }
+
+/* ---------- genres: from the series list, from each movie's details, learned as you browse ---------- */
+function canonGenres(list) {
+  const out = [];
+  for (const g of genreList(list)) {
+    const low = g.toLowerCase(), hit = GENRES.find(([, re]) => re.test(low));
+    const name = hit ? hit[0] : g.charAt(0).toUpperCase() + g.slice(1);
+    if (!out.includes(name)) out.push(name);
+  }
+  return out;
+}
+const Genres = {
+  _m: null, _t: 0,
+  map() { if (!this._m) this._m = store.get('genres:' + S.acct, {}); return this._m; },
+  key: it => it.tmdb ? 't' + it.tmdb : it.k + it.id,
+  get(it) {
+    if (!it) return null;
+    if (it.k === 'series' && vf(it, 'genre')) return it._g || (it._g = canonGenres(vf(it, 'genre')));
+    const g = this.map()[this.key(it)];
+    return g == null ? null : g ? g.split('|') : [];
+  },
+  set(it, raw) {
+    const g = canonGenres(raw).join('|');
+    for (const v of it.versions || [it]) this.map()[this.key(v)] = g;
+    clearTimeout(this._t); this._t = setTimeout(() => store.set('genres:' + S.acct, this._m), 1500);
+  }
+};
+// fetch a few movies' details in the background (one at a time, slowly) to learn their genres
+const GenreLearn = {
+  q: [], busy: false, done: 0, cbs: [],
+  want(list, cb) {
+    for (const it of list) if (it.k === 'movie' && Genres.get(it) == null && !this.q.includes(it)) this.q.push(it);
+    if (cb) this.cbs.push(cb);
+    this.pump();
+  },
+  pump() {
+    if (this.busy || !LIB || LIB.mode !== 'api') return;
+    if (!this.q.length || this.done > 600) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
+    if (document.hidden) { setTimeout(() => this.pump(), 5000); return; }
+    const it = this.q.shift(); this.busy = true;
+    api('action=get_vod_info&vod_id=' + eu(it.id)).then(r => {
+      const i = (r && r.info) || {};
+      Genres.set(it, i.genre || '');
+      if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
+    }).catch(() => { Genres.set(it, ''); }).finally(() => { this.busy = false; this.done++; setTimeout(() => this.pump(), 700); });
+  }
+};
+
+/* ---------- collections: films of the same franchise ("Alien", "Alien 2: Aliens", "Alien: Covenant"…) ---------- */
+function franchiseOf(name) {
+  const n = String(name).replace(/²/g, ' 2').replace(/³/g, ' 3');
+  const m = n.match(/^(.{3,40}?)(?:\s*:\s|\s+[-–]\s+|\s+(?:\d{1,2}|II|III|IV|V|VI|VII)(?=$|[\s:]))/);
+  const k = m ? titleKey(m[1]) : '';
+  return k && k.replace(/\s/g, '').length >= 4 && !/^(the|a|an|my|la|le|el|der|die|das|den|det)$/.test(k) ? k : '';
+}
+let _fr = null, _frFor = null;
+function franchiseIndex() {
+  if (_fr && _frFor === LIB.movieU) return _fr;
+  const idx = new Map(), add = (key, it) => { let s = idx.get(key); if (!s) idx.set(key, s = new Set()); s.add(it); };
+  for (const k of ['movie', 'series']) for (const it of LIB[k + 'U']) {
+    for (const v of it.versions || [it]) { const f = franchiseOf(v.name); if (f) add(k + ':' + f, it); add(k + '=' + titleKey(v.name), it); }
+  }
+  _fr = idx; _frFor = LIB.movieU; return idx;
+}
+function collectionOf(it) {
+  const idx = franchiseIndex(), keys = new Set();
+  for (const v of it.versions || [it]) { const f = franchiseOf(v.name); if (f) keys.add(f); }
+  if (!keys.size) { const own = titleKey(it.name); if (idx.has(it.k + ':' + own)) keys.add(own); }
+  const out = new Set();
+  for (const f of keys) { for (const x of idx.get(it.k + ':' + f) || []) out.add(x); for (const x of idx.get(it.k + '=' + f) || []) out.add(x); }
+  const list = [...out].filter(x => itemVisible(x) && !x.mv);
+  if (list.length < 3) return [];
+  return list.sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || a.name.localeCompare(b.name));
+}
+function collectionName(it) {
+  for (const v of it.versions || [it]) { const m = String(v.name).match(/^(.{3,40}?)(?:\s*:\s|\s+[-–]\s+|\s+(?:\d{1,2}|II|III|IV|V|VI|VII)(?=$|[\s:]))/); if (m && franchiseOf(v.name)) return m[1].trim(); }
+  return it.name;
+}
+
+/* ---------- "More like this": real genres, then category, year and rating — with variety per title ---------- */
 function moreLike(it) {
-  const k = it.k, mine = new Set(it.versions || [it]);
-  const pool = [];
-  const add = list => { for (const x of list) if (!mine.has(x) && !pool.includes(x) && !x.dup) pool.push(x); };
-  add(uniq(LIB.byCat[k].get(it.cat) || []).filter(itemVisible));
-  const g = genreOfCat(k, it.cat);
-  if (g && pool.length < 18) for (const c of LIB.cats[k]) if (genreOfCat(k, c.id) === g) add(uniq(LIB.byCat[k].get(c.id) || []));
-  return pool.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.added || 0) - (a.added || 0)).slice(0, 18);
+  const k = it.k, mine = new Set(it.versions || [it]), coll = new Set(collectionOf(it));
+  const g = Genres.get(it) || [], gset = new Set(g), seed = String(it.id);
+  const out = [];
+  for (const x of LIB[k + 'U'] || []) {
+    if (mine.has(x) || coll.has(x) || x.mv || x.cam || !itemVisible(x)) continue;
+    let sc = 0;
+    const xg = Genres.get(x), cg = genreOfCat(k, x.cat);
+    if (xg && xg.length && gset.size) {
+      const shared = xg.filter(y => gset.has(y)).length; if (!shared) continue;
+      sc += shared * 3 - (xg.length - shared) * .3 + (shared === gset.size ? 1 : 0);
+    } else if (cg && gset.has(cg)) sc += 2.5;
+    else if (x.cat === it.cat && !gset.size) sc += 1;
+    else if (x.cat === it.cat) sc += .4;
+    else continue;
+    if (it.year && x.year) { const d = Math.abs(+it.year - +x.year); sc += d <= 3 ? 1 : d <= 10 ? .4 : 0; }
+    sc += (x.rating || 0) / 8 + (hashStr(seed + ':' + x.id) % 100) / 70;   // a little variety, the same each time for this title
+    out.push([sc, x]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 18).map(z => z[1]);
 }
 function moreLikeHTML(it) {
-  const list = moreLike(it);
-  return list.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${list.map(x => cardHTML(x)).join('')}</div></div>` : '';
+  const coll = collectionOf(it), list = moreLike(it);
+  return `<div class="m-coll">${coll.length ? `<div class="m-more"><h4>${esc(collectionName(it))} collection</h4><div class="rail">${coll.map(x => cardHTML(x, x === it || (it.versions || []).includes(x) ? { sub: 'You’re here' } : {})).join('')}</div></div>` : ''}</div>`
+    + `<div class="m-like">${list.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${list.map(x => cardHTML(x)).join('')}</div></div>` : ''}</div>`;
 }
+// after a title's genres are known: refresh the row, and learn a few neighbours for next time
+function refreshMoreLike(m, it) {
+  if (!m.isConnected) return;
+  const draw = () => { const box = $('.m-like', m); if (!box || !m.isConnected) return; const l = moreLike(it); box.innerHTML = l.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${l.map(x => cardHTML(x)).join('')}</div></div>` : ''; };
+  draw();
+  if (it.k === 'movie' && (Genres.get(it) || []).length) {
+    const near = uniq(LIB.byCat.movie.get(it.cat) || []).filter(x => Genres.get(x) == null).slice(0, 30);
+    if (near.length) GenreLearn.want(near, draw);
+  }
+}
+function collectionRow() {
+  const h = Hist.list().find(x => x.k === 'movie' || x.k === 'ep'); if (!h) return '';
+  const base = h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get('movie:' + h.id);
+  if (!base || !itemVisible(base)) return '';
+  const c = collectionOf(base);
+  return c.length >= 3 ? rowHTML(collectionName(base) + ' collection', c.map(x => cardHTML(x)).join(''), null, '', I.film) : '';
+}
+
+/* ---------- merge corrections from the details page ---------- */
+function mergeJoinPicker(it) {
+  const m = showModal(`<div class="m-pad"><h2>Same ${it.k === 'movie' ? 'movie' : 'series'} as…</h2><p class="muted" style="margin:0 0 12px">Find the title that “${esc(it.full || it.name)}” belongs with.</p>`
+    + `<div class="mini-search pk-search">${I.search}<input id="mjQ" placeholder="Search titles" autocomplete="off" value="${esc(it.name)}"></div><div class="ver-list" id="mjList" style="margin-top:12px"></div></div>`, 'small');
+  const draw = () => {
+    const terms = norm($('#mjQ', m).value).trim().split(/\s+/).filter(Boolean);
+    const res = terms.length ? (LIB[it.k + 'U'] || []).filter(x => x !== it && !(it.versions || []).includes(x) && terms.every(t => x._s.includes(t))).slice(0, 30) : [];
+    $('#mjList', m).innerHTML = res.length ? res.map((x, i) => `<button class="ver-row" data-mj="${i}"><span class="ver-main"><b>${esc(x.name)}${x.year ? ' (' + x.year + ')' : ''}</b><span class="ver-chips no-tr">${(x.versions || [x]).slice(0, 3).map(v => `<span class="chip">${esc(v.full || v.name)}</span>`).join('')}</span></span></button>`).join('') : '<div class="empty small">No matching titles.</div>';
+    $$('[data-mj]', m).forEach(b => b.onclick = () => {
+      MergeFix.join(it, res[+b.dataset.mj]); applyCatFilters(); closeModal(); toast('Joined. They’re one card now.');
+      const t = LIB.byKey.get(it.k + ':' + it.id); if (t) (it.k === 'movie' ? openMovie : openSeries)(t);
+    });
+  };
+  $('#mjQ', m).addEventListener('input', debounce(draw, 150)); draw();
+}
+
+/* =====================================================================
+   BATCH B: filters, long-press menu, watched marks, hidden titles, Surprise me, service rows, people, series rows
+   ===================================================================== */
+// the first version that has a value (series details differ between versions)
+const vf = (it, f) => { for (const v of [it, ...(it.versions || [])]) if (v[f]) return v[f]; return ''; };
+// ---------- titles you hide (per profile) ----------
+const HiddenTitles = {
+  get() { return store.get(pkey('hiddenItems'), []); },
+  has(it) { const h = this._set || (this._set = new Set(this.get())); return (it.versions || [it]).some(v => h.has(v.k + ':' + v.id)); },
+  toggle(it) { const l = this.get(), keys = (it.versions || [it]).map(v => v.k + ':' + v.id), on = !keys.some(k => l.includes(k)); store.set(pkey('hiddenItems'), on ? [...new Set([...l, ...keys])] : l.filter(x => !keys.includes(x))); this._set = null; return on; },
+  reset() { this._set = null; }
+};
+// ---------- watched / unwatched by hand ----------
+function isWatched(it) {
+  return (it.versions || [it]).some(v => { const h = Hist.get(v.k + ':' + v.id); return h && h.dur && h.pos / h.dur >= .94; });
+}
+function setWatched(it, on) {
+  if (it.k === 'movie') {
+    for (const v of it.versions || [it]) {
+      const key = 'movie:' + v.id;
+      if (on) { if (v === it) { Hist.touch({ key, k: 'movie', id: v.id, name: v.name, logo: v.logo, ext: v.ext }); Hist.progress(key, 1, 1); } }
+      else Hist._l = Hist._l.filter(h => h.key !== key);
+    }
+  } else {   // series: take it out of Continue watching (or put it back)
+    const ids = new Set((it.versions || [it]).map(v => String(v.id)));
+    if (on) Hist._l.forEach(h => { if (h.k === 'ep' && ids.has(String(h.seriesId))) { h.pos = h.dur || 1; h.dur = h.dur || 1; h.next = null; } });
+    else Hist._l = Hist._l.filter(h => !(h.k === 'ep' && ids.has(String(h.seriesId))));
+  }
+  Hist.save(); _lastSeenFor = null;
+}
+// ---------- long-press (phones), right-click (PC), Menu key (TV remotes) ----------
+function cardMenu(card) {
+  R.menuAt = Date.now();
+  const key = card.dataset.key; let it = LIB.byKey.get(key);
+  if (!it && card.dataset.hist) { const h = Hist.get(key) || (R.nextEps && R.nextEps.get(key)); if (h) it = LIB.byKey.get(h.k === 'ep' ? 'series:' + h.seriesId : h.key); }
+  if (!it) return;
+  const fav = Fav.has(it.k + ':' + it.id), w = it.k !== 'live' && isWatched(it);
+  const rows = [
+    ['menu-fav', fav ? I.check + ' Remove from My List' : I.plus + ' Add to My List'],
+    ...(it.k === 'movie' ? [['menu-watched', w ? I.restart + ' Mark as unwatched' : I.check + ' Mark as watched']] : []),
+    ...(it.k === 'series' && Hist.list().some(h => h.k === 'ep' && String(h.seriesId) === String(it.id)) ? [['menu-watched', I.x + ' Remove from Continue watching']] : []),
+    ...(it.versions && it.versions.length > 1 ? [['menu-versions', I.list + ` Versions (${it.versions.length})`]] : []),
+    ...(it.k !== 'live' ? [['menu-hide', I.eyeOff + ' Hide this title']] : []),
+    ['menu-open', I.info + ' Details']
+  ];
+  const m = showModal(`<div class="m-pad card-menu"><h3>${esc(it.name)}${it.year ? ` <span class="muted">${esc(it.year)}</span>` : ''}</h3>${rows.map(([a, l]) => `<button class="cm-row" data-cm="${a}">${l}</button>`).join('')}</div>`, 'small');
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-cm]'); if (!b) return;
+    const a = b.dataset.cm; closeModal();
+    if (a === 'menu-fav') { const on = Fav.toggle(it.k + ':' + it.id); refreshFavButtons(it.k + ':' + it.id, on); toast(on ? 'Added to My List' : 'Removed from My List'); }
+    if (a === 'menu-watched') { setWatched(it, it.k === 'movie' ? !w : true); toast(it.k === 'movie' ? (w ? 'Marked as unwatched' : 'Marked as watched') : 'Removed from Continue watching'); render(); }
+    if (a === 'menu-versions') { if (it.k === 'movie') pickVersion(it, v => playMovie(v, undefined, true), true); else openSeries(it); }
+    if (a === 'menu-hide') { HiddenTitles.toggle(it); applyCatFilters(); render(); toast('Hidden. Show hidden titles again in Settings.'); }
+    if (a === 'menu-open') (it.k === 'movie' ? openMovie : it.k === 'series' ? openSeries : playLive)(it);
+  });
+}
+let _lp = null, _lpFired = false;
+document.addEventListener('touchstart', e => {
+  const c = e.target.closest && e.target.closest('.card'); if (!c || e.target.closest('.fav-btn')) return;
+  _lpFired = false; clearTimeout(_lp);
+  _lp = setTimeout(() => { if (Date.now() - (R.menuAt || 0) < 900) return; _lpFired = true; setTimeout(() => { _lpFired = false; }, 900); if (navigator.vibrate) try { navigator.vibrate(15); } catch {} cardMenu(c); }, 550);
+}, { passive: true });
+['touchend', 'touchmove', 'touchcancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(_lp), { passive: true }));
+// the tap that ends a long press must not also open the poster or close the menu
+document.addEventListener('click', e => { if (_lpFired) { e.preventDefault(); e.stopImmediatePropagation(); _lpFired = false; } }, true);
+document.addEventListener('contextmenu', e => { const c = e.target.closest && e.target.closest('.card'); if (c && LIB) { e.preventDefault(); if (Date.now() - (R.menuAt || 0) > 900) cardMenu(c); } });
+document.addEventListener('keydown', e => { if ((e.key === 'ContextMenu' || e.key === 'Menu') && document.activeElement && document.activeElement.classList.contains('card')) { e.preventDefault(); cardMenu(document.activeElement); } });
+
+// ---------- filters on the Movies and Series pages ----------
+const FILTERS = {
+  lang: [['sv', 'Swedish'], ['sv-dub', 'Swedish speech'], ['en', 'English'], ['nordic', 'Nordic']],
+  q: [['4k', '4K']],
+  decade: [['2020', '2020s'], ['2010', '2010s'], ['2000', '2000s'], ['1990', '1990s'], ['old', 'Older']],
+  rating: [['7', '7+'], ['8', '8+']],
+  seen: [['unwatched', 'Not watched']]
+};
+function passesFilters(it, f) {
+  if (!f) return true;
+  const vs = it.versions || [it];
+  if (f.lang && !vs.some(v => langMatch(v, f.lang === 'sv' ? 'sv' : f.lang))) return false;
+  if (f.q && !vs.some(v => (v.q || []).includes('4K'))) return false;
+  if (f.decade) { const y = +it.year; if (!y) return false; if (f.decade === 'old' ? y >= 1990 : (y < +f.decade || y >= +f.decade + 10)) return false; }
+  if (f.rating && !((it.rating || 0) >= +f.rating)) return false;
+  if (f.svc && !vs.some(v => v.svc === f.svc)) return false;
+  if (f.seen && isWatched(it)) return false;
+  return true;
+}
+function filtersHTML(kind) {
+  const f = R.state[kind].f || {}, svcs = [...new Set((LIB[kind + 'U'] || []).map(x => x.svc).filter(Boolean))].sort();
+  const grp = (id, label, opts) => `<div class="flt-g"><span>${label}</span>${opts.map(([v, l]) => `<button class="qcat${f[id] === v ? ' active' : ''}" data-act="flt" data-kind="${kind}" data-f="${id}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="flt" id="flt">${grp('lang', 'Language', FILTERS.lang)}${grp('q', 'Quality', FILTERS.q)}${grp('decade', 'Years', FILTERS.decade)}${LIB.mode === 'api' ? grp('rating', 'Rating', FILTERS.rating) : ''}${svcs.length ? grp('svc', 'Service', svcs.map(x => [x, x])) : ''}${grp('seen', 'Show', FILTERS.seen)}`
+    + `${Object.keys(f).length ? `<button class="linkish" data-act="flt-clear" data-kind="${kind}">Clear filters</button>` : ''}</div>`;
+}
+
+// ---------- Surprise me: something you haven't seen, in a genre you like ----------
+function surprise(kind) {
+  const liked = new Map();
+  for (const h of Hist.list().slice(0, 40)) { const it = LIB.byKey.get(h.k === 'ep' ? 'series:' + h.seriesId : h.key); for (const g of Genres.get(it) || []) liked.set(g, (liked.get(g) || 0) + 1); }
+  const kinds = kind ? [kind] : ['movie', 'series'];
+  let pool = kinds.flatMap(k => LIB[k + 'U'] || []).filter(x => x.logo && !x.cam && !isWatched(x) && (x.rating || 7) >= 6);
+  const fav = pool.filter(x => (Genres.get(x) || []).some(g => liked.has(g)));
+  if (fav.length > 20) pool = fav;
+  if (!pool.length) { toast('Nothing to suggest yet'); return; }
+  const it = pool[Math.floor(Math.random() * pool.length)];
+  (it.k === 'movie' ? openMovie : openSeries)(it);
+  setTimeout(() => { const m = $('.modal .m-body .acts'); if (m && !$('.modal [data-act=surprise]')) m.insertAdjacentHTML('beforeend', `<button class="btn" data-act="surprise" data-kind="${kind || ''}">${I.spark} Another one</button>`); }, 50);
+}
+
+// ---------- Home rows from the data: streaming services, new episodes, top rated ----------
+function serviceRows() {
+  const by = new Map();
+  for (const k of ['movie', 'series']) for (const x of LIB[k + 'U'] || []) if (x.svc && x.logo) { let a = by.get(x.svc); if (!a) by.set(x.svc, a = []); a.push(x); }
+  return [...by.entries()].filter(([, a]) => a.length >= 8).sort((a, b) => b[1].length - a[1].length).slice(0, 4)
+    .map(([s, a]) => rowHTML('From ' + s, a.sort((x, y) => (y.added || 0) - (x.added || 0)).slice(0, 30).map(x => cardHTML(x)).join(''), null, '', I.tv)).join('');
+}
+function newEpisodesRow() {
+  const week = Date.now() / 1000 - 7 * 86400, mine = new Set([...Fav._l.map(f => f.key), ...Hist.list().filter(h => h.k === 'ep').map(h => 'series:' + h.seriesId)]);
+  const list = (LIB.seriesU || []).filter(x => x.added > week && x.logo).sort((a, b) => (mine.has('series:' + b.id) - mine.has('series:' + a.id)) || b.added - a.added).slice(0, 30);
+  return list.length >= 4 ? rowHTML('New episodes this week', list.map(x => cardHTML(x)).join(''), null, '', I.spark) : '';
+}
+function topRatedRows() {
+  const row = (k, title) => { const l = (LIB[k + 'U'] || []).filter(x => x.rating >= 7 && x.rating <= 10 && x.logo && !x.cam).sort((a, b) => b.rating - a.rating || b.added - a.added).slice(0, 30); return l.length >= 6 ? rowHTML(title, l.map(x => cardHTML(x)).join(''), null, '', I.starF) : ''; };
+  return row('movie', 'Top rated movies') + row('series', 'Top rated series');
+}
+
+// ---------- people: "More with Tom Cruise" ----------
+function peopleOf(it, info) {
+  const raw = [...(it.versions || [it]).flatMap(v => (v.kw || []).flatMap(x => String(x).split(','))), ...String((info && info.director) || '').split(',').slice(0, 1),
+    ...listOf((info && (info.cast || info.actors)) || vf(it, 'cast') || '').flatMap(x => String(x).split(','))];
+  return [...new Set(raw.map(x => x.trim()).filter(x => /^[\p{L}.' -]{4,40}$/u.test(x) && x.split(' ').length >= 2 && x.split(' ').length <= 4 && !/^(oscar winner|broadway musical)$/i.test(x)))]
+    .map(x => x.toLowerCase().replace(/\b\p{L}/gu, c => c.toUpperCase())).slice(0, 4);
+}
+function peopleRowsHTML(it, info) {
+  let html = '', used = new Set((it.versions || [it]).map(v => v.id));
+  for (const p of peopleOf(it, info).slice(0, 2)) {
+    const n = norm(p), list = (LIB[it.k + 'U'] || []).filter(x => !used.has(x.id) && x._s.includes(n)).slice(0, 18);
+    if (list.length >= 2) { html += `<div class="m-more"><h4>More with ${esc(p)}</h4><div class="rail">${list.map(x => cardHTML(x)).join('')}</div></div>`; list.forEach(x => used.add(x.id)); }
+  }
+  return html;
+}
+// ---------- original titles (learned from the details, searchable) ----------
+const OTitles = {
+  _m: null, map() { if (!this._m) this._m = store.get('otitle:' + S.acct, {}); return this._m; },
+  set(it, o) { o = String(o || '').trim(); if (!o || titleKey(o) === titleKey(it.name)) return; this.map()[Genres.key(it)] = o; it._s += ' ' + norm(o); clearTimeout(this._t); this._t = setTimeout(() => store.set('otitle:' + S.acct, this._m), 1500); },
+  get(it) { return this.map()[Genres.key(it)] || ''; }
+};
 
 /* ---------- genres: the same genre across languages becomes one row ---------- */
 const GENRES = [
@@ -2755,13 +3553,15 @@ function editProfile(id) {
     + `<div class="field"><label for="pfName">Name</label><input id="pfName" maxlength="20" value="${esc(p.name)}" placeholder="Name" autocomplete="off"></div>`
     + `<div class="field"><label>Colour</label><div class="pf-colors">${PROFILE_COLORS.map((c, i) => `<button type="button" class="pf-c${i === (p.color || 0) ? ' on' : ''}" data-c="${i}" style="background:${c}" aria-label="Colour ${i + 1}"></button>`).join('')}</div></div>`
     + `<label class="check"><input type="checkbox" id="pfKids"${p.kids ? ' checked' : ''}> Kids profile (only children’s categories)</label>`
+    + `<div class="field" style="margin-top:14px"><label for="pfLang">Preferred version</label><select id="pfLang" class="sel">${[['app', 'Same as in Settings'], ['sv-dub', 'Swedish speech'], ['sv-sub', 'Swedish subtitles'], ['nordic', 'Nordic'], ['en', 'English'], ['any', 'Any']].map(([v, l]) => `<option value="${v}"${(p.verLang || (p.kids ? 'sv-dub' : 'app')) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`
     + `<div class="acts" style="margin-top:18px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="profiles">Cancel</button></div></form></div>`, 'small');
   let color = p.color || 0;
+  $('#pfKids', m).addEventListener('change', e => { if (e.target.checked && $('#pfLang', m).value === 'app') $('#pfLang', m).value = 'sv-dub'; });
   $$('.pf-c', m).forEach(b => b.addEventListener('click', () => { color = +b.dataset.c; $$('.pf-c', m).forEach(x => x.classList.toggle('on', x === b)); }));
   $('#profForm', m).addEventListener('submit', e => {
     e.preventDefault();
     const name = $('#pfName', m).value.trim(); if (!name) { $('#pfName', m).focus(); return; }
-    const np = { ...p, name, color, kids: $('#pfKids', m).checked };
+    const np = { ...p, name, color, kids: $('#pfKids', m).checked, verLang: $('#pfLang', m).value };
     if (!np.id) np.id = 'p' + Date.now().toString(36);
     const nl = l.some(x => x.id === np.id) ? l.map(x => x.id === np.id ? np : x) : [...l, np];
     Profiles.save(nl);
@@ -2845,7 +3645,7 @@ const Reminders = {
   sync() { for (const r of this.list()) this.native('set', r); },
   check() {
     if (!LIB) return;
-    const now = Date.now(), l = store.get(pkey('reminders'), []); let changed = false;
+    const now = nowMs(), l = store.get(pkey('reminders'), []); let changed = false;
     for (const r of l) {
       if (r.fired || r.start - 60000 > now || r.end < now) continue;
       r.fired = true; changed = true;
@@ -2962,6 +3762,10 @@ window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return;
    DETAILS: MOVIES & SERIES
    ===================================================================== */
 function versionsHTML(it) {
+  const fixes = `<div class="merge-fix">${it.versions && it.versions.length > 1 ? `<button class="linkish" data-act="merge-split" data-key="${esc(it.k + ':' + it.id)}">Not the same ${it.k === 'movie' ? 'movie' : 'series'}?</button>` : ''}<button class="linkish" data-act="merge-join" data-key="${esc(it.k + ':' + it.id)}">Same ${it.k === 'movie' ? 'movie' : 'series'} as…</button></div>`;
+  return versionsHTML0(it) + (prefs().merge === 'off' ? '' : fixes);
+}
+function versionsHTML0(it) {
   const vs = it.versions; if (!vs || vs.length < 2) return `<p class="full-name" title="Name from your provider">${esc(it.full && it.full !== it.name ? it.full : '')}</p>`;
   return `<div class="m-vers"><h4>${vs.length} versions</h4>${vs.map(v => `<button class="ver-row${v === it ? ' cur' : ''}" data-act="${v.k === 'movie' ? 'play-movie' : 'open'}" data-key="${esc(v.k + ':' + v.id)}"${v.k === 'movie' ? ' data-chosen="1"' : ''}>`
     + `<span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span><span class="ver-side">${v === it && v.k === 'series' ? 'Showing' : ''}${v.k === 'movie' ? (BROWSER_EXT.has(v.ext) ? I.play : I.link) : (v === it ? '' : I.chevR)}</span></button>`).join('')}</div>`;
@@ -2990,6 +3794,13 @@ async function openMovie(it) {
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
     const tr = trailerUrl(i.youtube_trailer || i.trailer); if (tr) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(tr));
+    if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
+    const av = avInfo(i);
+    if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
+    if (av.dolby && !IS_APP && !/Edg\//.test(navigator.userAgent)) $('.m-body .acts', m).insertAdjacentHTML('afterend', `<div class="note">${I.info}<span>This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.</span></div>`);
+    OTitles.set(it, i.o_name || i.original_name || i.original_title);
+    const ot = OTitles.get(it); if (ot) $('#mKv', m).insertAdjacentHTML('afterbegin', `<div><b>Original title:</b> ${esc(ot)}</div>`);
+    const pr = peopleRowsHTML(it, i); if (pr) $('.m-body', m).insertAdjacentHTML('beforeend', `<div class="m-people">${pr}</div>`);
     const bd = firstUrl(i.backdrop_path);
     if (bd) { IMG_CACHE.set('movie:' + it.id, bd); const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = bd; }
   } catch { if (m.isConnected) $('#mPlot', m).textContent = ''; }
@@ -3000,7 +3811,7 @@ function playMovie(it, from, chosen) {
   const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
   if (!BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
-  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, resume: from != null ? from : resumeOf(Hist.get(key)), hist });
+  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], resume: from != null ? from : resumeOf(Hist.get(key)), hist });
 }
 
 const seriesCache = new Map();
@@ -3032,6 +3843,7 @@ async function getSeriesData(it) {
   sorted.forEach(list => list.sort((a, b) => a.num - b.num));
   const data = { info, seasons: sorted, flat: [...sorted.values()].flat() };
   seriesCache.set(it.id, data);
+  if (LIB && LIB.mode === 'api') EpWatch.note(it, data.flat.length);
   return data;
 }
 async function openSeries(it) {
@@ -3040,6 +3852,14 @@ async function openSeries(it) {
     + `<div class="m-body"><div class="acts" id="sActs"><span class="skel" style="width:170px;height:42px"></span>${favBtnHTML(key)}</div>${versionsHTML(it)}<p class="m-plot" id="sPlot">${esc(it.plot || '')}</p><div class="m-kv" id="sKv"></div>`
     + `<div class="seasons" id="sSeasons"></div><div id="sEps">${'<div class="skel ep-skel"></div>'.repeat(4)}</div>${moreLikeHTML(it)}</div>`, 'full');
   setBg($('.bg', m), it.logo, true);
+  const bd0 = vf(it, 'bd'), gen0 = vf(it, 'genre'), cast0 = vf(it, 'cast'), dir0 = vf(it, 'dir');
+  if (bd0) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd0, false); pre.src = bd0; }
+  if (!$('#sPlot', m).textContent && vf(it, 'plot')) $('#sPlot', m).textContent = vf(it, 'plot');
+  if (gen0 || cast0) {
+    $('#sMeta', m).innerHTML = metaBits(it, [gen0 ? gen0.split(', ').slice(0, 3).join(', ') : '']);
+    $('#sKv', m).innerHTML = (cast0 ? `<div><b>Cast:</b> ${esc(cast0.split(',').slice(0, 6).join(', '))}</div>` : '') + (dir0 ? `<div><b>Created by:</b> ${esc(dir0)}</div>` : '');
+    const tr0 = trailerUrl(vf(it, 'trailer')); if (tr0) $('#sActs', m).insertAdjacentHTML('beforeend', trailerBtn(tr0));
+  }
   let data;
   try { data = await getSeriesData(it); }
   catch {
@@ -3051,10 +3871,12 @@ async function openSeries(it) {
   const inf = data.info;
   if (inf.plot) $('#sPlot', m).textContent = inf.plot;
   const year = String(inf.releaseDate || inf.release_date || it.year || '').slice(0, 4);
-  $('#sMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(inf.rating) || 0 }, [data.seasons.size ? `${data.seasons.size} season${data.seasons.size > 1 ? 's' : ''}` : '', (inf.genre || '').split(',').slice(0, 3).join(', ')]);
-  $('#sKv', m).innerHTML = inf.cast ? `<div><b>Cast:</b> ${esc(String(inf.cast).split(',').slice(0, 6).join(', '))}</div>` : '';
-  const bd = arr(inf.backdrop_path)[0];
-  if (bd) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = bd; }
+  $('#sMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(inf.rating) || 0 }, [data.seasons.size ? `${data.seasons.size} season${data.seasons.size > 1 ? 's' : ''}` : '', (inf.genre || gen0 || '').split(',').slice(0, 3).join(', ')]);
+  if (inf.cast) $('#sKv', m).innerHTML = `<div><b>Cast:</b> ${esc(String(inf.cast).split(',').slice(0, 6).join(', '))}</div>` + (dir0 ? `<div><b>Created by:</b> ${esc(dir0)}</div>` : '');
+  const bd = firstUrl(inf.backdrop_path);
+  if (bd && bd !== it.bd) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = bd; }
+  if (inf.genre && !it.genre) { Genres.set(it, inf.genre); refreshMoreLike(m, it); }
+  { const pr = peopleRowsHTML(it, inf); if (pr && !$('.m-people', m)) $('.m-body', m).insertAdjacentHTML('beforeend', `<div class="m-people">${pr}</div>`); }
 
   if (!data.flat.length) { $('#sActs', m).innerHTML = favBtnHTML(key); $('#sEps', m).innerHTML = '<div class="empty small">No episodes available.</div>'; return; }
   // resume logic: last watched episode of this series
@@ -3142,7 +3964,7 @@ function renderMenu() {
     + `<div class="kv"><span>Updated</span><b>${ago(LIB.savedAt)}</b></div></div>`
     + `<button data-act="refresh">${I.refresh}${S.fileMode ? 'Load a newer playlist file' : 'Refresh library'}</button>`
     + (Pin.isSet() ? `<button data-act="pin-toggle">${I.lock}${S.unlocked ? 'Lock categories again' : 'Unlock locked categories'}</button>` : '')
-    + `<button data-act="settings">${I.gear}Settings</button><button data-act="signout">${I.logout}Sign out</button>`;
+    + `<button data-act="surprise">${I.spark}Surprise me</button><button data-act="settings">${I.gear}Settings</button><button data-act="signout">${I.logout}Sign out</button>`;
 }
 function openSettings() {
   const f = S.settings.liveFmt;
@@ -3153,9 +3975,17 @@ function openSettings() {
     + opts.map(([v, l, d]) => `<label class="radio"><input type="radio" name="lf" value="${v}"${f === v ? ' checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')
     + `<h4>Subtitles</h4><div class="set-row"><span>Size</span><div class="seg" data-pref="subSize">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${prefs().subSize === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + `<div class="set-row"><span>Background</span><div class="seg" data-pref="subBg">${[['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']].map(([v, l]) => `<button data-v="${v}"${prefs().subBg === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<h4>Versions</h4><p class="muted" style="font-size:14px;margin:0 0 10px">When a title exists in several versions (languages, 4K…).</p>`
+    + `<div class="set-row"><span>Play</span><div class="seg" data-pref="verAsk" data-re="1">${[['ask', 'Ask me'], ['auto', 'My preferred version']].map(([v, l]) => `<button data-v="${v}"${versionPref().ask === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<div class="set-row"><span>Language</span><div class="seg" data-pref="verLang" data-re="1">${[['any', 'Any'], ['sv-dub', 'Swedish speech'], ['sv-sub', 'Swedish subtitles'], ['nordic', 'Nordic'], ['en', 'English']].map(([v, l]) => `<button data-v="${v}"${(prefs().verLang || 'any') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<div class="set-row"><span>Quality</span><div class="seg" data-pref="verQuality" data-re="1">${[['4k', 'Best (4K)'], ['hd', 'Full HD'], ['any', 'Any']].map(([v, l]) => `<button data-v="${v}"${(prefs().verQuality || '4k') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<div class="set-row"><span>Merging</span><div class="seg" data-pref="merge" data-re="1">${[['on', 'One card per title'], ['off', 'Every version separately']].map(([v, l]) => `<button data-v="${v}"${(prefs().merge || 'on') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + (HiddenTitles.get().length ? `<div class="set-row"><span>Hidden</span><span class="muted" style="min-width:0">${HiddenTitles.get().length} title${HiddenTitles.get().length > 1 ? 's' : ''} hidden with “Hide this title”</span><button class="btn sm" data-act="unhide-all">Show them again</button></div>` : '')
     + `<h4>When StreamMe starts</h4><div class="set-row"><div class="seg" data-pref="startWith">${[['home', 'Home'], ['live', 'Last channel'], ['continue', 'Continue watching']].map(([v, l]) => `<button data-v="${v}"${prefs().startWith === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<h4>Interface language</h4><div class="set-row"><div class="seg" data-pref="uiLang">${[['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiLang || 'auto') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + `<h4>Text size</h4><div class="set-row"><div class="seg" data-pref="uiScale">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiScale || 'm') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
     + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
+    + ((secureCandidate() || store.get('secure:' + S.acct, '')) ? `<h4>Secure connection</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.</p><div class="set-row"><div class="seg"><button data-act="secure" data-on="0"${store.get('secure:' + S.acct, '') ? '' : ' class="on"'}>Normal</button><button data-act="secure" data-on="1"${store.get('secure:' + S.acct, '') ? ' class="on"' : ''}>Secure (https)</button></div></div>` : '')
     + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
     + (window.ReelboxApp ? `<h4>App</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe version ${esc((() => { try { return window.ReelboxApp.appVersion(); } catch { return '?'; } })())}</p><div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
     + `<h4>Parental lock</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${Pin.isSet()
@@ -3168,7 +3998,10 @@ function openSettings() {
   $$('.seg[data-pref] button', m).forEach(b => b.addEventListener('click', () => {
     const seg = b.parentElement; setPref(seg.dataset.pref, b.dataset.v);
     $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); applySubStyle(); applyUiScale(); toast('Saved');
+    if (seg.dataset.re) { applyCatFilters(); R.needRender = true; }
+    if (seg.dataset.pref === 'uiLang') { if (window.ReelboxApp && window.ReelboxApp.setLang) try { window.ReelboxApp.setLang(uiLang()); } catch {} setTimeout(() => location.reload(), 350); }
   }));
+  m._onClose = () => { if (R.needRender) { R.needRender = false; render(); } };
   const bk = $('#bkSrv', m);
   if (bk) bk.addEventListener('change', () => {
     S.settings.backups = bk.value.split(/\s+/).map(x => x.trim()).filter(Boolean).map(x => parseServerInput(x).server).filter(Boolean);
@@ -3669,6 +4502,18 @@ document.addEventListener('click', e => {
     }
     case 'close-modal': closeModal(); break;
     case 'qfilter': R.qFilter = a.dataset.f; render(); break;
+    case 'guide-shift': guideShift(+a.dataset.h); break;
+    case 'gs-close': $('#gsRes').classList.add('hidden'); $('#gsQ').value = ''; break;
+    case 'gs-open': { const d = progList(a.dataset.sid), i = d.findIndex(x => String(x.start) === a.dataset.start); if (i >= 0) openProg(a.dataset.sid, i); break; }
+    case 'secure': setSecure(a.dataset.on === '1').then(() => { closeModal(); openSettings(); }); break;
+    case 'flt-toggle': { const st = R.state[a.dataset.kind]; st.fOpen = !st.fOpen; $('#fltBox').classList.toggle('hidden', !st.fOpen && !Object.keys(st.f || {}).length); break; }
+    case 'flt': { const st = R.state[a.dataset.kind]; st.f = st.f || {}; if (st.f[a.dataset.f] === a.dataset.v) delete st.f[a.dataset.f]; else st.f[a.dataset.f] = a.dataset.v; st.fOpen = true;
+      $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f).length ? ` (${Object.keys(st.f).length})` : ''}`; fillGrid(a.dataset.kind); break; }
+    case 'flt-clear': { const st = R.state[a.dataset.kind]; st.f = {}; $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters`; fillGrid(a.dataset.kind); break; }
+    case 'surprise': closeModal(); $('#menu').classList.add('hidden'); surprise(a.dataset.kind || ''); break;
+    case 'unhide-all': store.set(pkey('hiddenItems'), []); applyCatFilters(); closeModal(); render(); toast('Hidden titles are back'); break;
+    case 'merge-split': if (it) { MergeFix.split(it); applyCatFilters(); closeModal(); toast('Split. This version has its own card now.'); const t = LIB.byKey.get(a.dataset.key); if (t) (t.k === 'movie' ? openMovie : openSeries)(t); } break;
+    case 'merge-join': if (it) mergeJoinPicker(it); break;
     case 'profile': switchProfile(a.dataset.id); break;
     case 'profiles': $('#menu').classList.add('hidden'); manageProfiles(); break;
     case 'profile-edit': editProfile(a.dataset.id); break;
@@ -3679,7 +4524,7 @@ document.addEventListener('click', e => {
     case 'backup-save': saveBackup(); break;
     case 'backup-restore': restoreBackup(); break;
     case 'remind': {
-      const ch = LIB.byKey.get('live:' + a.dataset.sid), d = EPG.peek(a.dataset.sid), x = d && d[+a.dataset.i];
+      const ch = LIB.byKey.get('live:' + a.dataset.sid), d = progList(a.dataset.sid), x = d && d[+a.dataset.i];
       if (ch && x) { const on = Reminders.toggle(ch, x); a.innerHTML = on ? `${I.check} Reminder set` : `${I.clock} Remind me`; }
       break;
     }
@@ -3695,7 +4540,7 @@ document.addEventListener('click', e => {
     case 'replay-play': {
       const mm = a.closest('.modal');
       if (a.dataset.src === 'list' && mm && mm._replay) { const x = mm._replay.list[+a.dataset.i]; if (x) playReplay(mm._replay.it, x); }
-      else { const ch = LIB.byKey.get('live:' + a.dataset.sid), d = EPG.peek(a.dataset.sid), x = d && d[+a.dataset.i]; if (ch && x) playReplay(ch, x); }
+      else { const ch = LIB.byKey.get('live:' + a.dataset.sid), d = progList(a.dataset.sid), x = d && d[+a.dataset.i]; if (ch && x) playReplay(ch, x); }
       break;
     }
     case 'pin-set': closeModal(); setupPin(); break;
@@ -3826,6 +4671,9 @@ $('#fileIn').addEventListener('change', async e => {
   /* ---- playback goes to the native player ---- */
   const send = payload => {
     payload.prefs = prefs();
+    payload.skew = S.skew || 0;
+    payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
+    payload.ui = uiLang();
     if (LIB && LIB.mode === 'api') payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
@@ -3991,6 +4839,8 @@ $('#fileIn').addEventListener('change', async e => {
    ===================================================================== */
 (async function boot() {
   applyUiScale();
+  applyUiLang();
+  if (window.ReelboxApp && window.ReelboxApp.setLang) try { window.ReelboxApp.setLang(uiLang()); } catch {}
   const hm = location.hash.match(/open=([^&]+)/); if (hm) { R.pendingOpen = decodeURIComponent(hm[1]); history.replaceState(null, '', location.pathname); }
   $$('[data-logo]').forEach(el => { el.innerHTML = logoSVG(el.dataset.logo === 'full'); });
   $$('[data-ic]').forEach(el => { el.innerHTML = I[el.dataset.ic] || ''; });

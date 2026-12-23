@@ -48,9 +48,9 @@ fun Context.openInExternalPlayer(url: String, title: String) {
         putExtra("title", title)
     }
     try {
-        startActivity(Intent.createChooser(any, "Open with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(Intent.createChooser(any, L.t("Open with", "Öppna med")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
-        Toast.makeText(this, "No other video app found. Install VLC to use this.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, L.t("No other video app found. Install VLC to use this.", "Ingen annan videoapp hittades. Installera VLC för att använda detta."), Toast.LENGTH_LONG).show()
     }
 }
 

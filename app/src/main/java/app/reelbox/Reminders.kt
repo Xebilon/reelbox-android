@@ -39,17 +39,18 @@ object Reminders {
 
     fun notify(ctx: Context, json: String) {
         val o = JSONObject(json)
+        L.init(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm?.getNotificationChannel(CHANNEL) == null)
-                nm?.createNotificationChannel(NotificationChannel(CHANNEL, "Programme reminders", NotificationManager.IMPORTANCE_HIGH))
+                nm?.createNotificationChannel(NotificationChannel(CHANNEL, L.t("Programme reminders", "Programpåminnelser"), NotificationManager.IMPORTANCE_HIGH))
         }
         val open = Intent(ctx, MainActivity::class.java).putExtra("open", o.optString("key")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(ctx, o.optString("id").hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(o.optString("title"))
-            .setContentText(o.optString("text") + " · tap to watch")
+            .setContentText(o.optString("text") + L.t(" · tap to watch", " · tryck för att titta"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(pi)

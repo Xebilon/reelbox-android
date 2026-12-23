@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 /** One programme in the guide. Times in ms since 1970. */
 data class Prog(val title: String, val desc: String, val start: Long, val end: Long, val raw: String = "") {
-    fun pct(now: Long = System.currentTimeMillis()): Int =
+    fun pct(now: Long = Epg.now()): Int =
         if (end <= start) 0 else (((now - start) * 1000) / (end - start)).toInt().coerceIn(0, 1000)
 }
 
@@ -28,6 +28,9 @@ object Epg {
 
     var api: String? = null          // ".../player_api.php?username=..&password=..", or null with a playlist file
     var userAgent: String = "Reelbox"
+    /** server clock minus device clock (cheap TV boxes are often off) */
+    var skew: Long = 0
+    fun now(): Long = System.currentTimeMillis() + skew
 
     private val cache = HashMap<String, Entry>()
     private val waiting = HashMap<String, MutableList<(List<Prog>) -> Unit>>()
@@ -109,7 +112,7 @@ object Epg {
     }
 
     /** What's on now, what's next, and later, from a channel's list. */
-    fun nowNext(list: List<Prog>, now: Long = System.currentTimeMillis()): Triple<Prog?, Prog?, List<Prog>> {
+    fun nowNext(list: List<Prog>, now: Long = Epg.now()): Triple<Prog?, Prog?, List<Prog>> {
         val rest = list.filter { it.end > now }
         val cur = rest.firstOrNull()?.takeIf { it.start <= now }
         val next = if (cur != null) rest.getOrNull(1) else rest.firstOrNull()

@@ -65,6 +65,8 @@ interface Engine {
     /** width / height of the picture, or 0 if not known yet */
     val aspect: Float get() = 0f
     fun setSpeed(f: Float) {}
+    /** close the current stream right away (accounts that allow one connection) */
+    fun stop() {}
     fun setScale(mode: Int) {}
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
@@ -178,6 +180,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override fun stop() { player.stop(); player.clearMediaItems() }
     override fun setScale(mode: Int) {
         view.resizeMode = when (mode) {
             SCALE_ZOOM -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -213,7 +216,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             codecName(f.sampleMimeType)?.let { parts += it }
             if (f.channelCount > 2) parts += if (f.channelCount == 6) "5.1" else if (f.channelCount == 8) "7.1" else "${f.channelCount} ch"
         }
-        return parts.distinct().joinToString(" · ").ifEmpty { "Track ${n + 1}" }
+        return parts.distinct().joinToString(" · ").ifEmpty { L.t("Track", "Spår") + " ${n + 1}" }
     }
 
     override fun audioTracks() = tracksOf(C.TRACK_TYPE_AUDIO)
@@ -278,7 +281,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
             MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> l.onState(false, false)
             MediaPlayer.Event.LengthChanged -> length = e.lengthChanged
             MediaPlayer.Event.EndReached -> l.onEnded()
-            MediaPlayer.Event.EncounteredError -> l.onError("VLC couldn't play this stream", false)
+            MediaPlayer.Event.EncounteredError -> l.onError(L.t("VLC couldn't play this stream", "VLC kunde inte spela strömmen"), false)
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> l.onTracksChanged()
         }
     }
@@ -309,17 +312,18 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
     override fun audioTracks(): List<Track> {
         val cur = mp.getAudioTrack()
         return (mp.getAudioTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Track ${i + 1}", t.id == cur, t.name ?: "") }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: (L.t("Track", "Spår") + " ${i + 1}"), t.id == cur, t.name ?: "") }
     }
 
     override fun subtitleTracks(): List<Track> {
         val cur = mp.getSpuTrack()
         return (mp.getSpuTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Subtitle ${i + 1}", t.id == cur, t.name ?: "") }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: (L.t("Subtitle", "Undertext") + " ${i + 1}"), t.id == cur, t.name ?: "") }
     }
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
     override fun setSpeed(f: Float) { mp.rate = f }
+    override fun stop() { try { mp.stop() } catch (_: Exception) {} }
     override fun setScale(mode: Int) {
         mp.videoScale = when (mode) {
             SCALE_ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN

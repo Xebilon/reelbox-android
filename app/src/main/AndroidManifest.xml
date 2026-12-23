@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- installing new versions of StreamMe from GitHub (you confirm every install) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- keep the new-episode check scheduled after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Runs on phones, tablets and TV boxes -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -64,6 +66,7 @@
             android:taskAffinity="app.reelbox.player"
             android:theme="@style/Theme.Reelbox.Player" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <service android:name=".EpisodeJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

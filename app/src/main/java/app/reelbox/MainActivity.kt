@@ -64,13 +64,13 @@ class MainActivity : ComponentActivity() {
     }
     private fun voiceIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search StreamMe")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, L.t("Search StreamMe", "Sök i StreamMe"))
     private fun hasVoice(): Boolean = try {
         @Suppress("DEPRECATION") packageManager.queryIntentActivities(voiceIntent(), 0).isNotEmpty()
     } catch (_: Exception) { false }
     private fun startVoice() {
         try { voiceLauncher.launch(voiceIntent()) } catch (_: Exception) {
-            Toast.makeText(this, "Voice search isn't available on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("Voice search isn't available on this device", "Röstsökning finns inte på den här enheten"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -89,8 +89,8 @@ class MainActivity : ComponentActivity() {
         if (uri == null || text == null) return@registerForActivityResult
         try {
             contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-            Toast.makeText(this, "Backup saved", Toast.LENGTH_SHORT).show()
-        } catch (_: Exception) { Toast.makeText(this, "Couldn't save the backup", Toast.LENGTH_LONG).show() }
+            Toast.makeText(this, L.t("Backup saved", "Säkerhetskopian sparades"), Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { Toast.makeText(this, L.t("Couldn't save the backup", "Kunde inte spara säkerhetskopian"), Toast.LENGTH_LONG).show() }
     }
 
     /* ---------- reminders need notifications (asked once, Android 13+) ---------- */
@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        L.init(this)
         WebView.setWebContentsDebuggingEnabled(true) // lets you inspect the page from a PC (chrome://inspect)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0A0D")) }
@@ -295,6 +296,12 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun setLang(lang: String) { L.set(this@MainActivity, lang) }
+
+        @JavascriptInterface
+        fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; runOnUiThread { askNotifications() } }
+
+        @JavascriptInterface
         fun cancelRemind(id: String) { try { Reminders.cancel(this@MainActivity, id) } catch (_: Exception) {} }
 
         @JavascriptInterface
@@ -322,7 +329,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("Stream link", text))
-                Toast.makeText(this@MainActivity, "Link copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, L.t("Link copied", "Länken kopierad"), Toast.LENGTH_SHORT).show()
             }
         }
 
