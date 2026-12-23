@@ -10,6 +10,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.media.AudioManager
+import android.view.GestureDetector
+import android.view.MotionEvent
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.abs
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
@@ -90,7 +96,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private lateinit var btnPip: ImageButton
     private lateinit var btnChannels: ImageButton
     private lateinit var btnLast: ImageButton
-    private lateinit var btnEngine: Button
+    private lateinit var btnMore: ImageButton
+    private lateinit var btnStartOver: ImageButton
     private lateinit var errorPanel: View
     private lateinit var errTitle: TextView
     private lateinit var errMsg: TextView
@@ -130,7 +137,26 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private val isTv by lazy { isTvDevice() }
     private val userAgent by lazy { try { WebSettings.getDefaultUserAgent(this) } catch (_: Exception) { "Reelbox/1.0 (Android)" } }
     private val pipSupported by lazy { Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) }
-    private val isLive get() = kind == "live"
+    private val isLive get() = kind == "live" && !replay
+    // "Start over": the current programme from its beginning, from the provider's recordings
+    private var replay = false
+    private var replayUrl: String? = null
+    private var tsBase: String? = null
+    // preferences from the app's Settings and from what you picked before
+    private var subScale = 1f
+    private var subBg = "shadow"
+    private var webAudioLang = ""
+    private var webSubLang = ""
+    private var speed = 1f
+    private var langApplied = false
+    private var sleepAtEnd = false
+    private var sleepUntil = 0L
+    private var volAcc = 0f
+    private val sp by lazy { getSharedPreferences("player", MODE_PRIVATE) }
+    private var scaleMode: Int
+        get() = sp.getInt("scale", SCALE_FIT)
+        set(v) { sp.edit().putInt("scale", v).apply() }
+    private val sleepTask = Runnable { engine?.pause(); Toast.makeText(this, "Sleep timer — good night!", Toast.LENGTH_LONG).show(); finishSession() }
 
     private val tick = object : Runnable {
         override fun run() { updateProgress(); ui.postDelayed(this, 500) }
@@ -177,7 +203,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnPip = findViewById(R.id.btnPip)
         btnChannels = findViewById(R.id.btnChannels)
         btnLast = findViewById(R.id.btnLast)
-        btnEngine = findViewById(R.id.btnEngine)
+        btnMore = findViewById(R.id.btnMore)
+        btnStartOver = findViewById(R.id.btnStartOver)
         errorPanel = findViewById(R.id.errorPanel)
         errTitle = findViewById(R.id.errTitle)
         errMsg = findViewById(R.id.errMsg)
@@ -203,6 +230,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 when {
                     nextIn > 0 -> cancelNext()
                     chanPanel.isVisible -> closeChannels()
+                    replay -> { flashBanner("Back to live"); startItem(index, resume = true) }
                     digits.isNotEmpty() -> { digits = ""; ui.removeCallbacks(digitTask); numOverlay.isVisible = false }
                     errorPanel.isVisible -> finishSession()
                     isTv && controls.isVisible && engine?.isPlaying == true -> showControls(false)
@@ -259,6 +287,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val arr = o.getJSONArray("items")
         val list = (0 until arr.length()).map { i -> parseItem(arr.getJSONObject(i)) }.filter { it.urls.isNotEmpty() }.toMutableList()
         Epg.api = if (o.isNull("epgApi")) null else o.optString("epgApi").takeIf { it.startsWith("http") }
+        tsBase = if (o.isNull("tsBase")) null else o.optString("tsBase").takeIf { it.startsWith("http") }
+        val pr = o.optJSONObject("prefs")
+        val newScale = when (pr?.optString("subSize")) { "s" -> 0.8f; "l" -> 1.3f; "xl" -> 1.65f; else -> 1f }
+        val newBg = pr?.optString("subBg")?.ifEmpty { null } ?: "shadow"
+        if (newScale != subScale || newBg != subBg) { engine?.release(); engine = null }   // subtitle look is set when an engine starts
+        subScale = newScale; subBg = newBg
+        webAudioLang = pr?.optString("audioLang") ?: ""; webSubLang = pr?.optString("subLang") ?: ""
         prevIndex = -1
         started = false
         // the channel you watched before this one (it may be in another category)
@@ -287,15 +322,16 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finishSession() }
         findViewById<ImageButton>(R.id.btnAudio).setOnClickListener { pickTrack(audio = true) }
         findViewById<ImageButton>(R.id.btnSubs).setOnClickListener { pickTrack(audio = false) }
-        btnEngine.setOnClickListener { switchEngine(manual = true) }
+        btnMore.setOnClickListener { showMore() }
+        btnStartOver.setOnClickListener { startOver() }
         findViewById<Button>(R.id.btnRetry).setOnClickListener { triedOther = false; urlIdx = 0; retries = 0; play(currentPos()) }
         findViewById<Button>(R.id.btnOtherEngine).setOnClickListener { switchEngine(manual = true) }
         findViewById<Button>(R.id.btnErrExternal).setOnClickListener { openExternal() }
         findViewById<Button>(R.id.btnClose).setOnClickListener { finishSession() }
 
-        root.setOnClickListener {
+        if (isTv) root.setOnClickListener {
             if (chanPanel.isVisible) closeChannels() else showControls(!controls.isVisible)
-        }
+        } else setupGestures()
         controls.setOnClickListener { showControls(false) }
 
         chanList.adapter = chanAdapter
@@ -342,8 +378,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun startItem(i: Int, resume: Boolean) {
         cancelNext()
         saveRecord()
+        replay = false; replayUrl = null
         if (isLive && started && i != index) prevIndex = index
         index = i
+        if (isLive) speed = 1f
         started = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         val it = items[i]
@@ -357,6 +395,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnNext.isVisible = items.size > 1 && (isLive || i < items.lastIndex)
         btnChannels.isVisible = isLive && items.size > 1
         btnLast.isVisible = isLive && prevIndex in items.indices && prevIndex != i
+        btnStartOver.isVisible = isLive && it.arc && tsBase != null && Epg.api != null
         touchRecord(it)
         engineKind = if (it.urls[0].second in VLC_FIRST) "vlc" else "exo"
         play(if (resume) it.resumeMs else 0L)
@@ -367,10 +406,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun play(startMs: Long) {
         hideError()
         spinner.isVisible = true
-        val (url, ext) = items[index].urls[urlIdx]
+        val (url, ext) = replayUrl?.let { it to "ts" } ?: items[index].urls[urlIdx]
         ensureEngine()
+        langApplied = false
+        engine?.preferLanguages(audioPref(), subPref())
         engine?.load(url, ext, startMs)
-        btnEngine.text = engine?.name ?: ""
+        engine?.setScale(scaleMode)
+        engine?.setSpeed(if (isLive) 1f else speed)
         if (!isLive && !inPip) showControls(true)
     }
 
@@ -381,7 +423,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         engine?.release(); engine = null
         exoView.isVisible = want == "exo"
         vlcView.isVisible = want == "vlc"
-        engine = if (want == "vlc") VlcEngine(this, vlcView, this) else ExoEngine(this, exoView, this, userAgent)
+        engine = if (want == "vlc") VlcEngine(this, vlcView, this, subScale, subBg) else ExoEngine(this, exoView, this, userAgent, subScale, subBg)
     }
 
     private fun switchEngine(manual: Boolean) {
@@ -437,7 +479,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     override fun onEnded() {
         if (isLive) { onError("The stream ended", false); return }
+        if (replay) { flashBanner("Back to live"); startItem(index, resume = true); return }
         saveRecord(ended = true)
+        if (sleepAtEnd) { sleepAtEnd = false; Toast.makeText(this, "Sleep timer — good night!", Toast.LENGTH_LONG).show(); finishSession(); return }
         if (index < items.lastIndex) { nextIn = 6; nextTask.run() } else finishSession()
     }
 
@@ -452,7 +496,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             return
         }
         // the other stream format (.m3u8 / .ts) for live channels
-        if (!decode && urlIdx < it.urls.lastIndex) { urlIdx++; play(pos); return }
+        if (!decode && !replay && urlIdx < it.urls.lastIndex) { urlIdx++; play(pos); return }
         // the other engine
         if (!triedOther) {
             triedOther = true
@@ -464,7 +508,26 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         showError(message)
     }
 
-    override fun onTracksChanged() { updatePipParams() }
+    override fun onTracksChanged() {
+        updatePipParams()
+        if (!langApplied) applyLangs()
+    }
+
+    /* ---------------- remembered languages ---------------- */
+
+    private fun audioPref() = sp.getString("audioLang", null) ?: webAudioLang
+    private fun subPref() = sp.getString("subLang", null) ?: webSubLang
+
+    private fun applyLangs() {
+        val e = engine ?: return
+        if (e !is VlcEngine) { langApplied = true; return }   // ExoPlayer picks them itself (preferLanguages)
+        val at = e.audioTracks()
+        if (at.isEmpty()) return
+        langApplied = true
+        at.firstOrNull { langMatches(it, audioPref()) }?.let { if (!it.selected) e.selectAudio(it) }
+        val sl = subPref()
+        if (sl.isNotEmpty() && sl != "off") e.subtitleTracks().firstOrNull { langMatches(it, sl) }?.let { if (!it.selected) e.selectSubtitle(it) }
+    }
 
     /* ---------------- UI ---------------- */
 
@@ -636,6 +699,27 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         errorPanel.isVisible = true
         controls.isVisible = false
         infoCard.isVisible = false
+        // the real reason is often the account's connection limit: ask the provider
+        Epg.api?.let { base ->
+            Thread {
+                try {
+                    val c = java.net.URL(base).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 8000; c.readTimeout = 8000
+                    val ui = JSONObject(c.inputStream.bufferedReader().use { it.readText() }).optJSONObject("user_info")
+                    c.disconnect()
+                    val max = ui?.optString("max_connections")?.toIntOrNull() ?: 0
+                    val act = ui?.optString("active_cons")?.toIntOrNull() ?: 0
+                    if (max > 0 && act >= max) ui?.let {
+                        this.ui.post {
+                            if (errorPanel.isVisible) {
+                                errTitle.text = "Your account is busy"
+                                errMsg.text = "Too many connections: your account allows $max at a time and $act ${if (act == 1) "is" else "are"} in use. Stop playback on another device or app, then press Try again."
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+            }.start()
+        }
         findViewById<Button>(R.id.btnRetry).requestFocus()
     }
 
@@ -655,6 +739,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             .setTitle(if (audio) "Audio" else "Subtitles")
             .setSingleChoiceItems(labels, checked) { d, w ->
                 if (audio) e.selectAudio(list[w]) else e.selectSubtitle(if (w == 0) null else list[w - 1])
+                // remember the language for next time
+                if (audio) sp.edit().putString("audioLang", list[w].lang.ifEmpty { list[w].label }).apply()
+                else sp.edit().putString("subLang", if (w == 0) "off" else list[w - 1].lang.ifEmpty { list[w - 1].label }).apply()
                 d.dismiss(); scheduleHide()
             }
             .setOnCancelListener { scheduleHide() }
@@ -666,6 +753,130 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val it = items.getOrNull(index) ?: return
         engine?.pause()
         openInExternalPlayer(it.urls[urlIdx].first, it.title + if (it.sub.isNotEmpty()) " · ${it.sub}" else "")
+    }
+
+    /* ---------------- more: picture fit, speed, sleep timer, engine ---------------- */
+
+    private val scaleNames = arrayOf("Fit", "Zoom (fill the screen)", "Stretch")
+    private val speeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+    private fun speedName(f: Float) = if (f == 1f) "Normal" else (if (f % 1f == 0f) f.toInt().toString() else f.toString()) + "×"
+    private fun sleepName(): String = when {
+        sleepAtEnd -> "end of this " + if (kind == "ep") "episode" else "movie"
+        sleepUntil > System.currentTimeMillis() -> "${((sleepUntil - System.currentTimeMillis()) / 60000) + 1} min left"
+        else -> "off"
+    }
+
+    private fun dialog(title: String, items: Array<String>, checked: Int, pick: (Int) -> Unit) {
+        ui.removeCallbacks(hideControlsTask)
+        val b = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title)
+        if (checked >= 0) b.setSingleChoiceItems(items, checked) { d, w -> d.dismiss(); pick(w); scheduleHide() }
+        else b.setItems(items) { d, w -> d.dismiss(); pick(w); scheduleHide() }
+        b.setOnCancelListener { scheduleHide() }.show()
+    }
+
+    private fun showMore() {
+        val opts = mutableListOf<Pair<String, () -> Unit>>()
+        opts += "Picture: ${scaleNames[scaleMode]}" to { pickScale() }
+        if (!isLive) opts += "Speed: ${speedName(speed)}" to { pickSpeed() }
+        opts += "Sleep timer: ${sleepName()}" to { pickSleep() }
+        opts += "Player engine: ${engine?.name ?: ""} (switch)" to { switchEngine(manual = true) }
+        dialog("Options", opts.map { it.first }.toTypedArray(), -1) { opts[it].second() }
+    }
+
+    private fun pickScale() = dialog("Picture", scaleNames, scaleMode) { scaleMode = it; engine?.setScale(it); flashBanner(scaleNames[it]) }
+
+    private fun pickSpeed() = dialog("Speed", speeds.map { speedName(it) }.toTypedArray(), speeds.indexOfFirst { it == speed }) {
+        speed = speeds[it]; engine?.setSpeed(speed); flashBanner("Speed: ${speedName(speed)}")
+    }
+
+    private fun pickSleep() {
+        val mins = intArrayOf(0, 15, 30, 45, 60, 90, -1)
+        val names = arrayOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes", "90 minutes", "At the end of this " + if (kind == "ep") "episode" else "movie")
+        val shown = if (isLive) names.copyOf(6).requireNoNulls() else names
+        dialog("Sleep timer", shown, -1) { w ->
+            ui.removeCallbacks(sleepTask); sleepAtEnd = false; sleepUntil = 0
+            when (val m = mins[w]) {
+                0 -> flashBanner("Sleep timer off")
+                -1 -> { sleepAtEnd = true; flashBanner("Stops at the end of this one") }
+                else -> { sleepUntil = System.currentTimeMillis() + m * 60_000L; ui.postDelayed(sleepTask, m * 60_000L); flashBanner("Sleep timer: $m minutes") }
+            }
+        }
+    }
+
+    /* ---------------- start over (live channels your provider records) ---------------- */
+
+    private fun startOver() {
+        val it = items.getOrNull(index) ?: return
+        val base = tsBase ?: return
+        val list = Epg.peek(it.sid)
+        if (list == null) { Epg.get(it.sid) { _ -> startOver() }; return }
+        val cur = Epg.nowNext(list).first ?: run { Toast.makeText(this, "No programme info for this channel right now", Toast.LENGTH_SHORT).show(); return }
+        val m = Regex("^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}):(\\d{2})").find(cur.raw)
+        val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }
+            ?: SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(cur.start))
+        val dur = ((cur.end - cur.start) / 60_000L).coerceAtLeast(1)
+        replayUrl = "$base$dur/$start/${it.sid}.ts"
+        replay = true
+        urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
+        engineKind = "exo"
+        subtitle.text = "${cur.title.ifEmpty { "This programme" }} · from the start"; subtitle.isVisible = true
+        liveBadge.isVisible = false; btnStartOver.isVisible = false
+        seek.isVisible = true; tPos.isVisible = true; tDur.isVisible = true; btnRew.isVisible = true; btnFf.isVisible = true
+        infoCard.isVisible = false
+        play(0)
+        flashBanner("From the start · Back returns to live")
+    }
+
+    /* ---------------- touch gestures (phones and tablets) ---------------- */
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun setupGestures() {
+        val gd = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (chanPanel.isVisible) closeChannels() else showControls(!controls.isVisible)
+                return true
+            }
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                val w = root.width
+                when {
+                    isLive -> showControls(!controls.isVisible)
+                    e.x < w / 3f -> { seekBy(-10_000); flashBanner("« 10 s") }
+                    e.x > w * 2 / 3f -> { seekBy(10_000); flashBanner("10 s »") }
+                    else -> togglePlay()
+                }
+                return true
+            }
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                val start = e1 ?: return false
+                if (abs(e2.y - start.y) < abs(e2.x - start.x) || root.height == 0) return false
+                val frac = distanceY / root.height   // finger up = positive
+                if (start.x > root.width / 2f) changeVolume(frac) else changeBrightness(frac)
+                return true
+            }
+        })
+        root.setOnTouchListener { _, ev -> gd.onTouchEvent(ev); true }
+    }
+
+    private fun changeVolume(frac: Float) {
+        val am = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        volAcc += frac * max * 1.4f
+        val step = volAcc.toInt()
+        if (step != 0) {
+            volAcc -= step
+            val v = (am.getStreamVolume(AudioManager.STREAM_MUSIC) + step).coerceIn(0, max)
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
+        }
+        flashBanner("Volume ${am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max.coerceAtLeast(1)}%")
+    }
+
+    private fun changeBrightness(frac: Float) {
+        val lp = window.attributes
+        val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
+        lp.screenBrightness = (cur + frac * 1.2f).coerceIn(0.02f, 1f)
+        window.attributes = lp
+        flashBanner("Brightness ${(lp.screenBrightness * 100).toInt()}%")
     }
 
     /* ---------------- picture-in-picture ---------------- */
@@ -855,7 +1066,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     override fun onDestroy() {
-        ui.removeCallbacksAndMessages(null)
+        ui.removeCallbacksAndMessages(null)   // also stops a sleep timer
         pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         pipReceiver = null
         engine?.release()

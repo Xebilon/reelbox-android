@@ -17,6 +17,18 @@ Private IPTV player for Android phones, tablets and TV boxes. Not for the Play S
   on channels your provider records.
 * **Categories**: one Categories button with search, country groups, pinned favorites and hidden categories.
   An optional PIN (Settings) locks adult categories.
+* **Tidy library**: provider clutter ("SE - ", "[4K]", "MULTI-SUB") is moved out of titles into small badges, and the same
+  title in several languages/qualities becomes one card; you pick the version (shown with its full provider name) when you play.
+* **Home**: rotating banner, Continue watching (with the next episode), On now, Because you watched…, Top rated, genre rows
+  that join the same genre across languages, and the background follows the poster you're on.
+* **Details**: trailer button, cast, versions, More like this.
+* **Search**: filters (Movies / Series / Channels), recent searches, tolerant of typos, voice search on remotes with a microphone.
+* **Player**: picture fit (fit / zoom / stretch), speed, sleep timer, Start over on recorded channels, remembers your audio and
+  subtitle language, subtitle size and background, double-tap to skip and swipe for volume / brightness on phones.
+* **Profiles** (kids profiles show only children's categories), **backup & restore** to a file, **programme reminders**
+  (a notification a minute before), **backup server addresses**, a note before your subscription ends,
+  a clear "too many connections" message, **text size** for TV screens, and **updates from inside the app**
+  (Settings → Check for updates, or the note on Home).
 
 ## Getting the APK
 

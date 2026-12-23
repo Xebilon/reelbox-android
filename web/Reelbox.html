@@ -119,7 +119,7 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 }
 
 /* ---------- top bar: search + account ---------- */
-.topbar{position:sticky;top:0;z-index:60;height:var(--top);display:flex;align-items:center;gap:16px;padding:0 4vw 0 32px;transition:background .25s,border-color .25s;border-bottom:1px solid transparent}
+.topbar{position:sticky;top:0;z-index:60;height:var(--top);display:flex;align-items:center;gap:16px;padding:0 calc(4vw / var(--z, 1)) 0 32px;transition:background .25s,border-color .25s;border-bottom:1px solid transparent}
 .topbar.solid{background:rgba(10,10,13,.9);backdrop-filter:blur(12px);border-bottom-color:rgba(255,255,255,.05)}
 .top-logo{display:none;align-items:center;gap:8px;text-decoration:none;flex:none}
 .top-logo .lm{width:34px;height:34px}
@@ -134,7 +134,7 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 .pill{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:6px 12px;border-radius:20px;white-space:nowrap}
 .mini-spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
 .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ef2d56,#7a1f8f);font-weight:800;font-size:17px;display:grid;place-items:center;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
-.menu{position:absolute;right:4vw;top:calc(var(--top) - 4px);background:var(--surface);border:1px solid var(--line);border-radius:14px;width:300px;box-shadow:var(--shadow);padding:8px;animation:pop .15s}
+.menu{position:absolute;right:calc(4vw / var(--z, 1));top:calc(var(--top) - 4px);background:var(--surface);border:1px solid var(--line);border-radius:14px;width:300px;box-shadow:var(--shadow);padding:8px;animation:pop .15s}
 .menu .acct{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .menu .nm{font-weight:700;font-size:15px}
 .menu .srv{font-size:12.5px;color:var(--dim);margin:2px 0 10px;word-break:break-all}
@@ -151,27 +151,27 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 
 /* ---------- home ---------- */
 main{padding-bottom:70px}
-.hero{position:relative;height:min(82vh,780px);min-height:480px;overflow:hidden;margin-top:calc(-1 * var(--top));margin-bottom:-84px;background:#07070a}
+.hero{position:relative;height:min(calc(82vh / var(--z, 1)),780px);min-height:min(480px, calc(88vh / var(--z, 1)));overflow:hidden;margin-top:calc(-1 * var(--top));margin-bottom:-84px;background:#07070a}
 .hero ~ *{position:relative;z-index:2}
-.hero .slide{position:absolute;inset:0;display:flex;align-items:flex-end;padding:0 4vw 136px 32px;animation:fade .7s ease}
+.hero .slide{position:absolute;inset:0;display:flex;align-items:flex-end;padding:0 calc(4vw / var(--z, 1)) 136px 32px;animation:fade .7s ease}
 .hero .bg,.m-hero .bg{position:absolute;inset:0;background-size:cover;background-position:center 22%}
 .hero .bg.blur,.m-hero .bg.blur{filter:blur(34px) saturate(1.5) brightness(.55);transform:scale(1.25)}
 /* poster-only titles: the poster itself, big and sharp, on the right */
-.hero .art{position:absolute;top:0;bottom:0;right:3vw;height:100%;aspect-ratio:2/3;background-size:cover;background-position:center top;
+.hero .art{position:absolute;top:0;bottom:0;right:calc(3vw / var(--z, 1));height:100%;aspect-ratio:2/3;background-size:cover;background-position:center top;
   -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 80%,transparent 100%),linear-gradient(0deg,transparent 0%,#000 30%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0%,#000 30%,#000 80%,transparent 100%),linear-gradient(0deg,transparent 0%,#000 30%);mask-composite:intersect}
 .hero .art.gone{display:none}
 .hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,13,.97) 0%,rgba(10,10,13,.78) 32%,rgba(10,10,13,.15) 65%,transparent 85%),linear-gradient(0deg,var(--bg) 0%,rgba(10,10,13,.4) 22%,transparent 45%),linear-gradient(180deg,rgba(10,10,13,.6) 0%,transparent 18%)}
 .hero .inner{position:relative;z-index:1;max-width:min(640px,60%)}
 .hero .tag{font-size:12.5px;letter-spacing:2.2px;color:#f0f0f4;opacity:.85;margin-bottom:12px}
 .hero .tag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:10px;vertical-align:1px}
-.hero h2{font-size:clamp(34px,5vw,68px);margin:0 0 14px;line-height:1;letter-spacing:-1.4px;font-weight:850;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero h2{font-size:clamp(34px,calc(5vw / var(--z, 1)),68px);margin:0 0 14px;line-height:1;letter-spacing:-1.4px;font-weight:850;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta-row{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
 .hero p{color:#e2e2ea;max-width:560px;line-height:1.55;font-size:16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 24px}
 .hero .btn{height:50px;padding:0 28px;border-radius:26px;font-size:16.5px}
 .hero .btn.ghost{background:rgba(30,30,38,.7);border:1px solid rgba(255,255,255,.14)}
 .hero .btn.round{width:50px;padding:0}
 .hero .btn.primary{box-shadow:0 10px 30px rgba(239,45,86,.35)}
-.hero-dots{position:absolute;right:4vw;bottom:146px;z-index:2;display:flex;gap:10px}
+.hero-dots{position:absolute;right:calc(4vw / var(--z, 1));bottom:146px;z-index:2;display:flex;gap:10px}
 .hero-dots button{width:10px;height:10px;border-radius:5px;background:rgba(255,255,255,.35);transition:width .25s,background .25s}
 .hero-dots button.on{width:28px;background:var(--accent)}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -183,7 +183,7 @@ main{padding-bottom:70px}
 .rowsec h3 .row-ic svg{width:21px;height:21px}
 .rowsec h3 .more{font-size:13px;color:var(--muted);font-weight:650;margin-left:2px}
 .rowsec h3 .more:hover{color:var(--accent)}
-.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 4vw 14px 0;scrollbar-width:none;min-height:60px}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px calc(4vw / var(--z, 1)) 14px 0;scrollbar-width:none;min-height:60px}
 .rail::-webkit-scrollbar{display:none}
 .rail > *{scroll-snap-align:start;flex:none}
 .rail-nav{position:absolute;top:44px;bottom:40px;width:44px;display:grid;place-items:center;background:rgba(10,10,13,.75);opacity:0;transition:opacity .2s;z-index:3;border-radius:8px}
@@ -218,10 +218,10 @@ main{padding-bottom:70px}
 .card.chan .art img{object-fit:contain;padding:14% 18%;background:linear-gradient(145deg,#1f1f29,#15151b)}
 
 /* ---------- browse ---------- */
-.browse{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh - 64px)}
+.browse{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(calc(100vh / var(--z, 1)) - 64px)}
 .rail-cats,.cats{min-width:0}
 .cat > span:first-child{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rail-cats{position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;padding:18px 10px 40px 4vw;border-right:1px solid rgba(255,255,255,.05)}
+.rail-cats{position:sticky;top:64px;height:calc(calc(100vh / var(--z, 1)) - 64px);overflow-y:auto;padding:18px 10px 40px calc(4vw / var(--z, 1));border-right:1px solid rgba(255,255,255,.05)}
 .cats{display:flex;flex-direction:column;gap:1px}
 .cat{display:flex;width:100%;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:8px;color:var(--muted);font-size:14px;text-align:left;line-height:1.3}
 .cat:hover{background:rgba(255,255,255,.05);color:var(--text)}
@@ -232,7 +232,7 @@ main{padding-bottom:70px}
 .mini-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--dim)}
 .mini-search input{width:100%;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);padding:0 10px 0 32px;outline:none;font-size:13.5px}
 .mini-search input:focus{border-color:var(--accent)}
-.browse-main{padding:22px 4vw 40px 30px;min-width:0}
+.browse-main{padding:22px calc(4vw / var(--z, 1)) 40px 30px;min-width:0}
 .browse-head{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
 .browse-head h2{margin:0;font-size:26px}
 .count{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
@@ -243,7 +243,7 @@ main{padding-bottom:70px}
 .empty{color:var(--muted);text-align:center;padding:80px 20px;line-height:1.6}
 .empty svg{width:40px;height:40px;color:var(--dim);margin-bottom:8px}
 .empty.small{padding:30px 10px;font-size:14px}
-.page{padding:28px 4vw 40px}
+.page{padding:28px calc(4vw / var(--z, 1)) 40px}
 .page-title{font-size:30px;margin:0 0 22px}
 .sec-head{display:flex;align-items:center;gap:14px;margin:34px 0 14px}
 .sec-title{font-size:19px;margin:0}
@@ -253,7 +253,7 @@ main{padding-bottom:70px}
 .empty-card svg{width:26px;height:26px;color:var(--accent);flex:none}
 
 /* ---------- live ---------- */
-.live{display:grid;grid-template-columns:230px 340px minmax(0,1fr);height:calc(100vh - 64px)}
+.live{display:grid;grid-template-columns:230px 340px minmax(0,1fr);height:calc(calc(100vh / var(--z, 1)) - 64px)}
 .live .rail-cats{position:static;height:auto;top:auto}
 .chan-col{display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.05);min-height:0}
 .chan-head{padding:16px 14px 8px;display:flex;align-items:center;gap:10px}
@@ -272,7 +272,7 @@ main{padding-bottom:70px}
 .chan:hover .star{opacity:1}
 .chan .star:hover{color:var(--text);background:rgba(255,255,255,.08)}
 .chan .star.on{opacity:1;color:var(--accent)}
-.dock{padding:20px 4vw 30px 24px;overflow-y:auto;min-width:0}
+.dock{padding:20px calc(4vw / var(--z, 1)) 30px 24px;overflow-y:auto;min-width:0}
 .dock-video{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
 .dock-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);text-align:center;padding:20px;background:radial-gradient(circle at 50% 40%,#1b1b24,#08080b)}
 .dock-empty svg{width:44px;height:44px;color:var(--dim);margin-bottom:6px}
@@ -294,7 +294,7 @@ main{padding-bottom:70px}
 .epg-none{grid-column:1/-1;color:var(--dim);font-size:13.5px;padding:4px 2px}
 
 /* ---------- modal ---------- */
-.modal-wrap{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:5vh 16px;animation:fade .2s}
+.modal-wrap{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:calc(5vh / var(--z, 1)) 16px;animation:fade .2s}
 .modal{width:100%;max-width:900px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);position:relative;animation:pop .25s cubic-bezier(.2,.8,.2,1)}
 .modal.small{max-width:560px}
 .modal > .close{position:absolute;top:12px;right:12px;z-index:5;background:rgba(0,0,0,.6)}
@@ -302,7 +302,7 @@ main{padding-bottom:70px}
 .m-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg2) 0%,rgba(17,17,22,.55) 55%,rgba(17,17,22,.25) 100%)}
 .m-inner{position:relative;z-index:1;display:flex;gap:22px;align-items:flex-end}
 .m-inner .poster{width:140px;aspect-ratio:2/3;border-radius:8px;object-fit:cover;box-shadow:var(--shadow);flex:none;background:var(--surface)}
-.m-inner h2{font-size:clamp(24px,3.2vw,36px);margin:0 0 8px;line-height:1.08}
+.m-inner h2{font-size:clamp(24px,calc(3.2vw / var(--z, 1)),36px);margin:0 0 8px;line-height:1.08}
 .m-body{padding:6px 28px 30px}
 .m-body .acts{margin-bottom:18px}
 .m-plot{line-height:1.65;color:#d6d6de;margin:0;font-size:15px}
@@ -414,8 +414,8 @@ main{padding-bottom:70px}
 
 /* ---------- category bar & picker ---------- */
 .browse{display:block;min-height:auto}
-.browse-main{padding:6px 4vw 40px}
-.cat-bar{display:flex;align-items:center;gap:10px;padding:18px 4vw 8px;min-width:0}
+.browse-main{padding:6px calc(4vw / var(--z, 1)) 40px}
+.cat-bar{display:flex;align-items:center;gap:10px;padding:18px calc(4vw / var(--z, 1)) 8px;min-width:0}
 .cat-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:14px;flex:none;max-width:48%;min-width:0;transition:border-color .15s}
 .cat-btn:hover{border-color:var(--accent)}
 .cat-btn svg{width:18px;height:18px;flex:none;color:var(--muted)}
@@ -440,7 +440,7 @@ main{padding-bottom:70px}
 .pk-chip{height:32px;padding:0 12px;border-radius:16px;background:var(--surface);color:var(--muted);font-size:13px;font-weight:600}
 .pk-chip:hover{color:var(--text)}
 .pk-chip.active{background:var(--text);color:#111}
-.pk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px 14px;max-height:56vh;overflow-y:auto;padding:4px;align-content:start}
+.pk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:2px 14px;max-height:calc(56vh / var(--z, 1));overflow-y:auto;padding:4px;align-content:start}
 .pk-row{display:flex;align-items:center;gap:2px;border-radius:8px;min-width:0}
 .pk-row:hover{background:rgba(255,255,255,.04)}
 .pk-row.active .pk-name{color:var(--accent);font-weight:650}
@@ -487,9 +487,9 @@ main{padding-bottom:70px}
 html.app .dock-video{display:none}
 
 /* ---------- TV guide ---------- */
-.guide-top{display:flex;align-items:baseline;gap:14px;padding:22px 4vw 0;flex-wrap:wrap}
+.guide-top{display:flex;align-items:baseline;gap:14px;padding:22px calc(4vw / var(--z, 1)) 0;flex-wrap:wrap}
 .guide-top .page-title{margin:0}
-.gd-scroll{margin-top:6px;height:calc(100vh - 64px - 150px);min-height:320px;overflow:auto;border-top:1px solid var(--line);position:relative}
+.gd-scroll{margin-top:6px;height:calc(calc(100vh / var(--z, 1)) - 64px - 150px);min-height:320px;overflow:auto;border-top:1px solid var(--line);position:relative}
 .gd-inner{position:relative}
 .gd-ruler{position:sticky;top:0;z-index:4;display:flex;height:38px;background:var(--bg2);border-bottom:1px solid var(--line)}
 .gd-corner{position:sticky;left:0;z-index:5;width:220px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12.5px;color:var(--muted);background:var(--bg2);border-right:1px solid var(--line)}
@@ -512,7 +512,7 @@ html.app .dock-video{display:none}
 .gd-prog{position:absolute;left:0;bottom:0;height:3px;background:var(--accent)}
 .gd-wait{position:absolute;left:4px;top:9px;bottom:9px;width:55%;border-radius:7px}
 .gd-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--live);z-index:2;pointer-events:none;box-shadow:0 0 8px rgba(255,71,87,.6)}
-.gl-list{padding:8px 4vw 30px;display:grid;gap:8px}
+.gl-list{padding:8px calc(4vw / var(--z, 1)) 30px;display:grid;gap:8px}
 .gl-row{background:var(--surface);border-radius:12px;overflow:hidden;position:relative}
 .gl-ch{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px 6px;text-align:left}
 .gl-ch .no{color:var(--dim);font-size:12px;min-width:22px;text-align:right}
@@ -528,7 +528,7 @@ html.app .dock-video{display:none}
 .gl-rp{position:absolute;right:10px;top:10px;font-size:12px;font-weight:650;color:var(--accent);display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:12px;background:rgba(239,45,86,.1)}
 .gl-rp svg{width:13px;height:13px}
 .rp-day{margin:18px 0 6px;font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
-#rpList{max-height:60vh;overflow-y:auto;padding:2px}
+#rpList{max-height:calc(60vh / var(--z, 1));overflow-y:auto;padding:2px}
 .rp-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:8px;text-align:left;font-size:14px}
 .rp-row:hover{background:var(--surface)}
 .rp-row .tm{color:var(--muted);width:46px;font-variant-numeric:tabular-nums;flex:none}
@@ -536,7 +536,7 @@ html.app .dock-video{display:none}
 .rp-row svg{width:16px;height:16px;color:var(--accent);flex:none}
 html.kbd .gd-p:focus,html.kbd .gd-ch:focus,html.kbd .pk-name:focus,html.kbd .rp-row:focus,html.kbd .gl-p:focus{outline-offset:-3px}
 @media (max-width:920px){
-  .chan-col .cat-bar{padding:12px 4vw 2px}
+  .chan-col .cat-bar{padding:12px calc(4vw / var(--z, 1)) 2px}
   html.app .live .dock{order:2}
   .cat-btn{max-width:60%}
 }
@@ -546,6 +546,164 @@ html.kbd .gd-p:focus,html.kbd .gd-ch:focus,html.kbd .pk-name:focus,html.kbd .rp-
   .pk-list{grid-template-columns:1fr}
 }
 
+
+/* ---------- badges, versions ---------- */
+.bdgs{position:absolute;top:7px;left:7px;right:44px;display:flex;flex-wrap:wrap;gap:4px;z-index:2;pointer-events:none}
+.bdg{font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:5px;background:rgba(8,8,11,.82);letter-spacing:.5px;text-transform:uppercase;color:#fff;display:inline-flex;align-items:center;line-height:1.1}
+.bdg.ok{background:#1f9d63;padding:3px}
+.bdg.ok svg{width:13px;height:13px}
+.bdg.new{background:var(--accent)}
+.bdg.q{background:rgba(8,8,11,.82);color:var(--gold);border:1px solid rgba(247,201,72,.5)}
+.vers{position:absolute;left:7px;bottom:8px;font-size:10.5px;font-weight:750;padding:3px 7px;border-radius:10px;background:rgba(8,8,11,.85);color:#fff;z-index:2}
+.card .rate{z-index:2}
+.full-name{font-size:12.5px;color:var(--dim);margin:12px 0 0;word-break:break-word}
+.full-name:empty{display:none}
+.m-vers{margin-top:18px}
+.m-vers h4{margin:0 0 8px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.ver-list,.m-vers{display:grid;gap:6px}
+.ver-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:10px;background:var(--surface);text-align:left;border:1px solid transparent;transition:border-color .15s,background .15s}
+.ver-row:hover{background:var(--surface2)}
+.ver-row.cur{border-color:rgba(239,45,86,.5)}
+.ver-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ver-main b{font-size:14.5px;font-weight:650;word-break:break-word}
+.ver-chips{display:flex;flex-wrap:wrap;gap:4px}
+.ver-chips .chip{font-size:10.5px}
+.ver-side{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;flex:none}
+.ver-side svg{width:20px;height:20px;color:var(--accent)}
+html.kbd .ver-row:focus{outline-offset:-3px}
+
+/* ---------- wide "Continue watching" cards ---------- */
+.card.wcard{width:330px}
+.wcard .art{aspect-ratio:16/9;background:#111}
+.wcard .art img.still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wcard .wbg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px) brightness(.55) saturate(1.3)}
+.wcard .art img.wposter{position:absolute;right:10px;top:10px;bottom:10px;left:auto;height:calc(100% - 20px);width:auto;aspect-ratio:2/3;border-radius:6px;object-fit:cover;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.wcard .wshade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.25) 50%,transparent 75%)}
+.wcard .wplay{position:absolute;left:14px;bottom:16px;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.85);display:grid;place-items:center;background:rgba(0,0,0,.35)}
+.wcard .wplay svg{width:17px;height:17px;margin-left:2px}
+.wcard .wtxt{position:absolute;left:62px;right:12px;bottom:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wcard .wtxt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .wtxt span{font-size:12.5px;color:#d2d2dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .prog{height:4px}
+.wcard:hover .wplay,.wcard:focus .wplay{background:var(--accent);border-color:var(--accent)}
+
+/* ---------- "On now" channel cards ---------- */
+.card.ncard{width:236px}
+.ncard .art{aspect-ratio:16/9;background:linear-gradient(145deg,#1b1b24,#111117);display:grid;place-items:center}
+.ncard .nlogo{width:58%;height:58%;display:grid;place-items:center}
+.ncard .nlogo img{position:static;width:100%;height:100%;object-fit:contain}
+.ncard .nlogo span{font-size:30px;font-weight:800;color:var(--muted)}
+.ncard .live-dot{position:absolute;top:8px;left:8px;font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 6px;border-radius:4px;background:var(--live);color:#fff}
+.ncard .nnum{position:absolute;top:8px;right:9px;font-size:12px;color:var(--dim);font-weight:700}
+.ncard .nnow{font-size:13px;color:#e6e6ee;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncard .nbar{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin:6px 0 4px;overflow:hidden}
+.ncard .nbar i{display:block;height:100%;background:var(--accent)}
+
+/* ---------- background that follows focus (Home) ---------- */
+.focus-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+.fb-layer{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:0;transition:opacity .6s ease}
+.fb-layer.on{opacity:.32}
+.fb-layer.blur{filter:blur(40px) saturate(1.4);transform:scale(1.2)}
+.focus-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(10,10,13,.6) 40%,rgba(10,10,13,.75) 100%),linear-gradient(0deg,var(--bg) 0%,transparent 60%)}
+.hero,.rowsec,#row-continue{position:relative;z-index:1}
+@media (max-width:640px){
+  .card.wcard{width:262px}
+  .card.ncard{width:200px}
+  .focus-bg{display:none}
+}
+@media (hover:none){.rail-nav{display:none!important}}
+
+/* ---------- batch 2 ---------- */
+a.btn{color:var(--text);text-decoration:none}
+a.btn svg{color:currentColor}
+.modal.full{max-width:min(1180px,100%);width:100%}
+.modal.full .m-hero{height:min(calc(56vh / var(--z, 1)),520px);min-height:340px}
+.modal.full .m-hero .bg:not(.blur){background-position:center 20%}
+.m-more{margin-top:28px}
+.m-more h4,.m-vers h4{margin:0 0 6px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.m-more .rail{padding-right:0}
+.m-more .card{width:128px}
+.q-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.q-chips .n{opacity:.7;font-weight:600;margin-left:4px}
+.search .mic{position:absolute;right:38px;width:36px;height:36px}
+.search .mic svg{width:18px;height:18px}
+.search .mic.on{color:var(--accent);animation:pulse 1s ease infinite}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.search:has(.mic:not(.hidden)) input{padding-right:76px}
+.recent-q{position:absolute;top:50px;left:0;width:100%;min-width:280px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:5}
+.recent-q .rq-h{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.recent-q .rq-h button{color:var(--muted);font-size:12.5px;text-transform:none;letter-spacing:0}
+.recent-q .rq{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;font-size:14px;text-align:left}
+.recent-q .rq:hover,.recent-q .rq:focus{background:var(--surface2)}
+.recent-q .rq svg{width:16px;height:16px;color:var(--dim)}
+.set-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px}
+.set-row > span{min-width:90px;color:var(--muted);font-size:14px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{padding:7px 12px;border-radius:7px;font-size:13.5px;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+.player[data-subsize="s"] video::cue{font-size:75%}
+.player[data-subsize="l"] video::cue{font-size:135%}
+.player[data-subsize="xl"] video::cue{font-size:170%}
+.player[data-subbg="none"] video::cue{background:transparent;text-shadow:0 0 2px #000,0 0 2px #000}
+.player[data-subbg="shadow"] video::cue{background:transparent;text-shadow:0 1px 3px #000,0 0 6px #000,0 0 2px #000}
+.player[data-subbg="box"] video::cue{background:rgba(0,0,0,.78);text-shadow:none}
+.p-menu h5 + h5{display:none}
+@media (max-width:640px){ .recent-q{position:fixed;top:58px;left:8px;right:8px;width:auto} .search .mic{right:2px;display:none} .search:focus-within .mic:not(.hidden){display:grid} }
+
+/* ---------- batch 3 ---------- */
+.pav{width:34px;height:34px;border-radius:50%;background:var(--pc);display:inline-grid;place-items:center;font-weight:800;font-size:15px;color:#fff;flex:none;position:relative}
+.pav.big{width:96px;height:96px;border-radius:22px;font-size:40px}
+.pav i{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:800;letter-spacing:.6px;background:#fff;color:#111;padding:1px 5px;border-radius:6px}
+.pav.big i{font-size:11px;bottom:-8px}
+.who{text-align:center}
+.who h2{font-size:28px;margin:6px 0 26px}
+.who-list{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;margin-bottom:28px}
+.who-p{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px;border-radius:16px;color:var(--muted);font-weight:650;font-size:15px}
+.who-p:hover,.who-p:focus{color:var(--text)}
+.who-p:hover .pav,.who-p:focus .pav{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}
+.prof-list{display:grid;gap:8px}
+.prof-row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);border-radius:12px}
+.prof-row .spacer,.rem-row .spacer{flex:1}
+.pf-colors{display:flex;gap:10px}
+.pf-c{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.pf-c.on{border-color:#fff}
+label.check{display:flex;align-items:center;gap:10px;font-size:14.5px;cursor:pointer}
+.m-profs{padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;display:grid;gap:2px}
+.m-prof{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border-radius:8px;text-align:left;font-size:14px}
+.m-prof:hover{background:var(--surface2)}
+.m-prof > svg{width:18px;height:18px;color:var(--muted)}
+.m-prof.on > svg{color:var(--accent);margin-left:auto}
+.m-prof .pav{width:28px;height:28px;font-size:13px}
+.m-prof .pav i{display:none}
+#notes{padding:0 32px;display:grid;gap:8px}
+#notes:empty{display:none}
+.notice{display:flex;align-items:center;gap:12px;background:rgba(239,45,86,.12);border:1px solid rgba(239,45,86,.35);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:22px}
+.notice > svg{width:20px;height:20px;color:var(--accent);flex:none}
+.notice span{flex:1}
+.notice .icon-btn{width:30px;height:30px}
+.toast.big{display:flex;align-items:center;gap:12px;padding:12px 14px;max-width:min(520px,92vw)}
+.toast.big svg{width:20px;height:20px;color:var(--accent)}
+.ta{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:10px 12px;font:inherit;font-size:14px;resize:vertical;outline:none}
+.ta:focus{border-color:var(--accent)}
+.rem-list{display:grid;gap:6px;margin-bottom:10px}
+.rem-row{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:10px;padding:10px 14px;font-size:14px;flex-wrap:wrap}
+.rem-row .tm{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-height:640px){
+  .hero .slide{padding-bottom:112px}
+  .hero h2{font-size:clamp(26px,3.6vw,44px);-webkit-line-clamp:1;margin-bottom:8px}
+  .hero p{-webkit-line-clamp:2;margin-bottom:14px;font-size:14.5px}
+  .hero .meta-row{margin-bottom:8px}
+  .hero .tag{margin-bottom:6px}
+  .hero .btn{height:44px}
+  .hero .btn.round{width:44px}
+  .hero-dots{bottom:122px}
+}
+/* bigger text size: give the banner text more room */
+html.zoomed .hero{margin-bottom:-40px}
+html.zoomed .hero .slide{padding-bottom:72px}
+html.zoomed .hero .inner{max-width:calc(100% - 60px)}
+html.zoomed .hero p{-webkit-line-clamp:1}
+html.zoomed .hero-dots{bottom:30px}
 /* ---------- Android app & remote control ---------- */
 html.app .rail-nav{display:none}
 html.app .fav-btn{opacity:.9}
@@ -568,14 +726,14 @@ html.tv .ep:focus .th-play{opacity:1}
 @media (max-width:920px){
   .search input{width:240px}
   /* Live TV stacks below this width: categories become a sideways-scrolling strip */
-  .live .rail-cats{position:static;height:auto;border:0;padding:12px 4vw 0;overflow:hidden;width:100%}
+  .live .rail-cats{position:static;height:auto;border:0;padding:12px calc(4vw / var(--z, 1)) 0;overflow:hidden;width:100%}
   .live .cats{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:none;max-width:100%}
   .live .cat{width:auto;flex:none;white-space:nowrap;background:var(--surface);border-radius:20px}
   .live .cats .sep,.live .cat-search{display:none}
   .live .cat > span:first-child{display:block;white-space:nowrap;max-width:230px;text-overflow:ellipsis}
   .live{display:flex;flex-direction:column;height:auto}
-  .dock{order:-1;padding:14px 4vw 4px}
-  .chan-col{height:65vh;border:0}
+  .dock{order:-1;padding:14px calc(4vw / var(--z, 1)) 4px}
+  .chan-col{height:calc(65vh / var(--z, 1));border:0}
   .epg{grid-template-columns:1fr}
   .ep{grid-template-columns:110px minmax(0,1fr) auto}.ep .n{display:none}
   .hero .poster{display:none}
@@ -583,12 +741,12 @@ html.tv .ep:focus .th-play{opacity:1}
 @media (max-width:760px){
   /* Movies & Series: category list moves to a sideways-scrolling strip that stays inside the screen */
   .browse{grid-template-columns:minmax(0,1fr)}
-  .browse .rail-cats{position:static;height:auto;border:0;padding:12px 4vw 0;overflow:hidden;width:100%}
+  .browse .rail-cats{position:static;height:auto;border:0;padding:12px calc(4vw / var(--z, 1)) 0;overflow:hidden;width:100%}
   .browse .cats{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px;scrollbar-width:none;max-width:100%}
   .browse .cat{width:auto;flex:none;white-space:nowrap;background:var(--surface);border-radius:20px}
   .browse .cats .sep,.browse .cat-search{display:none}
   .browse .cat > span:first-child{display:block;white-space:nowrap;max-width:230px;text-overflow:ellipsis}
-  .browse-main{padding:16px 4vw 40px}
+  .browse-main{padding:16px calc(4vw / var(--z, 1)) 40px}
 }
 @media (max-width:640px){
   /* phones: bottom tabs instead of the side menu */
@@ -598,7 +756,7 @@ html.tv .ep:focus .th-play{opacity:1}
   .topbar{padding:0 12px;gap:10px}
   .search{margin-right:0;margin-left:auto}
   .search input{width:44px;padding:0 0 0 44px;cursor:pointer;background:transparent;border-color:transparent}
-  .search input:focus,.search input:not(:placeholder-shown){width:min(220px,52vw);cursor:text;background:rgba(18,18,24,.9);border-color:var(--accent);padding-right:36px}
+  .search input:focus,.search input:not(:placeholder-shown){width:min(220px,calc(52vw / var(--z, 1)));cursor:text;background:rgba(18,18,24,.9);border-color:var(--accent);padding-right:36px}
   .search .s-ic{left:13px}
   .avatar{width:36px;height:36px;font-size:15px}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;height:64px;background:rgba(8,8,11,.96);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,.07);padding:0 4px env(safe-area-inset-bottom)}
@@ -609,22 +767,22 @@ html.tv .ep:focus .th-play{opacity:1}
   .tabbar a.active i{color:var(--accent)}
   main{padding-bottom:96px}
   #toasts{bottom:84px}
-  .lt-tabs{display:flex;gap:6px;padding:12px 4vw 0}
+  .lt-tabs{display:flex;gap:6px;padding:12px calc(4vw / var(--z, 1)) 0}
   .lt-tabs a{flex:1;text-align:center;padding:9px 0;border-radius:10px;background:var(--surface);color:var(--muted);text-decoration:none;font-weight:700;font-size:14px}
   .lt-tabs a.active{background:var(--accent);color:#fff}
-  .hero{height:68vh;min-height:440px;margin-bottom:-36px}
-  .hero .slide{padding:0 5vw 84px}
+  .hero{height:calc(68vh / var(--z, 1));min-height:440px;margin-bottom:-36px}
+  .hero .slide{padding:0 calc(5vw / var(--z, 1)) 84px}
   .hero .art{display:none}
   .hero .bg.blur{filter:brightness(.85);transform:none}
   .hero .bg{background-position:center top}
   .hero .shade{background:linear-gradient(0deg,var(--bg) 0%,rgba(10,10,13,.85) 30%,rgba(10,10,13,.1) 65%),linear-gradient(180deg,rgba(10,10,13,.7) 0%,transparent 20%)}
   .hero .inner{max-width:100%}
-  .hero h2{font-size:clamp(30px,9vw,42px)}
+  .hero h2{font-size:clamp(30px,calc(9vw / var(--z, 1)),42px)}
   .hero p{font-size:14.5px;-webkit-line-clamp:2;margin-bottom:18px}
   .hero .btn{height:46px;padding:0 22px;font-size:15.5px}
   .hero .btn.round{width:46px}
   .hero-dots{left:0;right:0;justify-content:center;bottom:52px}
-  .rowsec{padding-left:4vw}
+  .rowsec{padding-left:calc(4vw / var(--z, 1))}
   html.app .dock-hint{display:none}
   .card{width:128px}.card.chan{width:160px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 10px}
@@ -694,6 +852,8 @@ html.tv .ep:focus .th-play{opacity:1}
       <span class="s-ic" id="searchIc"></span>
       <input id="q" type="search" placeholder="Search movies, series and channels" autocomplete="off" spellcheck="false" aria-label="Search">
       <button class="icon-btn clear hidden" id="qClear" title="Clear search"></button>
+      <button class="icon-btn mic hidden" id="micBtn" data-act="voice" title="Search by voice" aria-label="Search by voice"></button>
+      <div class="recent-q hidden" id="recentQ"></div>
     </div>
     <span class="pill hidden" id="updPill"><i class="mini-spin"></i>Updating library…</span>
     <button class="avatar" id="avatarBtn" title="Account"></button>
@@ -823,6 +983,7 @@ const I = {
   guide: sv('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7M14 13h3"/>'),
   film: sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7.5" r="1.6"/><circle cx="12" cy="16.5" r="1.6"/><circle cx="7.5" cy="12" r="1.6"/><circle cx="16.5" cy="12" r="1.6"/>'),
   series: sv('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="m3 8 3.5-5M9.5 8 13 3M16 8l3.5-5M3 8h18"/>'),
+  mic: sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   clock: sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   spark: sv('<path d="M12 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6zM19 15c.3 1.7.9 2.3 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.2 2.2-.8 2.5-2.5z"/>'),
   info: sv('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'),
@@ -877,13 +1038,13 @@ let OBS = [];
 /* ---------- favourites & history (per account) ---------- */
 const Fav = {
   _l: [], _s: new Set(),
-  load() { this._l = store.get('fav:' + S.acct, []); this._s = new Set(this._l.map(f => f.key)); },
+  load() { this._l = store.get(pkey('fav'), []); this._s = new Set(this._l.map(f => f.key)); },
   has(k) { return this._s.has(k); },
   toggle(key) {
     const on = this.has(key);
     if (on) { this._l = this._l.filter(f => f.key !== key); this._s.delete(key); }
     else { if (!LIB.byKey.get(key)) return; this._l.unshift({ key, t: Date.now() }); this._s.add(key); }
-    store.set('fav:' + S.acct, this._l);
+    store.set(pkey('fav'), this._l);
     refreshFavButtons(key, !on);
     toast(on ? 'Removed from My List' : 'Added to My List');
   },
@@ -891,8 +1052,8 @@ const Fav = {
 };
 const Hist = {
   _l: [],
-  load() { this._l = store.get('hist:' + S.acct, []); },
-  save() { store.set('hist:' + S.acct, this._l); },
+  load() { this._l = store.get(pkey('hist'), []); },
+  save() { store.set(pkey('hist'), this._l); },
   get(k) { return this._l.find(h => h.key === k); },
   list() { return this._l; },
   touch(e) {
@@ -926,7 +1087,12 @@ async function fetchText(url, onProg, signal) {
 }
 const apiUrl = (q = '') => `${S.server}/player_api.php?username=${eu(S.user)}&password=${eu(S.pass)}${q ? '&' + q : ''}`;
 async function api(q, onProg, signal) {
-  const t = await fetchText(apiUrl(q), onProg, signal);
+  let t;
+  try { t = await fetchText(apiUrl(q), onProg, signal); }
+  catch (e) {
+    if (e.name === 'AbortError' || !(await switchServer(e))) throw e;
+    t = await fetchText(apiUrl(q), onProg, signal);
+  }
   try { return JSON.parse(t); } catch { const e = new Error('Not JSON'); e.notJson = true; throw e; }
 }
 function friendly(e) {
@@ -1131,13 +1297,120 @@ async function parseM3U(text, onProg) {
   };
 }
 
+/* =====================================================================
+   CLEAN TITLES & MERGED VERSIONS
+   "SE - Dune: Part Two (2024) [4K] MULTI-SUB" -> title "Dune: Part Two", year 2024, badges 4K · SE · MULTI-SUB.
+   The full original name is always kept (it.full) and shown wherever you pick a version.
+   ===================================================================== */
+const Q_MAP = [[/\b(4k|uhd|2160p)\b/i, '4K'], [/\b(1080p|fhd|full ?hd)\b/i, 'FHD'], [/\b(720p|hd)\b/i, 'HD'], [/\bhdr(10\+?)?\b|\bdolby ?vision\b|\bdv\b/i, 'HDR'], [/\b3d\b/i, '3D']];
+const TAG_RE = /^(4k|uhd|2160p|1080p|720p|480p|fhd|full ?hd|hd|sd|hq|hdr|hdr10\+?|dv|dolby ?vision|hevc|h\.?26[45]|x26[45]|3d|imax|multi(?:[- ]?(?:sub|subs|audio|lang))?|dual(?:[- ]?audio)?|subbed|dubbed|sub|subs|dub|vostfr|vost|extended|remastered|uncut|directors? ?cut|theatrical|nordic|cam|ts|web(?:-?dl|rip)?|blu-?ray|bdrip|dvdrip|[a-z]{2}(?:[-/+][a-z]{2})*|\d{4})$/i;
+const LANGS = new Set('SE SV EN UK GB US DE FR ES IT NL NO DK DA FI PL PT BR RU TR AR GR EL HU CZ CS RO HR SR BG UA JP JA KR KO CN ZH HI FA IS EE LT LV SK SL AL SQ MK BA LAT LATAM ESP MX CA AU IE BE CH AT HE TH VN VI ID KU SO'.split(' '));
+const qualityOf = s => { const out = []; for (const [re, q] of Q_MAP) if (re.test(s) && !out.includes(q)) out.push(q); if (out.includes('4K')) return out.filter(q => q !== 'FHD' && q !== 'HD'); if (out.includes('FHD')) return out.filter(q => q !== 'HD'); return out; };
+function parseName(raw) {
+  const full = String(raw || '').trim();
+  let s = full.replace(/[_]+/g, ' ').replace(/\s+/g, ' ');
+  const tags = [];
+  // leading codes: "SE - ", "|EN| ", "[DE] ", "4K-NF: ", "EN/SE - "
+  for (let i = 0; i < 3; i++) {
+    const m = s.match(/^\s*(?:[|[(]\s*([A-Za-z0-9+/ -]{2,12}?)\s*[|\])]|([A-Z0-9]{2,5}(?:[-/+][A-Z0-9]{2,5})?)\s*(?:\s[-–|:]|[|:]))\s*(.+)$/);
+    if (!m || !m[3] || m[3].length < 2) break;
+    tags.push(...(m[1] || m[2]).split(/[\s/+-]+/).filter(Boolean)); s = m[3];
+  }
+  let year = '';
+  // bracketed bits at the end or anywhere: "(2023)", "[4K]", "(MULTI-SUB)"
+  s = s.replace(/[[(]([^\])]{1,30})[\])]/g, (all, inner) => {
+    const words = inner.trim().split(/[\s,/|+]+/);
+    if (/^(19|20)\d{2}$/.test(inner.trim())) { year = inner.trim(); return ' '; }
+    if (all[0] === '(' && /^[A-Z]{2}$/.test(inner.trim())) return all;   // "The Office (US)" is part of the name
+    if (words.every(w => TAG_RE.test(w))) { tags.push(...words); return ' '; }
+    return all;
+  });
+  // trailing tags and year: "Dune 2021 4K HDR", "Dune - 4K"
+  let sawTag = false;
+  for (let i = 0; i < 6; i++) {
+    const m = s.match(/^(.*?\S)\s*(?:[-–|:]\s*)?\b([A-Za-z0-9+.-]{2,12})\s*$/);
+    if (!m || m[1].length < 2) break;
+    const w = m[2];
+    // a bare year at the end only counts when quality/language tags followed it ("The Batman 2022 4K"), so "Blade Runner 2049" stays whole
+    if (/^(19|20)\d{2}$/.test(w) && !year && sawTag && m[1].replace(/[^\p{L}\p{N}]/gu, '').length > 1) { year = w; s = m[1]; continue; }
+    if (TAG_RE.test(w) && !/^\d{4}$/.test(w) && (w === w.toUpperCase() || /\d|^(multi|sub|dub|hdr|hevc)/i.test(w)) && (!/^[A-Z]{2,3}$/.test(w) || LANGS.has(w) || /^(HD|SD|HQ|DV|UHD|FHD|HDR|CAM|SUB|DUB|WEB|IMAX|TS)$/.test(w))) { tags.push(w); s = m[1]; sawTag = true; continue; }
+    break;
+  }
+  let title = s.replace(/\s*[-–|:]+\s*$/, '').replace(/^\s*[-–|:]+\s*/, '').trim();
+  if (title.replace(/[^\p{L}\p{N}]/gu, '').length < 1) title = full;
+  const tagStr = tags.join(' ');
+  const quality = qualityOf(tagStr + ' ' + full);
+  const langs = [...new Set(tags.map(t => t.toUpperCase()).filter(t => LANGS.has(t)))];
+  const extra = [...new Set(tags.filter(t => /multi|sub|dub|vost|dual/i.test(t)).map(t => t.toUpperCase().replace(/\s+/g, '-')))];
+  return { title, year, quality, langs, extra, full };
+}
+
+/* ---------- versions: the same title from several categories, languages or qualities ---------- */
+const verPref = () => store.get('verpref', '');
+function versionScore(v, pref) {
+  return (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 2 : 0) + (pref && v.lang && v.lang.includes(pref) ? 5 : 0)
+    + (v.q && v.q.includes('4K') ? 1.5 : v.q && v.q.includes('FHD') ? 1 : 0) + (v.rating ? .5 : 0) + (v.added || 0) / 1e11;
+}
+function groupVersions(lib) {
+  const pref = verPref();
+  for (const k of ['movie', 'series']) {
+    for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; }
+    const byTitle = new Map();
+    for (const it of lib[k]) {
+      const t = norm(it.name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      if (!t) continue;
+      let a = byTitle.get(t); if (!a) byTitle.set(t, a = []); a.push(it);
+    }
+    for (const list of byTitle.values()) {
+      if (list.length < 2) continue;
+      // split by year; titles without a year join the only year group there is
+      const byYear = new Map();
+      for (const it of list) { const y = it.year || ''; let a = byYear.get(y); if (!a) byYear.set(y, a = []); a.push(it); }
+      const years = [...byYear.keys()].filter(Boolean);
+      if (years.length === 1 && byYear.has('')) { byYear.get(years[0]).push(...byYear.get('')); byYear.delete(''); }
+      for (const g of byYear.values()) {
+        if (g.length < 2) continue;
+        g.sort((a, b) => versionScore(b, pref) - versionScore(a, pref));
+        g.forEach((it, i) => { it.versions = g; it.dup = i > 0; });
+      }
+    }
+    lib[k + 'U'] = lib[k].filter(it => !it.dup);   // one card per title
+  }
+  lib.liveU = lib.live;
+}
+const uniq = list => { const seen = new Set(); return list.filter(it => { const g = it.versions || it; if (seen.has(g)) return false; seen.add(g); return true; }); };
+function versionLabel(v) {
+  return [catName(v.k, v.cat), ...(v.q || []), ...(v.lang || []), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
+}
+// several versions: let the user pick, showing each one's full original name
+function pickVersion(it, then) {
+  const vs = it.versions;
+  if (!vs || vs.length < 2) return then(it);
+  const m = showModal(`<div class="m-pad"><span class="tag">${vs.length} versions</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 14px">Pick the version to play. The full name from your provider is shown for each.</p>`
+    + `<div class="ver-list">${vs.map((v, i) => {
+      const h = Hist.get(v.k + ':' + v.id), res = v.k === 'movie' ? resumeOf(h) : 0, played = h && h.dur && h.pos / h.dur >= .94;
+      return `<button class="ver-row" data-vi="${i}"><span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span>`
+        + `<span class="ver-side">${res ? 'Resume ' + fmtTime(res) : played ? 'Watched' : ''}${v.k === 'movie' && !BROWSER_EXT.has(v.ext) ? I.link : I.play}</span></button>`;
+    }).join('')}</div></div>`, 'small');
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-vi]'); if (!b) return;
+    const v = vs[+b.dataset.vi]; if (v.lang && v.lang[0]) store.set('verpref', v.lang[0]);
+    closeModal(); then(v);
+  });
+}
+
 function indexLib(lib) {
   lib.byKey = new Map();
   lib.byCat = { live: new Map(), movie: new Map(), series: new Map() };
   for (const k of ['live', 'movie', 'series']) {
     const m = lib.byCat[k];
     for (const it of lib[k]) {
-      it._s = norm(it.name);
+      if (k !== 'live') {   // tidy titles; the provider's full name stays in it.full
+        const p = parseName(it.full || it.name);
+        it.full = p.full; it.name = p.title; if (!it.year && p.year) it.year = p.year;
+        it.q = p.quality; it.lang = p.langs; it.xtra = p.extra;
+        it._s = norm(p.title + ' ' + p.full);
+      } else it._s = norm(it.name);
       lib.byKey.set(k + ':' + it.id, it);
       let a = m.get(it.cat); if (!a) m.set(it.cat, a = []); a.push(it);
     }
@@ -1166,12 +1439,12 @@ const LIB_V = 3;   // bump when the library format changes (forces a fresh downl
 const CatPrefs = {
   d: null,
   load() {
-    const d = store.get('cats:' + S.acct, {}) || {};
+    const d = store.get(pkey('cats'), {}) || {};
     for (const f of ['pinned', 'hidden', 'locked', 'recent']) { d[f] = d[f] || {}; for (const k of KINDS) d[f][k] = arr(d[f][k]).map(String); }
     d.last = d.last || {};
     this.d = d;
   },
-  save() { store.set('cats:' + S.acct, this.d); },
+  save() { store.set(pkey('cats'), this.d); },
   has(f, k, id) { return !!this.d && this.d[f][k].includes(String(id)); },
   toggle(f, k, id) { const a = this.d[f][k], s = String(id), i = a.indexOf(s); if (i >= 0) a.splice(i, 1); else a.push(s); this.save(); return i < 0; },
   set(f, k, id, on) { if (this.has(f, k, id) !== on) this.toggle(f, k, id); },
@@ -1187,8 +1460,10 @@ const Pin = {
   set(p) { store.set(this.key(), this.hash(p)); },
   clear() { store.del(this.key()); }
 };
+const _kidsCat = new Map();
 function catVisible(k, id) {
   if (!CatPrefs.d) return true;
+  if (R.kids) { const ck = k + ':' + id; if (!_kidsCat.has(ck)) _kidsCat.set(ck, kidsCat(k, id)); if (!_kidsCat.get(ck)) return false; }
   if (CatPrefs.has('hidden', k, id)) return false;
   if (!S.unlocked && Pin.isSet() && CatPrefs.has('locked', k, id)) return false;
   return true;
@@ -1200,13 +1475,15 @@ function histVisible(h) {
 }
 function applyCatFilters(lib = LIB) {
   if (!lib || !lib.allItems) return;
+  R.kids = Profiles.isKids(); _kidsCat.clear();
   for (const k of KINDS) {
     lib[k] = lib.allItems[k].filter(it => catVisible(k, it.cat));
     lib.cats[k] = lib.allCats[k].filter(c => catVisible(k, c.id));
   }
+  groupVersions(lib);
   const byAdded = (a, b) => b.added - a.added;
-  lib.recentMovies = lib.movie.slice().sort(byAdded);
-  lib.recentSeries = lib.series.slice().sort(byAdded);
+  lib.recentMovies = lib.movieU.slice().sort(byAdded);
+  lib.recentSeries = lib.seriesU.slice().sort(byAdded);
 }
 // Most IPTV category names start with a country/language code: "SE | Sport", "|UK| News", "[DE] Filme", "EN - Movies"
 function catPrefix(name) {
@@ -1542,6 +1819,11 @@ async function verifyQuietly() {
 
 function startApp(lib) {
   LIB = lib;
+  S.primary = S.primary || S.server;
+  const as = store.get('activeServer:' + S.acct, '');
+  if (as && (S.settings.backups || []).map(x => String(x).replace(/\/+$/, '')).includes(as)) S.server = as;
+  S.profile = store.get('profile:' + S.acct, 'main');
+  if (!Profiles.list().some(p => p.id === S.profile)) S.profile = Profiles.list()[0].id;
   S.userInfo = S.userInfo || lib.userInfo;
   CatPrefs.load(); S.unlocked = false;
   for (const sk of ['live', 'guide', 'movie', 'series']) if (CatPrefs.d.last[sk]) R.state[sk].cat = CatPrefs.d.last[sk];
@@ -1549,9 +1831,19 @@ function startApp(lib) {
   Fav.load(); Hist.load();
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  $('#avatarBtn').textContent = (S.user || S.fileName || 'R').trim().charAt(0).toUpperCase();
+  updateAvatar();
   route();
+  Reminders.sync();
+  setTimeout(() => checkUpdate(false), 4000);
+  if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
+  if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
   idle(() => loadScript(CDN.hls).catch(() => {}));
+  if (!R.startedOnce) {
+    R.startedOnce = true;
+    const sw = prefs().startWith;
+    if (sw === 'live') { const h = Hist.list().find(x => x.k === 'live'); const ch = h && LIB.byKey.get('live:' + h.id); if (ch && itemVisible(ch)) setTimeout(() => playLive(ch), 300); }
+    else if (sw === 'continue' && R.view === 'home') setTimeout(() => { const c = $('#row-continue .card'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }, 400);
+  }
 }
 
 async function refreshLibrary(silent) {
@@ -1630,12 +1922,12 @@ const favBtnHTML = key => `<button class="btn" data-act="fav" data-key="${esc(ke
 
 function cardHTML(it, o = {}) {
   const key = it.k + ':' + it.id, chan = it.k === 'live', fav = Fav.has(key);
-  const extBadge = it.k === 'movie' && it.ext && !BROWSER_EXT.has(it.ext) ? `<span class="badge">${esc(it.ext)}</span>` : '';
+  const extBadge = chan ? '' : badgesHTML(it), nv = it.versions ? it.versions.length : 0;
   const rate = it.rating && !o.prog ? `<span class="rate">★ ${it.rating.toFixed(1)}</span>` : '';
   const prog = o.prog ? `<div class="prog"><i style="width:${Math.min(100, o.prog * 100).toFixed(1)}%"></i></div>` : '';
   const ph = chan ? esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?') : esc(it.name);
-  return `<div class="card${chan ? ' chan' : ''}" tabindex="0" data-act="open" data-key="${esc(o.histKey || key)}"${o.hist ? ' data-hist="1"' : ''} title="${esc(it.name)}">`
-    + `<div class="art" style="--h:${hue(it.name)}"><div class="ph">${ph}</div>${imgTag(it.logo)}${extBadge}${rate}${prog}`
+  return `<div class="card${chan ? ' chan' : ''}" tabindex="0" data-act="open" data-key="${esc(o.histKey || key)}"${o.hist ? ' data-hist="1"' : ''} title="${esc(it.full || it.name)}">`
+    + `<div class="art" style="--h:${hue(it.name)}"><div class="ph">${ph}</div>${imgTag(it.logo)}${extBadge}${rate}${prog}${nv > 1 && !o.hist ? `<span class="vers">${nv} versions</span>` : ''}`
     + (o.noFav ? '' : `<button class="fav-btn${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="${fav ? 'Remove from' : 'Add to'} My List">${fav ? I.check : I.plus}</button>`)
     + `</div><div class="t">${esc(o.title || it.name)}</div>${o.sub ? `<div class="s">${esc(o.sub)}</div>` : ''}</div>`;
 }
@@ -1676,6 +1968,8 @@ function metaBits(it, extra = []) {
 const VIEWS = ['home', 'live', 'guide', 'movies', 'series', 'mylist'];
 function route() {
   if (!LIB) return;
+  const om = location.hash.match(/^#open=(.+)$/);
+  if (om) { history.replaceState(null, '', location.pathname); window.ReelboxNative.openKey(decodeURIComponent(om[1])); if (R.view) return; }
   let v = location.hash.slice(1) || 'home';
   if (!VIEWS.includes(v)) v = 'home';
   if (R.q) { R.q = ''; $('#q').value = ''; $('#qClear').classList.add('hidden'); }
@@ -1699,10 +1993,119 @@ function render() {
 }
 
 /* ---------- Home ---------- */
+/* ---------- badges ---------- */
+let _lastSeen = null, _lastSeenFor = null;
+function seriesLastSeen() {   // series id -> when you last watched or added it
+  const l = Hist.list();
+  if (_lastSeenFor === l && _lastSeen) return _lastSeen;
+  const m = new Map();
+  for (const h of l) if (h.k === 'ep') { const k = String(h.seriesId); if (!m.has(k) || m.get(k) < h.t) m.set(k, h.t); }
+  _lastSeen = m; _lastSeenFor = l; return m;
+}
+function badgesHTML(it) {
+  const b = [];
+  if (it.k === 'movie') {
+    const h = Hist.get('movie:' + it.id) || (it.versions || []).map(v => Hist.get('movie:' + v.id)).find(Boolean);
+    if (h && h.dur && h.pos / h.dur >= .94) b.push(`<span class="bdg ok" title="Watched">${I.check}</span>`);
+  }
+  if (it.k === 'series' && it.added) {
+    const seen = seriesLastSeen().get(String(it.id)) || (Fav.has('series:' + it.id) ? (Fav._l.find(f => f.key === 'series:' + it.id) || {}).t : 0);
+    if (seen && it.added * 1000 > seen) b.push('<span class="bdg new">New episodes</span>');
+  }
+  const q = (it.versions || [it]).reduce((best, v) => (v.q || []).includes('4K') ? '4K' : best || ((v.q || []).includes('FHD') ? 'FHD' : ''), '');
+  if (q === '4K') b.push('<span class="bdg q">4K</span>');
+  if (it.k === 'movie' && it.ext && !BROWSER_EXT.has(it.ext) && !(it.versions || []).some(v => BROWSER_EXT.has(v.ext))) b.push(`<span class="bdg">${esc(it.ext)}</span>`);
+  return b.length ? `<div class="bdgs">${b.join('')}</div>` : '';
+}
+
+/* ---------- wide "Continue watching" cards ---------- */
+const IMG_CACHE = new Map();   // key -> landscape picture (episode still or backdrop) seen earlier
+function wideCardHTML(h) {
+  const base = h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get(h.key);
+  const name = base ? base.name : h.name;
+  const img = h.img || IMG_CACHE.get(h.key) || (base && HERO_INFO.get(base.k + ':' + base.id) || {}).bd || '';
+  const prog = h.dur > 0 ? Math.min(1, h.pos / h.dur) : 0;
+  const left = resumeOf(h) ? Math.max(1, Math.round((h.dur - h.pos) / 60)) + ' min left' : '';
+  const sub = h.isNext ? `${h.label} · Next episode` : h.k === 'ep' ? [h.label, left].filter(Boolean).join(' · ') : left || 'Movie';
+  const poster = h.logo || (base && base.logo) || '';
+  return `<div class="card wcard" tabindex="0" data-act="open" data-key="${esc(h.key)}" data-hist="1" title="${esc(name)}">`
+    + `<div class="art" style="--h:${hue(name)}">${img ? imgTag(img, 'still') : poster ? `<div class="wbg" style="background-image:url('${esc(poster).replace(/'/g, '%27')}')"></div>${imgTag(poster, 'wposter')}` : `<div class="ph">${esc(name)}</div>`}`
+    + `<div class="wshade"></div><span class="wplay">${I.play}</span><div class="wtxt"><b>${esc(name)}</b><span>${esc(sub)}</span></div>`
+    + (prog && !h.isNext ? `<div class="prog"><i style="width:${(prog * 100).toFixed(1)}%"></i></div>` : '') + `</div></div>`;
+}
+
+/* ---------- "On now": your channels with what's showing ---------- */
+function onNowChannels() {
+  const out = [], seen = new Set();
+  const add = it => { if (it && itemVisible(it) && !seen.has(it.id)) { seen.add(it.id); out.push(it); } };
+  Fav.items('live').forEach(add);
+  Hist.list().filter(h => h.k === 'live').forEach(h => add(LIB.byKey.get('live:' + h.id)));
+  return out.slice(0, 24);
+}
+function nowCardHTML(it) {
+  const d = EPG.peek(it.id), nn = d ? nowNext(d) : null;
+  const now = nn && nn.cur, next = nn && nn.next;
+  const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+  return `<div class="card ncard" tabindex="0" data-act="open" data-key="live:${esc(it.id)}" data-sid="${esc(it.id)}" title="${esc(it.name)}">`
+    + `<div class="art"><div class="nlogo">${it.logo ? imgTag(it.logo) : `<span>${initials}</span>`}</div><span class="live-dot">LIVE</span>${it.num ? `<span class="nnum">${it.num}</span>` : ''}</div>`
+    + `<div class="t">${esc(it.name)}</div><div class="nnow">${now ? esc(now.title || 'Untitled') : d ? (next ? 'Next: ' + esc(next.title) : 'No guide info') : '&nbsp;'}</div>`
+    + `<div class="nbar">${now ? `<i style="width:${progPct(now).toFixed(0)}%"></i>` : ''}</div>`
+    + `<div class="s">${now && next ? `${fmtClock(next.start)} ${esc(next.title || '')}` : '&nbsp;'}</div></div>`;
+}
+
+/* ---------- the background follows what you're looking at (Home, PC and TV) ---------- */
+let _focusT = 0;
+function focusFollow(card) {
+  const m = $('#main'); if (!m || R.view !== 'home' || R.q || window.innerWidth <= 640) return;
+  const key = card.dataset.key; if (!key) return;
+  let it = LIB.byKey.get(key);
+  if (!it && card.dataset.hist) { const h = Hist.get(key) || (R.nextEps && R.nextEps.get(key)); if (h) it = h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get(h.key); }
+  if (!it || it.k === 'live') return;
+  const hero = $('#hero');
+  if (hero && hero.getBoundingClientRect().bottom > 160) { showHeroItem(it); return; }
+  const bg = $('#focusBg'); if (!bg) return;
+  const k = it.k + ':' + it.id;
+  if (bg.dataset.key === k) return;
+  bg.dataset.key = k;
+  const set = url => { const layer = document.createElement('div'); layer.className = 'fb-layer'; setBg(layer, url, !HERO_INFO.get(k) || !HERO_INFO.get(k).bd); bg.appendChild(layer); requestAnimationFrame(() => layer.classList.add('on')); const old = [...bg.children].slice(0, -1); setTimeout(() => old.forEach(o => o.remove()), 600); };
+  const inf = HERO_INFO.get(k);
+  if (inf && inf.bd) set(inf.bd); else if (it.bd) set(it.bd); else if (it.logo) set(it.logo);
+}
+function showHeroItem(it) {
+  const h = $('#hero'); if (!h) return;
+  const cur = $('.slide', h);
+  if (cur && cur.dataset.key === it.k + ':' + it.id) return;
+  clearInterval(R.heroTimer); R.heroPaused = true;
+  h.insertAdjacentHTML('afterbegin', heroSlideHTML(it));
+  const slide = $('.slide', h); heroArt(slide, it);
+  const old = $$('.slide', h).slice(1); old.forEach(o => { o.style.zIndex = 0; }); slide.style.zIndex = 1; setTimeout(() => old.forEach(o => o.remove()), 700);
+  $$('.hero-dots button', h).forEach(b => b.classList.remove('on'));
+}
+document.addEventListener('focusin', e => {
+  const c = e.target.closest && e.target.closest('#main .rowsec .card'); if (!c) return;
+  clearTimeout(_focusT); _focusT = setTimeout(() => focusFollow(c), 350);
+});
+document.addEventListener('mouseover', e => {
+  if (document.documentElement.classList.contains('kbd') || !matchMedia('(hover:hover)').matches) return;
+  const c = e.target.closest && e.target.closest('#main .rowsec .card');
+  clearTimeout(_focusT); if (c) _focusT = setTimeout(() => focusFollow(c), 700);
+});
+
 function continueItems() {
   const seen = new Set(), out = [];
+  R.nextEps = new Map();
   for (const h of Hist.list()) {
-    if (h.k === 'live' || !resumeOf(h) || !histVisible(h)) continue;
+    if (h.k === 'live' || !histVisible(h)) continue;
+    if (!resumeOf(h)) {
+      // finished an episode: offer the next one, unless you've started it already
+      const done = h.k === 'ep' && h.dur > 0 && h.pos / h.dur >= .94 && h.next;
+      const g = 'S' + h.seriesId;
+      if (!done || seen.has(g) || Hist.get('ep:' + h.next.id)) continue;
+      const n = h.next, nx = { key: 'ep:' + n.id, k: 'ep', id: n.id, name: h.name, logo: h.logo, ext: n.ext, seriesId: h.seriesId, label: `S${n.season}:E${n.num}`, img: n.img || '', pos: 0, dur: 0, t: h.t, isNext: true };
+      R.nextEps.set(nx.key, nx); seen.add(g); out.push(nx);
+      if (out.length >= 20) break;
+      continue;
+    }
     const g = h.k === 'ep' ? 'S' + h.seriesId : h.key;
     if (seen.has(g)) continue; seen.add(g); out.push(h);
     if (out.length >= 20) break;
@@ -1712,7 +2115,7 @@ function continueItems() {
 function fillContinue() {
   const el = $('#row-continue'); if (!el) return;
   const items = continueItems();
-  el.innerHTML = items.length ? rowHTML('Continue watching', items.map(histCardHTML).join(''), null, '', I.clock) : '';
+  el.innerHTML = items.length ? rowHTML('Continue watching', items.map(wideCardHTML).join(''), null, ' data-wide="1"', I.clock) : '';
 }
 function pickHeroes(n = 5) {
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1786,13 +2189,17 @@ function renderHome(m) {
   if (R.heroes.length) parts.push(`<section class="hero" id="hero">${R.heroes.length > 1 ? `<div class="hero-dots">${R.heroes.map((_, i) => `<button data-act="hero-go" data-i="${i}" aria-label="Featured title ${i + 1}" tabindex="-1"></button>`).join('')}</div>` : ''}</section>`);
   else parts.push('<div class="hero-spacer"></div>');
 
+  parts.unshift('<div class="focus-bg" id="focusBg"></div>');
+  parts.push(`<div id="notes">${updateNoteHTML()}${expiryNoteHTML()}</div>`);
   parts.push('<div id="row-continue"></div>');
+  const onNow = LIB.mode === 'api' ? onNowChannels() : [];
+  if (onNow.length) parts.push(rowHTML('On now', onNow.map(nowCardHTML).join(''), { view: 'live', k: 'live', cat: '__fav' }, ' id="row-onnow"', I.tv));
   const favVod = Fav.items().filter(i => i.k !== 'live');
   if (favVod.length) parts.push(rowHTML('My List', favVod.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'mylist', k: '', cat: '' }, '', I.star));
   const favCh = Fav.items('live');
-  if (favCh.length) parts.push(rowHTML('Favorite channels', favCh.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'live', k: 'live', cat: '__fav' }, '', I.tv));
+  if (favCh.length && !onNow.length) parts.push(rowHTML('Favorite channels', favCh.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'live', k: 'live', cat: '__fav' }, '', I.tv));
   const recentCh = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 20);
-  if (recentCh.length) parts.push(rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }, '', I.tv));
+  if (recentCh.length && !onNow.length) parts.push(rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }, '', I.tv));
   if (LIB.hasDates && (LIB.movie.length || LIB.series.length)) {
     // movies and series together, newest first
     const fresh = [...LIB.recentMovies.slice(0, 30), ...LIB.recentSeries.slice(0, 30)].sort((a, b) => b.added - a.added).slice(0, 36);
@@ -1802,28 +2209,35 @@ function renderHome(m) {
     if (LIB.series.length) parts.push(rowHTML('Series', LIB.recentSeries.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'series', k: 'series', cat: '__all' }, '', I.series));
   }
 
-  // category rows, rendered lazily as you scroll
-  // two movie categories, then one series category, and so on
-  const mc = LIB.cats.movie.slice(0, 14), sc = LIB.cats.series.slice(0, 8), lazy = [];
+  parts.push(becauseRow());
+  if (LIB.mode === 'api') parts.push(topRatedRow());
+
+  // genre rows (the same genre in several languages becomes one row), then other categories — filled in as you scroll
+  const lazy = [];
+  const gm = genreRows('movie').slice(0, 7), gs = genreRows('series').slice(0, 4);
+  const inGenre = k => new Set(genreRows(k).flatMap(g => g.ids));
+  const om = LIB.cats.movie.filter(c => !inGenre('movie').has(c.id)).slice(0, 8), os = LIB.cats.series.filter(c => !inGenre('series').has(c.id)).slice(0, 4);
+  const mq = [...gm.map(g => ['movie', g.g, g.ids]), ...om.map(c => ['movie', c.name, [c.id]])], sq = [...gs.map(g => ['series', g.g + ' series', g.ids]), ...os.map(c => ['series', c.name, [c.id]])];
   let mi = 0, si = 0;
-  while (mi < mc.length || si < sc.length) {
-    for (let j = 0; j < 2 && mi < mc.length; j++) lazy.push(['movie', mc[mi++]]);
-    if (si < sc.length) lazy.push(['series', sc[si++]]);
+  while (mi < mq.length || si < sq.length) {   // two movie rows, then one series row, and so on
+    for (let j = 0; j < 2 && mi < mq.length; j++) lazy.push(mq[mi++]);
+    if (si < sq.length) lazy.push(sq[si++]);
   }
-  for (const [k, c] of lazy) {
-    parts.push(rowHTML(c.name, '<div class="rail-skel skel"></div>'.repeat(6), { view: k === 'movie' ? 'movies' : 'series', k, cat: c.id }, ` data-lazy="${k}" data-cat="${esc(c.id)}"`));
+  for (const [k, name, ids] of lazy) {
+    parts.push(rowHTML(name, '<div class="rail-skel skel"></div>'.repeat(6), ids.length === 1 ? { view: k === 'movie' ? 'movies' : 'series', k, cat: ids[0] } : null, ` data-lazy="${k}" data-cats="${esc(ids.join('\u0001'))}"`));
   }
   if (!LIB.movie.length && !LIB.series.length && LIB.live.length) {
     parts.push(rowHTML('Live channels', LIB.live.slice(0, 30).map(i => cardHTML(i)).join(''), { view: 'live', k: 'live', cat: '__all' }));
   }
   m.innerHTML = parts.join('');
   fillContinue();
+  const on = $('#row-onnow .rail');
+  if (on) watchEpg(on, on, '.ncard', 4, (el, it) => { const t = document.createElement('div'); t.innerHTML = nowCardHTML(it); el.innerHTML = t.firstElementChild.innerHTML; });
 
   $$('[data-lazy]', m).forEach(sec => {
     const io = new IntersectionObserver(es => {
       if (!es[0].isIntersecting) return; io.disconnect();
-      const k = sec.dataset.lazy, items = (LIB.byCat[k].get(sec.dataset.cat) || []).slice();
-      if (LIB.hasDates) items.sort((a, b) => b.added - a.added);
+      const k = sec.dataset.lazy, items = genreItems(k, sec.dataset.cats.split('\u0001'));
       $('.rail', sec).innerHTML = items.slice(0, 24).map(i => cardHTML(i)).join('');
     }, { rootMargin: '400px 0px' });
     io.observe(sec); OBS.push(io);
@@ -1842,10 +2256,10 @@ function renderHome(m) {
 
 /* ---------- Browse (Movies / Series) ---------- */
 function itemsFor(kind, cat) {
-  if (cat === '__all') return LIB[kind];
+  if (cat === '__all') return LIB[kind + 'U'] || LIB[kind];
   if (cat === '__fav') return Fav.items(kind);
   if (cat === '__recent') return Hist.list().filter(h => h.k === 'live').map(h => LIB.byKey.get('live:' + h.id)).filter(itemVisible);
-  return LIB.byCat[kind].get(cat) || [];
+  return kind === 'live' ? (LIB.byCat[kind].get(cat) || []) : uniq(LIB.byCat[kind].get(cat) || []);
 }
 function catsHTML(kind) {
   const st = R.state[kind];
@@ -1977,7 +2391,7 @@ function renderDockInfo(it, preview) {
   el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${it.num ? `<span class="ch-no">${it.num}</span>` : ''}${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div></div>`
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
-    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.restart} Replay</button>` : '')
+    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.clock} Replay</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
     + (IS_APP ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
     + `</div><div class="epg" id="epg"></div>`;
@@ -1994,6 +2408,7 @@ async function loadEpg(it) {
   if (!cur && !next) { $('#epg').innerHTML = '<div class="epg-none">No programme guide for this channel.</div>'; return; }
   const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
     + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
+  if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
   $('#epg').innerHTML = (cur ? item(cur, 'NOW', 'now') : '') + (next ? item(next, 'NEXT', 'next') : '')
     + (later.length ? `<div class="epg-later"><div class="lbl">LATER</div>${later.slice(0, 4).map(x => `<div><span class="tm">${fmtClock(x.start)}</span>${esc(x.title || 'Untitled')}</div>`).join('')}</div>` : '');
 }
@@ -2078,7 +2493,8 @@ function openProg(sid, i) {
   showModal(`<div class="m-pad"><span class="tag">${esc(it.name)}</span><h2>${esc(x.title || 'Untitled')}</h2><p class="muted" style="margin:0">${esc(dayLabel(x.start))} · ${fmtClock(x.start)} – ${fmtClock(x.end)}</p>`
     + (x.desc ? `<p class="m-plot" style="margin-top:14px">${esc(x.desc)}</p>` : '')
     + `<div class="acts" style="margin-top:20px">${canReplay ? `<button class="btn primary" data-act="replay-play" data-src="short" data-sid="${esc(sid)}" data-i="${i}">${I.play} Play from the start</button>` : ''}`
-    + `<button class="btn${canReplay ? '' : ' primary'}" data-act="gch" data-key="live:${esc(sid)}">${I.tv} Watch ${esc(it.name)} now</button></div></div>`, 'small');
+    + (x.start > now ? `<button class="btn primary" data-act="remind" data-sid="${esc(sid)}" data-i="${i}">${Reminders.has(it.id, x.start) ? I.check + ' Reminder set' : I.clock + ' Remind me'}</button>` : '')
+    + `<button class="btn${canReplay || x.start > now ? '' : ' primary'}" data-act="gch" data-key="live:${esc(sid)}">${I.tv} Watch ${esc(it.name)} now</button></div></div>`, 'small');
 }
 setInterval(() => { if (R.view === 'guide' && !R.q) moveNowLine(); }, 60e3);
 window.addEventListener('resize', debounce(() => { if (LIB && R.view === 'guide' && !R.q && R.guideMode !== guideMode()) fillGuide(); }, 250));
@@ -2091,6 +2507,7 @@ function renderMyList(m) {
   m.innerHTML = `<div class="page"><h2 class="page-title">My List</h2>`
     + (vod.length ? `<div class="grid">${vod.map(i => cardHTML(i)).join('')}</div>` : `<div class="empty-card">${I.plus}<span>Add movies and series with the <b>+</b> on any poster and they’ll show up here.</span></div>`)
     + (ch.length ? `<div class="sec-head"><h3 class="sec-title">Favorite channels</h3></div><div class="grid chans">${ch.map(i => cardHTML(i)).join('')}</div>` : '')
+    + (Reminders.list().length ? `<div class="sec-head"><h3 class="sec-title">Reminders</h3></div><div class="rem-list">${Reminders.list().map(r => `<div class="rem-row"><span class="tm">${esc(dayLabel(r.start))} ${fmtClock(r.start)}</span><b>${esc(r.title)}</b><span class="muted">${esc(r.ch)}</span><span class="spacer"></span><button class="btn sm" data-act="remind-del" data-id="${esc(r.id)}">Remove</button></div>`).join('')}</div>` : '')
     + `<div class="sec-head"><h3 class="sec-title">Last played</h3>${played.length || chans.length ? '<button class="btn sm" data-act="clear-hist">Clear history</button>' : ''}</div>`
     + (played.length ? `<div class="grid">${played.map(histCardHTML).join('')}</div>` : '<p class="muted">Nothing played yet.</p>')
     + (chans.length ? `<div class="sec-head"><h3 class="sec-title">Recently watched channels</h3></div><div class="grid chans">${chans.map(histCardHTML).join('')}</div>` : '')
@@ -2102,19 +2519,36 @@ function renderSearch(m) {
   const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '';
   const res = { movie: [], series: [], live: [] };
   for (const k in res) {
-    for (const it of LIB[k]) { let ok = true; for (const t of terms) if (!it._s.includes(t)) { ok = false; break; } if (ok) res[k].push(it); }
-    res[k].sort((a, b) => (b._s.startsWith(t0) - a._s.startsWith(t0)));
+    for (const it of (LIB[k + 'U'] || LIB[k])) { let ok = true; for (const t of terms) if (!it._s.includes(t)) { ok = false; break; } if (ok) res[k].push(it); }
+    const qn = terms.join(' ');
+    const rank = it => { const nm = norm(it.name); return (nm === qn ? 8 : 0) + (nm.startsWith(qn) ? 4 : 0) + (it._s.startsWith(qn) ? 2 : 0) + (it._s.startsWith(t0) ? 1 : 0); };
+    res[k] = res[k].map(it => [rank(it), it]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  }
+  let fuzzy = false;
+  if (res.movie.length + res.series.length + res.live.length < 6 && terms.some(t => t.length >= 4)) {
+    // nothing (or almost nothing) matched: allow small typos ("intersteller", "incpetion")
+    for (const k in res) { const have = new Set(res[k]); res[k] = res[k].concat(fuzzyMatch(LIB[k + 'U'] || LIB[k], terms).filter(x => !have.has(x))); }
+    fuzzy = true;
   }
   const total = res.movie.length + res.series.length + res.live.length;
+  const f = R.qFilter || 'all';
+  const chips = total ? `<div class="q-chips">${[['all', 'All', total], ['movie', 'Movies', res.movie.length], ['series', 'Series', res.series.length], ['live', 'Channels', res.live.length]]
+    .filter(([id, , n]) => id === 'all' || n).map(([id, l, n]) => `<button class="qcat${f === id ? ' active' : ''}" data-act="qfilter" data-f="${id}">${l} <span class="n">${fmtNum(n)}</span></button>`).join('')}</div>` : '';
+  const show = k => f === 'all' || f === k;
   const sec = (title, list, cls = '') => !list.length ? '' :
     `<div class="sec-head"><h3 class="sec-title">${title} <span class="muted">${fmtNum(list.length)}</span></h3></div><div class="grid ${cls}">${list.slice(0, SEARCH_LIMIT).map(i => cardHTML(i)).join('')}</div>`
     + (list.length > SEARCH_LIMIT ? `<p class="muted more-note">Showing the first ${SEARCH_LIMIT}. Keep typing to narrow it down.</p>` : '');
   m.innerHTML = `<div class="page"><h2 class="page-title">Results for “${esc(R.q)}”</h2>`
-    + (total ? sec('Movies', res.movie) + sec('Series', res.series) + sec('Live channels', res.live, 'chans')
+    + chips + (fuzzy && total ? '<p class="muted" style="margin:-6px 0 14px">No exact matches — showing close spellings.</p>' : '')
+    + (total ? (show('movie') ? sec('Movies', res.movie) : '') + (show('series') ? sec('Series', res.series) : '') + (show('live') ? sec('Live channels', res.live, 'chans') : '')
       : `<div class="empty">${I.search}<p>No matches for “${esc(R.q)}”.<br>Try fewer words or a different spelling.</p></div>`) + '</div>';
 }
+let _rqT = 0;
 function setSearch(q) {
+  if (q.trim() !== R.q) R.qFilter = 'all';
   R.q = q.trim();
+  clearTimeout(_rqT); if (R.q) _rqT = setTimeout(() => { if (R.q) RecentQ.add(R.q); }, 2000);
+  $('#recentQ') && $('#recentQ').classList.add('hidden');
   $('#qClear').classList.toggle('hidden', !q);
   if (R.q && Player.isDocked()) Player.close();
   render();
@@ -2122,18 +2556,427 @@ function setSearch(q) {
 }
 
 /* =====================================================================
+   BATCH 2 (web): details extras, smarter rows, better search, voice, preferences
+   ===================================================================== */
+const prefs = () => Object.assign({ subSize: 'm', subBg: 'shadow', startWith: 'home', audioLang: '', subLang: '' }, store.get('prefs', {}));
+const setPref = (k, v) => { const p = prefs(); p[k] = v; store.set('prefs', p); };
+
+/* ---------- trailer + "More like this" ---------- */
+function trailerUrl(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (/^https?:\/\//i.test(v)) return v;
+  return /^[\w-]{6,20}$/.test(v) ? 'https://www.youtube.com/watch?v=' + v : '';
+}
+function trailerBtn(url) { return url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${I.film} Trailer</a>` : ''; }
+function moreLike(it) {
+  const k = it.k, mine = new Set(it.versions || [it]);
+  const pool = [];
+  const add = list => { for (const x of list) if (!mine.has(x) && !pool.includes(x) && !x.dup) pool.push(x); };
+  add(uniq(LIB.byCat[k].get(it.cat) || []).filter(itemVisible));
+  const g = genreOfCat(k, it.cat);
+  if (g && pool.length < 18) for (const c of LIB.cats[k]) if (genreOfCat(k, c.id) === g) add(uniq(LIB.byCat[k].get(c.id) || []));
+  return pool.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.added || 0) - (a.added || 0)).slice(0, 18);
+}
+function moreLikeHTML(it) {
+  const list = moreLike(it);
+  return list.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${list.map(x => cardHTML(x)).join('')}</div></div>` : '';
+}
+
+/* ---------- genres: the same genre across languages becomes one row ---------- */
+const GENRES = [
+  ['Action', /\b(action|akcija|akció)\b/], ['Adventure', /\b(adventure|äventyr|eventyr|abenteuer|aventure|aventura)\b/],
+  ['Comedy', /\b(comed(y|ie)|komedi|komödie|komedie|commedia|comedia|humor)\b/], ['Drama', /\b(drama|dram)\b/],
+  ['Horror', /\b(horror|skräck|skrekk|gyser|terror|épouvante)\b/], ['Thriller', /\b(thriller|spänning|spænding|suspense)\b/],
+  ['Crime', /\b(crime|krim|kriminal|deckare|krimi|policier)\b/], ['Sci-Fi', /\b(sci-?fi|science fiction|fantasy|fantasi)\b/],
+  ['Romance', /\b(romance|romantik|romantisk|romantic|romantique)\b/], ['Family', /\b(family|familj|familie|famille|familia)\b/],
+  ['Kids', /\b(kids|children|barn|børn|kinder|enfants|niños|cartoons?|tecknat)\b/], ['Animation', /\b(animat\w*|animerad|anime)\b/],
+  ['Documentary', /\b(documentar\w*|dokument\w*|docs?)\b/], ['War', /\b(war|krig|krieg|guerre)\b/], ['Western', /\bwestern\b/],
+  ['Music', /\b(music|musik|musical)\b/], ['Christmas', /\b(christmas|jul|xmas|weihnacht\w*|noël)\b/]
+];
+const _genreCache = new Map();
+function genreOfCat(k, id) {
+  const key = k + ':' + id; if (_genreCache.has(key)) return _genreCache.get(key);
+  const nm = catName(k, id); const p = catPrefix(nm); const s = ((p ? p.rest : nm) || '').toLowerCase();
+  const g = (GENRES.find(([, re]) => re.test(s)) || [])[0] || '';
+  _genreCache.set(key, g); return g;
+}
+function genreRows(k) {
+  const by = new Map();
+  for (const c of LIB.cats[k]) { const g = genreOfCat(k, c.id); if (!g) continue; let a = by.get(g); if (!a) by.set(g, a = []); a.push(c.id); }
+  return [...by.entries()].map(([g, ids]) => ({ g, ids, n: ids.reduce((n, id) => n + (LIB.byCat[k].get(id) || []).length, 0) })).sort((a, b) => b.n - a.n);
+}
+function genreItems(k, ids) {
+  let list = [];
+  for (const id of ids) list = list.concat(LIB.byCat[k].get(id) || []);
+  list = uniq(list.filter(itemVisible));
+  return LIB.hasDates ? list.sort((a, b) => b.added - a.added) : list;
+}
+
+/* ---------- smarter Home rows ---------- */
+function becauseRow() {
+  const h = Hist.list().find(x => x.k === 'movie' || x.k === 'ep');
+  if (!h) return '';
+  const base = h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get('movie:' + h.id);
+  if (!base || !itemVisible(base)) return '';
+  const watched = new Set(Hist.list().map(x => x.k === 'ep' ? 'series:' + x.seriesId : x.key));
+  const list = moreLike(base).filter(x => !watched.has(x.k + ':' + x.id));
+  return list.length >= 4 ? rowHTML('Because you watched ' + base.name, list.map(x => cardHTML(x)).join(''), null, '', I.spark) : '';
+}
+function topRatedRow() {
+  const list = [...LIB.movieU, ...LIB.seriesU].filter(x => x.rating >= 7 && x.logo).sort((a, b) => b.rating - a.rating || b.added - a.added).slice(0, 30);
+  return list.length >= 6 ? rowHTML('Top rated', list.map(x => cardHTML(x)).join(''), null, '', I.starF) : '';
+}
+
+/* ---------- search: filters, recent searches, typo tolerance ---------- */
+function lev(a, b, max) {   // edit distance (a swapped pair of letters counts as one), stops early past max
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let pp = null, prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, pp[j - 2] + 1);
+      cur[j] = v; if (v < best) best = v;
+    }
+    if (best > max) return max + 1;
+    pp = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+function fuzzyMatch(list, terms) {
+  const longT = terms.filter(t => t.length >= 4);
+  if (!longT.length) return [];
+  const out = [];
+  for (const it of list) {
+    const words = it._w || (it._w = norm(it.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+    let ok = true;
+    for (const t of terms) {
+      if (t.length < 4) { if (!it._s.includes(t)) { ok = false; break; } continue; }
+      const max = t.length >= 7 ? 2 : 1;
+      if (!words.some(w => w.startsWith(t) || lev(t, w.slice(0, t.length + max), max) <= max)) { ok = false; break; }
+    }
+    if (ok) out.push(it);
+    if (out.length >= 200) break;
+  }
+  return out;
+}
+const RecentQ = {
+  get: () => store.get(pkey('recentq'), []),
+  add(q) { q = String(q || '').trim(); if (q.length < 2) return; store.set(pkey('recentq'), [q, ...this.get().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8)); },
+  clear() { store.set(pkey('recentq'), []); }
+};
+function showRecentQ() {
+  const box = $('#recentQ'); if (!box) return;
+  const l = RecentQ.get();
+  if (!l.length || $('#q').value.trim()) { box.classList.add('hidden'); return; }
+  box.innerHTML = `<div class="rq-h"><span>Recent searches</span><button data-rq="clear">Clear</button></div>` + l.map(x => `<button class="rq" data-rq="go" data-q="${esc(x)}">${I.clock}<span>${esc(x)}</span></button>`).join('');
+  box.classList.remove('hidden');
+}
+
+/* ---------- voice search (TV remotes with a microphone, Chrome / Edge on PC) ---------- */
+const Voice = {
+  available() {
+    if (window.ReelboxApp) { try { return !!window.ReelboxApp.hasVoice(); } catch { return false; } }
+    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  },
+  start() {
+    if (window.ReelboxApp) { try { window.ReelboxApp.voice(); } catch {} return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+    const r = new SR(); r.lang = navigator.language || 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+    const mic = $('#micBtn'); mic && mic.classList.add('on');
+    r.onresult = e => { const t = e.results[0][0].transcript; Voice.result(t); };
+    r.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Voice search didn’t work: ' + e.error); };
+    r.onend = () => { mic && mic.classList.remove('on'); };
+    try { r.start(); } catch {}
+  },
+  result(t) { t = String(t || '').trim(); if (!t) return; $('#q').value = t; RecentQ.add(t); setSearch(t); }
+};
+window.ReelboxNative = window.ReelboxNative || {};
+window.ReelboxNative.onVoice = t => Voice.result(t);
+
+/* ---------- subtitle style for the browser player ---------- */
+function applySubStyle() {
+  const p = prefs(), el = $('.player'); if (!el) return;
+  el.dataset.subsize = p.subSize; el.dataset.subbg = p.subBg;
+}
+
+/* =====================================================================
+   BATCH 3 (web): profiles, backup, reminders, backup servers, account notes, text size, app updates
+   ===================================================================== */
+
+/* ---------- profiles: each family member has their own My List, history and categories ---------- */
+const PROFILE_COLORS = ['#ef2d56', '#7c5cff', '#20b486', '#f5a623', '#2d9cdb', '#e056fd'];
+const Profiles = {
+  list() { return store.get('profiles:' + S.acct, null) || [{ id: 'main', name: S.user || 'Me', color: 0, kids: false }]; },
+  save(l) { store.set('profiles:' + S.acct, l); },
+  cur() { const l = this.list(); return l.find(p => p.id === S.profile) || l[0]; },
+  isKids() { const p = this.cur(); return !!(p && p.kids); }
+};
+// storage keys per profile; the first profile keeps the old keys, so nothing is lost
+const pkey = base => base + ':' + S.acct + (S.profile && S.profile !== 'main' ? ':' + S.profile : '');
+const KIDS_RE = /\b(kids?|child(ren)?|barn|børn|kinder|enfants|cartoons?|tecknat|junior|family|familj|familie|anim\w*|disney|nick(elodeon)?|boomerang|baby)\b/i;
+function kidsCat(k, id) { const n = catName(k, id); return KIDS_RE.test(n) || ['Kids', 'Family', 'Animation'].includes(genreOfCat(k, id)); }
+function avatarHTML(p, big) { return `<span class="pav${big ? ' big' : ''}" style="--pc:${PROFILE_COLORS[(p.color || 0) % PROFILE_COLORS.length]}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}${p.kids ? '<i>KIDS</i>' : ''}</span>`; }
+function updateAvatar() {
+  const p = Profiles.cur(), b = $('#avatarBtn'); if (!b) return;
+  b.textContent = (p.name || S.user || 'R').trim().charAt(0).toUpperCase();
+  b.style.background = PROFILE_COLORS[(p.color || 0) % PROFILE_COLORS.length];
+}
+async function switchProfile(id, quiet) {
+  const from = Profiles.cur(), to = Profiles.list().find(p => p.id === id); if (!to) return;
+  if (from.kids && !to.kids && Pin.isSet() && !S.unlocked) {   // a kids profile needs the PIN to leave it
+    const p = await askPin('Enter your PIN', 'Needed to leave a kids profile.');
+    if (p == null) return; if (!Pin.check(p)) { toast('Wrong PIN'); return; }
+  }
+  S.profile = id; store.set('profile:' + S.acct, id); R.profileChosen = true;
+  CatPrefs.load(); Fav.load(); Hist.load(); _lastSeenFor = null;
+  for (const sk of ['live', 'guide', 'movie', 'series']) R.state[sk].cat = CatPrefs.d.last[sk] || '__all';
+  applyCatFilters(); updateAvatar(); closeModal(); $('#menu').classList.add('hidden');
+  Reminders.sync();
+  go('home'); render();
+  if (!quiet) toast(`Hi ${to.name}!`);
+}
+function whoIsWatching() {
+  const l = Profiles.list();
+  const m = showModal(`<div class="m-pad who"><h2>Who’s watching?</h2><div class="who-list">${l.map(p => `<button class="who-p" data-act="profile" data-id="${esc(p.id)}">${avatarHTML(p, true)}<span>${esc(p.name)}</span></button>`).join('')}</div>`
+    + `<button class="btn sm" data-act="profiles">${I.gear} Manage profiles</button></div>`, 'small who-modal');
+  setTimeout(() => { const b = $(`.who-p[data-id="${CSS.escape(S.profile || 'main')}"]`, m) || $('.who-p', m); b && b.focus({ preventScroll: true }); }, 80);
+}
+function manageProfiles() {
+  const l = Profiles.list();
+  showModal(`<div class="m-pad"><h2>Profiles</h2><p class="muted" style="margin:0 0 14px">Each profile has its own My List, history, Continue watching and categories. Kids profiles only show children’s categories${Pin.isSet() ? ' and need your PIN to leave' : ''}.</p>`
+    + `<div class="prof-list">${l.map(p => `<div class="prof-row">${avatarHTML(p)}<b>${esc(p.name)}</b>${p.kids ? '<span class="chip">Kids</span>' : ''}<span class="spacer"></span>`
+      + `<button class="btn sm" data-act="profile-edit" data-id="${esc(p.id)}">Edit</button>${p.id !== 'main' ? `<button class="btn sm" data-act="profile-del" data-id="${esc(p.id)}">Delete</button>` : ''}</div>`).join('')}</div>`
+    + (l.length < 6 ? `<div class="acts" style="margin-top:14px"><button class="btn primary" data-act="profile-edit" data-id="">${I.plus} Add profile</button></div>` : '') + '</div>', 'small');
+}
+function editProfile(id) {
+  const l = Profiles.list(), p = l.find(x => x.id === id) || { id: '', name: '', color: l.length % PROFILE_COLORS.length, kids: false };
+  const m = showModal(`<div class="m-pad"><h2>${p.id ? 'Edit profile' : 'New profile'}</h2><form id="profForm">`
+    + `<div class="field"><label for="pfName">Name</label><input id="pfName" maxlength="20" value="${esc(p.name)}" placeholder="Name" autocomplete="off"></div>`
+    + `<div class="field"><label>Colour</label><div class="pf-colors">${PROFILE_COLORS.map((c, i) => `<button type="button" class="pf-c${i === (p.color || 0) ? ' on' : ''}" data-c="${i}" style="background:${c}" aria-label="Colour ${i + 1}"></button>`).join('')}</div></div>`
+    + `<label class="check"><input type="checkbox" id="pfKids"${p.kids ? ' checked' : ''}> Kids profile (only children’s categories)</label>`
+    + `<div class="acts" style="margin-top:18px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="profiles">Cancel</button></div></form></div>`, 'small');
+  let color = p.color || 0;
+  $$('.pf-c', m).forEach(b => b.addEventListener('click', () => { color = +b.dataset.c; $$('.pf-c', m).forEach(x => x.classList.toggle('on', x === b)); }));
+  $('#profForm', m).addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#pfName', m).value.trim(); if (!name) { $('#pfName', m).focus(); return; }
+    const np = { ...p, name, color, kids: $('#pfKids', m).checked };
+    if (!np.id) np.id = 'p' + Date.now().toString(36);
+    const nl = l.some(x => x.id === np.id) ? l.map(x => x.id === np.id ? np : x) : [...l, np];
+    Profiles.save(nl);
+    if (np.id === S.profile) { applyCatFilters(); updateAvatar(); render(); }
+    manageProfiles(); toast('Saved');
+  });
+  setTimeout(() => $('#pfName', m).focus(), 60);
+}
+async function deleteProfile(id) {
+  const p = Profiles.list().find(x => x.id === id); if (!p || id === 'main') return;
+  if (Pin.isSet() && !(await requireUnlock())) return;
+  Profiles.save(Profiles.list().filter(x => x.id !== id));
+  for (const b of ['fav', 'hist', 'cats', 'recentq', 'reminders']) store.del(b + ':' + S.acct + ':' + id);
+  if (S.profile === id) switchProfile('main', true);
+  manageProfiles(); toast(`${p.name} deleted`);
+}
+
+/* ---------- backup & restore ---------- */
+function backupData() {
+  const data = {}, mark = ':' + S.acct;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i); if (!k || !k.startsWith('rb_')) continue;
+    const key = k.slice(3);
+    if (key.startsWith('login') || key.startsWith('lib')) continue;
+    const general = ['settings', 'prefs', 'verpref'].includes(key);
+    if (!general && !key.includes(mark)) continue;
+    try { data[key.split(mark).join(':{acct}')] = JSON.parse(localStorage.getItem(k)); } catch {}
+  }
+  return { app: 'StreamMe', v: 1, date: new Date().toISOString(), server: S.server, user: S.user, data };
+}
+function saveBackup() {
+  const name = `StreamMe-backup-${new Date().toISOString().slice(0, 10)}.json`, text = JSON.stringify(backupData(), null, 1);
+  if (window.ReelboxApp && typeof window.ReelboxApp.saveFile === 'function') { try { window.ReelboxApp.saveFile(name, text); return; } catch {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Backup saved to your downloads');
+}
+function restoreBackup() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      let b; try { b = JSON.parse(r.result); } catch { toast('That file isn’t a StreamMe backup'); return; }
+      if (!b || b.app !== 'StreamMe' || !b.data) { toast('That file isn’t a StreamMe backup'); return; }
+      const n = Object.keys(b.data).length;
+      const m = showModal(`<div class="m-pad"><h2>Restore backup?</h2><p class="muted">From ${esc(new Date(b.date).toLocaleString())}${b.user ? ' · account ' + esc(b.user) : ''}. This replaces your profiles, My List, history, categories, reminders and settings on this device (${n} items).</p>`
+        + `<div class="acts"><button class="btn primary" id="doRestore">Restore</button><button class="btn" data-act="close-modal">Cancel</button></div></div>`, 'small');
+      $('#doRestore', m).addEventListener('click', () => {
+        for (const [k, v] of Object.entries(b.data)) store.set(k.split(':{acct}').join(':' + S.acct), v);
+        closeModal(); toast('Backup restored'); setTimeout(() => location.reload(), 700);
+      });
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ---------- reminders for programmes in the TV Guide ---------- */
+const Reminders = {
+  list() { return store.get(pkey('reminders'), []).filter(r => r.end > Date.now()); },
+  save(l) { store.set(pkey('reminders'), l); },
+  has(sid, start) { return this.list().some(r => r.id === sid + '@' + start); },
+  toggle(it, x) {
+    const id = it.id + '@' + x.start, l = this.list();
+    if (l.some(r => r.id === id)) {
+      this.save(l.filter(r => r.id !== id)); this.native('cancel', { id }); toast('Reminder removed'); return false;
+    }
+    const r = { id, sid: String(it.id), ch: it.name, title: x.title || 'Programme', start: x.start, end: x.end };
+    this.save([...l, r].sort((a, b) => a.start - b.start)); this.native('set', r);
+    if (!window.ReelboxApp && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    toast(`Reminder set for ${fmtClock(x.start)}`); return true;
+  },
+  native(op, r) {
+    const A = window.ReelboxApp; if (!A) return;
+    try {
+      if (op === 'set' && A.remind) A.remind(JSON.stringify({ id: r.id, at: r.start - 60000, title: `${r.title} starts soon`, text: `${r.ch} · ${fmtClock(r.start)}`, key: 'live:' + r.sid }));
+      if (op === 'cancel' && A.cancelRemind) A.cancelRemind(r.id);
+    } catch {}
+  },
+  sync() { for (const r of this.list()) this.native('set', r); },
+  check() {
+    if (!LIB) return;
+    const now = Date.now(), l = store.get(pkey('reminders'), []); let changed = false;
+    for (const r of l) {
+      if (r.fired || r.start - 60000 > now || r.end < now) continue;
+      r.fired = true; changed = true;
+      reminderToast(r);
+      if (!window.ReelboxApp && 'Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        try { const n = new Notification(`${r.title} starts soon`, { body: `${r.ch} · ${fmtClock(r.start)}` }); n.onclick = () => { window.focus(); const it = LIB.byKey.get('live:' + r.sid); it && playLive(it); }; } catch {}
+      }
+    }
+    const keep = l.filter(r => r.end > now);
+    if (changed || keep.length !== l.length) store.set(pkey('reminders'), keep);
+  }
+};
+function reminderToast(r) {
+  const t = document.createElement('div'); t.className = 'toast big';
+  t.innerHTML = `<span>${I.clock}</span><span><b>${esc(r.title)}</b> starts ${r.start > Date.now() ? 'at ' + fmtClock(r.start) : 'now'} on ${esc(r.ch)}</span><button class="btn sm primary" data-act="open" data-key="live:${esc(r.sid)}">Watch</button>`;
+  $('#toasts').appendChild(t); t.style.pointerEvents = 'auto';
+  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 30000);
+}
+setInterval(() => Reminders.check(), 30000);
+
+/* ---------- backup server addresses: switch by itself when the main one is down ---------- */
+let _srvSwitch = null;
+async function switchServer(err) {
+  const backups = (S.settings.backups || []).filter(Boolean);
+  if (!backups.length || S.fileMode) return false;
+  if (!(err && (err.name === 'TypeError' || (err.status && err.status >= 500)))) return false;
+  if (_srvSwitch) return _srvSwitch;
+  _srvSwitch = (async () => {
+    const all = [S.primary || S.server, ...backups].map(x => String(x).replace(/\/+$/, '')).filter((x, i, a) => x && a.indexOf(x) === i && x !== S.server);
+    for (const srv of all) {
+      try {
+        const r = await fetch(`${srv}/player_api.php?username=${eu(S.user)}&password=${eu(S.pass)}`, { cache: 'no-store' });
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j && j.user_info && String(j.user_info.auth) !== '0') {
+          S.server = srv; store.set('activeServer:' + S.acct, srv);
+          let host = srv; try { host = new URL(srv).host; } catch {}
+          toast(`The server wasn’t answering — switched to ${host}`);
+          return true;
+        }
+      } catch {}
+    }
+    return false;
+  })();
+  try { return await _srvSwitch; } finally { setTimeout(() => { _srvSwitch = null; }, 5000); }
+}
+
+/* ---------- account notes: subscription ending, too many connections ---------- */
+function expiryNoteHTML() {
+  const ui = S.userInfo || {}, exp = +ui.exp_date * 1000;
+  if (!exp) return '';
+  const days = Math.ceil((exp - Date.now()) / 86400e3);
+  if (days > 7 || days < -30) return '';
+  const today = new Date().toISOString().slice(0, 10);
+  if (store.get('expnote:' + S.acct) === today) return '';
+  return `<div class="notice" id="expNote">${I.info}<span>${days > 0 ? `Your subscription ends on <b>${fmtDate(ui.exp_date)}</b> (in ${days} day${days === 1 ? '' : 's'}). Renew it with your provider so nothing stops working.` : `Your subscription ended on <b>${fmtDate(ui.exp_date)}</b>. Renew it with your provider.`}</span><button class="icon-btn" data-act="exp-dismiss" title="Hide for today">${I.x}</button></div>`;
+}
+async function connectionProblem() {
+  if (!LIB || LIB.mode !== 'api') return '';
+  try {
+    const r = await api(''); const ui = (r && r.user_info) || {};
+    S.userInfo = ui;
+    const max = +ui.max_connections || 0, act = +ui.active_cons || 0;
+    if (max && act >= max) return `Too many connections: your account allows ${max} at a time and ${act} ${act === 1 ? 'is' : 'are'} in use. Stop playback on another device or app, then try again.`;
+    if (String(ui.status || '').toLowerCase() !== 'active' && ui.status) return `Your account status is “${ui.status}”. Contact your provider.`;
+  } catch {}
+  return '';
+}
+
+/* ---------- text size (TV screens, sofa distance) ---------- */
+const UI_SCALE = { s: .9, m: 1, l: 1.15, xl: 1.3 };
+function applyUiScale() {
+  const z = UI_SCALE[prefs().uiScale] || 1;
+  document.documentElement.style.zoom = z === 1 ? '' : String(z);
+  document.documentElement.style.setProperty('--z', z);
+  document.documentElement.classList.toggle('zoomed', z > 1);
+}
+
+/* ---------- app updates (Android app only) ---------- */
+const UPDATE_REPO = 'Xebilon/reelbox-android';
+const appBuild = () => { try { const v = String(window.ReelboxApp.appVersion() || ''); return +v.split('.').pop() || 0; } catch { return 0; } };
+async function checkUpdate(manual) {
+  if (!window.ReelboxApp || typeof window.ReelboxApp.installUpdate !== 'function') return null;
+  const last = store.get('updcheck', 0);
+  if (!manual && Date.now() - last < 12 * 3600e3 && !R.update) return R.update || null;
+  store.set('updcheck', Date.now());
+  try {
+    const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const n = +(String(j.tag_name || '').match(/(\d+)/) || [])[1] || 0;
+    const asset = (j.assets || []).find(a => /\.apk$/i.test(a.name));
+    if (n > appBuild() && asset) { R.update = { n, url: asset.browser_download_url, name: asset.name }; showUpdateNote(); return R.update; }
+    if (manual) toast('You have the newest version');
+  } catch (e) { if (manual) toast('Couldn’t check for updates: ' + (e.message || e)); }
+  return null;
+}
+function updateNoteHTML() { return R.update ? `<div class="notice upd" id="updNote">${I.download}<span>A new version of StreamMe is ready (build ${R.update.n}).</span><button class="btn sm primary" data-act="install-update">Install</button></div>` : ''; }
+function showUpdateNote() { if (R.view === 'home' && !R.q && !$('#updNote')) { const n = $('#notes'); if (n) n.insertAdjacentHTML('afterbegin', updateNoteHTML()); } }
+function installUpdate() {
+  if (!R.update) return;
+  try { window.ReelboxApp.installUpdate(R.update.url, R.update.name); toast('Downloading the update…'); } catch { toast('Couldn’t start the update'); }
+}
+window.ReelboxNative = window.ReelboxNative || {};
+window.ReelboxNative.onUpdate = (state, pct) => {
+  const n = $('#updNote span');
+  if (state === 'progress' && n) n.textContent = `Downloading the update… ${pct}%`;
+  if (state === 'failed') toast('The update download failed. Try again later.');
+  if (state === 'permission') toast('Allow StreamMe to install apps, then press Install again.');
+};
+window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
+
+/* =====================================================================
    DETAILS: MOVIES & SERIES
    ===================================================================== */
+function versionsHTML(it) {
+  const vs = it.versions; if (!vs || vs.length < 2) return `<p class="full-name" title="Name from your provider">${esc(it.full && it.full !== it.name ? it.full : '')}</p>`;
+  return `<div class="m-vers"><h4>${vs.length} versions</h4>${vs.map(v => `<button class="ver-row${v === it ? ' cur' : ''}" data-act="${v.k === 'movie' ? 'play-movie' : 'open'}" data-key="${esc(v.k + ':' + v.id)}"${v.k === 'movie' ? ' data-chosen="1"' : ''}>`
+    + `<span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span><span class="ver-side">${v === it && v.k === 'series' ? 'Showing' : ''}${v.k === 'movie' ? (BROWSER_EXT.has(v.ext) ? I.play : I.link) : (v === it ? '' : I.chevR)}</span></button>`).join('')}</div>`;
+}
 async function openMovie(it) {
   const key = 'movie:' + it.id, ext = !BROWSER_EXT.has(it.ext), res = resumeOf(Hist.get(key));
   const primary = ext
     ? `<button class="btn primary" data-act="ext-movie" data-key="${esc(key)}">${I.link} Copy link for VLC</button>`
-    : `<button class="btn primary" data-act="play-movie" data-key="${esc(key)}">${I.play} ${res ? 'Resume from ' + fmtTime(res) : 'Play'}</button>`
+    : `<button class="btn primary" data-act="play-movie" data-chosen="1" data-key="${esc(key)}">${I.play} ${res ? 'Resume from ' + fmtTime(res) : 'Play'}</button>`
       + (res ? `<button class="btn" data-act="play-movie" data-key="${esc(key)}" data-from="0">${I.restart} Start over</button>` : '');
   const m = showModal(`<div class="m-hero"><div class="bg blur"></div><div class="m-inner">${it.logo ? `<img class="poster" src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><span class="tag">Movie</span><h2>${esc(it.name)}</h2><div class="meta-row" id="mMeta">${metaBits(it)}</div></div></div></div>`
     + `<div class="m-body"><div class="acts">${primary}${favBtnHTML(key)}${ext ? '' : `<button class="btn" data-act="ext-movie" data-key="${esc(key)}" title="Copy the stream link">${I.link} Copy link</button>`}</div>`
+    + versionsHTML(it)
     + (ext ? `<div class="note">${I.info}<span>StreamMe can’t play <b>.${esc(it.ext)}</b> files. Copy the link, then in VLC choose <b>Media → Open Network Stream</b> (Ctrl+N) and paste.</span></div>` : '')
-    + `<p class="m-plot" id="mPlot">${LIB.mode === 'api' ? '<span class="skel" style="display:block;height:66px"></span>' : ''}</p><div class="m-kv" id="mKv"></div></div>`);
+    + `<p class="m-plot" id="mPlot">${LIB.mode === 'api' ? '<span class="skel" style="display:block;height:66px"></span>' : ''}</p><div class="m-kv" id="mKv"></div>${moreLikeHTML(it)}</div>`, 'full');
   setBg($('.bg', m), it.logo, true);
   if (LIB.mode !== 'api') return;
   try {
@@ -2146,13 +2989,15 @@ async function openMovie(it) {
     $('#mMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(i.rating) || 0 }, [fmtDur(i.duration, i.duration_secs), (i.genre || '').split(',').slice(0, 3).join(', ')]);
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
-    const bd = arr(i.backdrop_path)[0];
-    if (bd) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = bd; }
+    const tr = trailerUrl(i.youtube_trailer || i.trailer); if (tr) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(tr));
+    const bd = firstUrl(i.backdrop_path);
+    if (bd) { IMG_CACHE.set('movie:' + it.id, bd); const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = bd; }
   } catch { if (m.isConnected) $('#mPlot', m).textContent = ''; }
 }
-function playMovie(it, from) {
+function playMovie(it, from, chosen) {
+  if (!chosen && from == null && it.versions && it.versions.length > 1) return pickVersion(it, v => playMovie(v, undefined, true));
   const key = 'movie:' + it.id;
-  const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url };
+  const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
   if (!BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
   Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, resume: from != null ? from : resumeOf(Hist.get(key)), hist });
@@ -2192,8 +3037,8 @@ async function getSeriesData(it) {
 async function openSeries(it) {
   const key = 'series:' + it.id;
   const m = showModal(`<div class="m-hero"><div class="bg blur"></div><div class="m-inner">${it.logo ? `<img class="poster" src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><span class="tag">Series</span><h2>${esc(it.name)}</h2><div class="meta-row" id="sMeta">${metaBits(it)}</div></div></div></div>`
-    + `<div class="m-body"><div class="acts" id="sActs"><span class="skel" style="width:170px;height:42px"></span>${favBtnHTML(key)}</div><p class="m-plot" id="sPlot">${esc(it.plot || '')}</p><div class="m-kv" id="sKv"></div>`
-    + `<div class="seasons" id="sSeasons"></div><div id="sEps">${'<div class="skel ep-skel"></div>'.repeat(4)}</div></div>`);
+    + `<div class="m-body"><div class="acts" id="sActs"><span class="skel" style="width:170px;height:42px"></span>${favBtnHTML(key)}</div>${versionsHTML(it)}<p class="m-plot" id="sPlot">${esc(it.plot || '')}</p><div class="m-kv" id="sKv"></div>`
+    + `<div class="seasons" id="sSeasons"></div><div id="sEps">${'<div class="skel ep-skel"></div>'.repeat(4)}</div>${moreLikeHTML(it)}</div>`, 'full');
   setBg($('.bg', m), it.logo, true);
   let data;
   try { data = await getSeriesData(it); }
@@ -2221,7 +3066,7 @@ async function openSeries(it) {
     else { const nx = data.flat[data.flat.indexOf(lastEp) + 1]; if (nx) { actEp = nx; label = `Play S${nx.season}:E${nx.num}`; } }
   }
   const actExt = !BROWSER_EXT.has(actEp.ext);
-  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}`;
+  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(trailerUrl(inf.youtube_trailer || inf.trailer))}`;
   m._series = { it, data };
   drawSeasons(m, actEp.season);
 }
@@ -2238,8 +3083,13 @@ function drawSeasons(m, season) {
       + `<button class="icon-btn" data-act="copy-ep" data-key="${esc(key)}" data-ep="${esc(ep.id)}" title="Copy link">${I.link}</button></div>`;
   }).join('');
 }
+function epHist(sit, data, ep) {
+  const nx = data.flat[data.flat.indexOf(ep) + 1];
+  return { key: 'ep:' + ep.id, k: 'ep', id: ep.id, name: sit.name, logo: sit.logo, ext: ep.ext, url: ep.url, seriesId: sit.id, label: `S${ep.season}:E${ep.num}`, img: ep.img || '',
+    next: nx ? { id: nx.id, ext: nx.ext, season: nx.season, num: nx.num, img: nx.img || '' } : null };
+}
 function playEpisode(sit, data, ep, from) {
-  const hist = { key: 'ep:' + ep.id, k: 'ep', id: ep.id, name: sit.name, logo: sit.logo, ext: ep.ext, url: ep.url, seriesId: sit.id, label: `S${ep.season}:E${ep.num}` };
+  const hist = epHist(sit, data, ep);
   const title = `${sit.name} · S${ep.season}:E${ep.num}`;
   if (!BROWSER_EXT.has(ep.ext)) return showExternal({ title, url: epUrl(ep), ext: ep.ext, hist });
   const idx = data.flat.indexOf(ep), next = data.flat[idx + 1], prev = data.flat[idx - 1];
@@ -2253,9 +3103,9 @@ function playEpisode(sit, data, ep, from) {
   });
 }
 async function resumeHist(key) {
-  const h = Hist.get(key); if (!h) return;
+  const h = Hist.get(key) || (R.nextEps && R.nextEps.get(key)); if (!h) return;
   if (h.k === 'live') { const it = LIB.byKey.get('live:' + h.id); return it ? playLive(it) : toast('This channel is no longer available'); }
-  if (h.k === 'movie') { const it = LIB.byKey.get('movie:' + h.id); return it ? playMovie(it) : toast('This movie is no longer available'); }
+  if (h.k === 'movie') { const it = LIB.byKey.get('movie:' + h.id); return it ? playMovie(it, undefined, true) : toast('This movie is no longer available'); }
   const sit = LIB.byKey.get('series:' + h.seriesId);
   if (!sit) return toast('This series is no longer available');
   try {
@@ -2282,7 +3132,9 @@ function showExternal(o) {
 /* ---------- account menu & settings ---------- */
 function renderMenu() {
   const ui = S.userInfo;
-  $('#menu').innerHTML = `<div class="acct"><div class="nm">${esc(S.user || S.fileName || 'Playlist')}</div><div class="srv">${esc(S.fileMode ? 'Local playlist file' : S.server)}</div>`
+  const pl = Profiles.list(), pc = Profiles.cur();
+  const profHTML = `<div class="m-profs">${pl.map(p => `<button class="m-prof${p.id === pc.id ? ' on' : ''}" data-act="profile" data-id="${esc(p.id)}">${avatarHTML(p)}<span>${esc(p.name)}</span>${p.id === pc.id ? I.check : ''}</button>`).join('')}<button class="m-prof" data-act="profiles">${I.gear}<span>Manage profiles</span></button></div>`;
+  $('#menu').innerHTML = profHTML + `<div class="acct"><div class="nm">${esc(S.user || S.fileName || 'Playlist')}</div><div class="srv">${esc(S.fileMode ? 'Local playlist file' : S.server)}</div>`
     + (ui ? `<div class="kv"><span>Status</span><b class="${ui.status === 'Active' ? 'ok' : ''}">${esc(ui.status || '—')}</b></div>`
       + `<div class="kv"><span>Expires</span><b>${fmtDate(ui.exp_date)}</b></div>`
       + `<div class="kv"><span>Connections</span><b>${esc(ui.active_cons ?? '0')} of ${esc(ui.max_connections ?? '—')}</b></div>` : '')
@@ -2299,6 +3151,13 @@ function openSettings() {
     ['ts', 'MPEG-TS (.ts)', 'A little less delay. Needs your provider to allow browser playback.']];
   const m = showModal(`<div class="m-pad"><h2>Settings</h2><h4>Live TV stream format</h4>`
     + opts.map(([v, l, d]) => `<label class="radio"><input type="radio" name="lf" value="${v}"${f === v ? ' checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')
+    + `<h4>Subtitles</h4><div class="set-row"><span>Size</span><div class="seg" data-pref="subSize">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${prefs().subSize === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<div class="set-row"><span>Background</span><div class="seg" data-pref="subBg">${[['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']].map(([v, l]) => `<button data-v="${v}"${prefs().subBg === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<h4>When StreamMe starts</h4><div class="set-row"><div class="seg" data-pref="startWith">${[['home', 'Home'], ['live', 'Last channel'], ['continue', 'Continue watching']].map(([v, l]) => `<button data-v="${v}"${prefs().startWith === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + `<h4>Text size</h4><div class="set-row"><div class="seg" data-pref="uiScale">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiScale || 'm') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
+    + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
+    + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
+    + (window.ReelboxApp ? `<h4>App</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe version ${esc((() => { try { return window.ReelboxApp.appVersion(); } catch { return '?'; } })())}</p><div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
     + `<h4>Parental lock</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${Pin.isSet()
         ? `A PIN is set. ${KINDS.reduce((n, k) => n + CatPrefs.d.locked[k].length, 0)} categories are locked. Lock or unlock categories with the ${I.lock.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} button in Categories.`
         : 'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.'}</p>`
@@ -2306,6 +3165,15 @@ function openSettings() {
     + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only in this browser.</p>`
     + `<button class="btn" data-act="clear-hist">Clear watch history</button></div>`, 'small');
   $$('input[name=lf]', m).forEach(r => r.addEventListener('change', () => { S.settings.liveFmt = r.value; store.set('settings', S.settings); toast('Saved — applies to the next channel you open'); }));
+  $$('.seg[data-pref] button', m).forEach(b => b.addEventListener('click', () => {
+    const seg = b.parentElement; setPref(seg.dataset.pref, b.dataset.v);
+    $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); applySubStyle(); applyUiScale(); toast('Saved');
+  }));
+  const bk = $('#bkSrv', m);
+  if (bk) bk.addEventListener('change', () => {
+    S.settings.backups = bk.value.split(/\s+/).map(x => x.trim()).filter(Boolean).map(x => parseServerInput(x).server).filter(Boolean);
+    store.set('settings', S.settings); toast(S.settings.backups.length ? 'Backup addresses saved' : 'Backup addresses removed');
+  });
 }
 
 /* =====================================================================
@@ -2336,6 +3204,7 @@ const Player = (() => {
         <button class="icon-btn hidden" data-p="next" title="Next (N)">${I.next}</button>
         <button class="icon-btn hidden" data-p="audio" title="Audio track">${I.audio}</button>
         <button class="icon-btn hidden" data-p="subs" title="Subtitles (C)">${I.cc}</button>
+        <button class="icon-btn" data-p="opts" title="Speed and sleep timer">${I.gear}</button>
         <button class="icon-btn" data-p="copy" title="Copy stream link">${I.link}</button>
         <button class="icon-btn" data-p="pip" title="Picture in picture">${I.pip}</button>
         <button class="icon-btn" data-p="fs" title="Fullscreen (F)">${I.fs}</button>
@@ -2435,6 +3304,8 @@ const Player = (() => {
     }[kind] || ['Playback stopped', 'Something went wrong while playing.'];
     q('.p-msg h3').textContent = t[0]; q('.p-msg p').textContent = t[1];
     msg.classList.remove('hidden'); showControls();
+    const tk = token;
+    if (kind === 'network') connectionProblem().then(why => { if (why && tk === token && !msg.classList.contains('hidden')) { q('.p-msg h3').textContent = 'Your account is busy'; q('.p-msg p').textContent = why; } });
   }
   const hideMsg = () => msg.classList.add('hidden');
 
@@ -2453,6 +3324,7 @@ const Player = (() => {
   function open(o) {
     if (cur) { save(); clearInterval(nextT); }
     cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice() };
+    const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
     place(!!o.dock);
     el.classList.toggle('is-live', o.kind === 'live');
@@ -2527,13 +3399,13 @@ const Player = (() => {
   /* --- audio tracks & subtitles --- */
   const langName = c => { if (!c || c === 'und') return ''; try { return new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' }).of(c) || c; } catch { return c; } };
   function audioList() {
-    if (hls) return (hls.audioTracks || []).map((t, i) => ({ label: t.name || langName(t.lang) || `Track ${i + 1}`, on: i === hls.audioTrack, set: () => { hls.audioTrack = i; } }));
+    if (hls) return (hls.audioTracks || []).map((t, i) => ({ label: t.name || langName(t.lang) || `Track ${i + 1}`, lang: t.lang || '', on: i === hls.audioTrack, set: () => { hls.audioTrack = i; } }));
     const at = m.audioTracks; if (!at || !at.length) return [];
     const out = [];
     for (let i = 0; i < at.length; i++) {
       const t = at[i], lang = langName(t.language);
       const label = t.label && lang && !t.label.toLowerCase().includes(lang.toLowerCase()) ? `${t.label} (${lang})` : (t.label || lang || `Track ${i + 1}`);
-      out.push({ label, on: !!t.enabled, set: () => { for (let j = 0; j < at.length; j++) at[j].enabled = j === i; } });
+      out.push({ label, lang: t.language || '', on: !!t.enabled, set: () => { for (let j = 0; j < at.length; j++) at[j].enabled = j === i; } });
     }
     return out;
   }
@@ -2542,9 +3414,9 @@ const Player = (() => {
     const out = [];
     for (let i = 0; i < tt.length; i++) {
       const t = tt[i]; if (t.kind && !['subtitles', 'captions', ''].includes(t.kind)) continue;
-      out.push({ label: t.label || langName(t.language) || `Subtitle ${i + 1}`, on: t.mode === 'showing', set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = j === i ? 'showing' : 'disabled'; } });
+      out.push({ label: t.label || langName(t.language) || `Subtitle ${i + 1}`, lang: t.language || '', on: t.mode === 'showing', set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = j === i ? 'showing' : 'disabled'; } });
     }
-    if (out.length) out.unshift({ label: 'Off', on: !out.some(s => s.on), set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = 'disabled'; } });
+    if (out.length) out.unshift({ label: 'Off', off: true, on: !out.some(s => s.on), set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = 'disabled'; } });
     return out;
   }
   function updateTrackBtns() {
@@ -2552,12 +3424,37 @@ const Player = (() => {
     q('[data-p=audio]').classList.toggle('hidden', audioList().length < 2);
     q('[data-p=subs]').classList.toggle('hidden', subList().length < 2);
   }
+  // remembered languages: pick Swedish subtitles once and they're picked for you next time
+  const matchPref = (list, pref) => pref && list.find(t => !t.off && (t.lang && t.lang.toLowerCase() === pref.toLowerCase() || t.label === pref));
+  function applyLangPrefs() {
+    if (!cur) return;
+    const p = prefs();
+    const a = matchPref(audioList(), p.audioLang); if (a && !a.on) { try { a.set(); } catch {} }
+    if (p.subLang && p.subLang !== 'off') { const t = matchPref(subList(), p.subLang); if (t && !t.on) { try { t.set(); } catch {} } }
+    updateTrackBtns();
+  }
+  let sleepT = 0, sleepEnd = false;
+  function setSleep(min) {
+    clearTimeout(sleepT); sleepEnd = false;
+    if (min === 'end') { sleepEnd = true; pToast('Sleep timer: stops after this one', 2500); return; }
+    if (!min) { pToast('Sleep timer off', 1800); return; }
+    sleepT = setTimeout(() => { m.pause(); sleepEnd = false; pToast('Sleep timer — paused. Good night!', 8000); }, min * 60000);
+    pToast(`Sleep timer: ${min} min`, 2500);
+  }
+  function optsList() {
+    const out = [];
+    if (cur && cur.kind !== 'live') { out.push({ head: 'Speed' }); for (const r of [0.5, 0.75, 1, 1.25, 1.5, 2]) out.push({ label: r === 1 ? 'Normal' : r + '×', on: Math.abs(m.playbackRate - r) < .01, set: () => { m.playbackRate = r; } }); }
+    out.push({ head: 'Sleep timer' });
+    for (const [l, v] of [['Off', 0], ['15 minutes', 15], ['30 minutes', 30], ['60 minutes', 60], ['90 minutes', 90], ...(cur && cur.kind !== 'live' ? [['End of this ' + (cur.kind === 'ep' ? 'episode' : 'movie'), 'end']] : [])])
+      out.push({ label: l, on: v === 'end' ? sleepEnd : !v && !sleepT && !sleepEnd, set: () => setSleep(v) });
+    return out;
+  }
   function toggleMenu(kind) {
     if (!menu.classList.contains('hidden') && menu.dataset.kind === kind) { menu.classList.add('hidden'); return; }
-    menuItems = kind === 'audio' ? audioList() : subList();
+    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : subList();
     if (!menuItems.length) return;
     menu.dataset.kind = kind;
-    menu.innerHTML = `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>` + menuItems.map((t, i) =>
+    menu.innerHTML = (kind === 'opts' ? '' : `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>`) + menuItems.map((t, i) => t.head ? `<h5>${esc(t.head)}</h5>` :
       `<button data-p="pick" data-i="${i}" class="${t.on ? 'on' : ''}">${t.on ? I.check : '<span style="width:18px;flex:none"></span>'} ${esc(t.label)}</button>`).join('');
     menu.classList.remove('hidden'); showControls();
   }
@@ -2599,7 +3496,7 @@ const Player = (() => {
     on('durationchange', () => updateSeek());
     on('loadedmetadata', () => {
       if (!cur) return;
-      updateTrackBtns();
+      updateTrackBtns(); applyLangPrefs(); setTimeout(applyLangPrefs, 1500);
       const r = cur.resume;
       if (r && isFinite(m.duration) && r < m.duration - 15) {
         m.currentTime = r;
@@ -2622,7 +3519,7 @@ const Player = (() => {
         }
       }
     });
-    on('ended', () => { save(); updatePlayUI(); if (cur && cur.onNext && cur.kind !== 'live') showNext(); });
+    on('ended', () => { save(); updatePlayUI(); if (sleepEnd) { sleepEnd = false; pToast('Sleep timer — stopped. Good night!', 8000); return; } if (cur && cur.onNext && cur.kind !== 'live') showNext(); });
     on('error', () => {
       if (!cur) return;
       if (hls || mpg || !v.getAttribute('src')) return;
@@ -2673,7 +3570,12 @@ const Player = (() => {
       case 'cancelnext': clearInterval(nextT); nextBox.classList.add('hidden'); break;
       case 'audio': toggleMenu('audio'); break;
       case 'subs': toggleMenu('subs'); break;
-      case 'pick': { const it = menuItems[+b.dataset.i]; if (it) { try { it.set(); } catch {} } menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break; }
+      case 'pick': {
+        const it = menuItems[+b.dataset.i], kind = menu.dataset.kind;
+        if (it) { try { it.set(); } catch {} if (kind === 'audio') setPref('audioLang', it.lang || it.label); if (kind === 'subs') setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
+        menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
+      }
+      case 'opts': toggleMenu('opts'); break;
       case 'copy': copyLink(); break;
       case 'pip': togglePip(); break;
       case 'fs': toggleFs(); break;
@@ -2744,7 +3646,7 @@ document.addEventListener('click', e => {
       go(a.dataset.view); break;
     }
     case 'scroll': { const rail = $('.rail', a.parentElement); rail.scrollBy({ left: +a.dataset.dir * rail.clientWidth * 0.85, behavior: 'smooth' }); break; }
-    case 'play-movie': if (it) playMovie(it, a.dataset.from != null ? +a.dataset.from : undefined); break;
+    case 'play-movie': if (it) playMovie(it, a.dataset.from != null ? +a.dataset.from : undefined, !!a.dataset.chosen || a.dataset.from != null); break;
     case 'ext-movie': if (it) showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist: { key: 'movie:' + it.id, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url } }); break;
     case 'copy-live': if (it) copyText(liveUrls(it)[0].url).then(ok => toast(ok ? 'Link copied — paste it into VLC' : 'Couldn’t copy the link')); break;
     case 'ep': case 'copy-ep': {
@@ -2766,6 +3668,24 @@ document.addEventListener('click', e => {
       break;
     }
     case 'close-modal': closeModal(); break;
+    case 'qfilter': R.qFilter = a.dataset.f; render(); break;
+    case 'profile': switchProfile(a.dataset.id); break;
+    case 'profiles': $('#menu').classList.add('hidden'); manageProfiles(); break;
+    case 'profile-edit': editProfile(a.dataset.id); break;
+    case 'profile-del': deleteProfile(a.dataset.id); break;
+    case 'exp-dismiss': store.set('expnote:' + S.acct, new Date().toISOString().slice(0, 10)); $('#expNote') && $('#expNote').remove(); break;
+    case 'install-update': installUpdate(); break;
+    case 'check-update': checkUpdate(true); break;
+    case 'backup-save': saveBackup(); break;
+    case 'backup-restore': restoreBackup(); break;
+    case 'remind': {
+      const ch = LIB.byKey.get('live:' + a.dataset.sid), d = EPG.peek(a.dataset.sid), x = d && d[+a.dataset.i];
+      if (ch && x) { const on = Reminders.toggle(ch, x); a.innerHTML = on ? `${I.check} Reminder set` : `${I.clock} Remind me`; }
+      break;
+    }
+    case 'remind-del': { const l = Reminders.list(), r = l.find(z => z.id === a.dataset.id); Reminders.save(l.filter(z => z.id !== a.dataset.id)); if (r) Reminders.native('cancel', r); render(); break; }
+    case 'voice': Voice.start(); break;
+    case 'start-over': if (it) { const d = EPG.peek(it.id), c = d && nowNext(d).cur; if (c) playReplay(it, c); } break;
     case 'hero-go': showHero(+a.dataset.i, true); startHeroTimer(); break;
     case 'catpick': openCatPicker(a.dataset.k, a.dataset.sk); break;
     case 'qcat': setCat(a.dataset.sk, a.dataset.k, a.dataset.cat); break;
@@ -2813,6 +3733,15 @@ window.addEventListener('beforeunload', () => { if (Player.isActive()) Player.cl
 
 /* top bar */
 $('#q').addEventListener('input', debounce(e => setSearch(e.target.value), 160));
+$('#q').addEventListener('focus', showRecentQ);
+$('#q').addEventListener('input', () => { if (!$('#q').value) showRecentQ(); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && R.q) RecentQ.add(R.q); });
+$('#q').addEventListener('blur', () => setTimeout(() => { const b = $('#recentQ'); if (b && !b.contains(document.activeElement)) b.classList.add('hidden'); }, 200));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rq]'); if (!b) return;
+  if (b.dataset.rq === 'clear') { RecentQ.clear(); $('#recentQ').classList.add('hidden'); return; }
+  $('#q').value = b.dataset.q; setSearch(b.dataset.q);
+});
 $('#qClear').addEventListener('click', () => { $('#q').value = ''; setSearch(''); $('#q').focus(); });
 $$('#nav a').forEach(a => a.addEventListener('click', () => {
   if (R.q) { $('#q').value = ''; R.q = ''; $('#qClear').classList.add('hidden'); }
@@ -2895,7 +3824,11 @@ $('#fileIn').addEventListener('change', async e => {
   copyText = async s => { try { A.copy(String(s)); return true; } catch { return false; } };
 
   /* ---- playback goes to the native player ---- */
-  const send = payload => { try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); } };
+  const send = payload => {
+    payload.prefs = prefs();
+    if (LIB && LIB.mode === 'api') payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
+    try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
+  };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), urls: liveUrls(ch), resume: 0,
@@ -2925,7 +3858,7 @@ $('#fileIn').addEventListener('change', async e => {
       return {
         key, title: sit.name, sub: `S${e.season}:E${e.num} · ${e.title}`, urls: [{ url: epUrl(e), ext: e.ext }],
         resume: ms(i === idx && from != null ? from : resumeOf(h)),
-        hist: { key, k: 'ep', id: e.id, name: sit.name, logo: sit.logo, ext: e.ext, url: e.url, seriesId: sit.id, label: `S${e.season}:E${e.num}` }
+        hist: epHist(sit, data, e)
       };
     });
     Hist.touch(items[idx].hist);
@@ -2944,7 +3877,7 @@ $('#fileIn').addEventListener('change', async e => {
   });
 
   // the native player reports what was watched and how far
-  window.ReelboxNative = {
+  window.ReelboxNative = Object.assign(window.ReelboxNative || {}, {
     onPlayed(json) {
       let recs = []; try { recs = JSON.parse(json) || []; } catch {}
       for (const r of recs) {
@@ -2963,7 +3896,7 @@ $('#fileIn').addEventListener('change', async e => {
       else if (R.view === 'mylist' && !R.q) render();
       const m = $('.modal'); if (m && m._series) drawSeasons(m, +($('.season.active', m) || {}).dataset?.s || 1);
     }
-  };
+  });
 
   /* ---- Back button ---- */
   window.ReelboxBack = () => {
@@ -3057,9 +3990,12 @@ $('#fileIn').addEventListener('change', async e => {
    BOOT
    ===================================================================== */
 (async function boot() {
+  applyUiScale();
+  const hm = location.hash.match(/open=([^&]+)/); if (hm) { R.pendingOpen = decodeURIComponent(hm[1]); history.replaceState(null, '', location.pathname); }
   $$('[data-logo]').forEach(el => { el.innerHTML = logoSVG(el.dataset.logo === 'full'); });
   $$('[data-ic]').forEach(el => { el.innerHTML = I[el.dataset.ic] || ''; });
-  $('#searchIc').innerHTML = I.search; $('#qClear').innerHTML = I.x; $('#revealBtn').innerHTML = I.eye;
+  $('#searchIc').innerHTML = I.search; $('#qClear').innerHTML = I.x; $('#micBtn').innerHTML = I.mic;
+  if (Voice.available()) $('#micBtn').classList.remove('hidden'); $('#revealBtn').innerHTML = I.eye;
   idb.open().catch(() => {});
   const saved = store.get('login', null) || {};
   $('#f-server').value = saved.server || DEFAULT_SERVER;

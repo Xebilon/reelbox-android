@@ -8,6 +8,16 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import android.speech.RecognizerIntent
+import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -45,6 +55,105 @@ class MainActivity : ComponentActivity() {
         if (::web.isInitialized && !webGone) web.post {
             web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onPlayed(${JSONObject.quote(played)})", null)
         }
+    }
+
+    /** Voice search: Android's speech input, the result goes to the page's search */
+    private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val t = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@registerForActivityResult
+        if (!webGone) web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onVoice && ReelboxNative.onVoice(${JSONObject.quote(t)})", null)
+    }
+    private fun voiceIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search StreamMe")
+    private fun hasVoice(): Boolean = try {
+        @Suppress("DEPRECATION") packageManager.queryIntentActivities(voiceIntent(), 0).isNotEmpty()
+    } catch (_: Exception) { false }
+    private fun startVoice() {
+        try { voiceLauncher.launch(voiceIntent()) } catch (_: Exception) {
+            Toast.makeText(this, "Voice search isn't available on this device", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // the Search / microphone key on TV remotes
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_SEARCH || event.keyCode == KeyEvent.KEYCODE_VOICE_ASSIST) && hasVoice()) {
+            startVoice(); return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /* ---------- backup files ---------- */
+    private var pendingSave: String? = null
+    private val saveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingSave; pendingSave = null
+        if (uri == null || text == null) return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
+            Toast.makeText(this, "Backup saved", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { Toast.makeText(this, "Couldn't save the backup", Toast.LENGTH_LONG).show() }
+    }
+
+    /* ---------- reminders need notifications (asked once, Android 13+) ---------- */
+    private var askedNotif = false
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !askedNotif && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            askedNotif = true; notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun js(code: String) { if (::web.isInitialized && !webGone) web.post { if (!webGone) web.evaluateJavascript(code, null) } }
+
+    /* ---------- updates: download the new APK from GitHub and hand it to Android's installer ---------- */
+    private fun downloadAndInstall(url: String, name: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                js("window.ReelboxNative && ReelboxNative.onUpdate && ReelboxNative.onUpdate('permission', 0)")
+                runOnUiThread { try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (_: Exception) {} }
+                return
+            }
+            val dir = File(cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val f = File(dir, name.replace(Regex("[^\\w.-]"), "_"))
+            var u = URL(url)
+            var c: HttpURLConnection
+            var hops = 0
+            while (true) {
+                c = u.openConnection() as HttpURLConnection
+                c.instanceFollowRedirects = false; c.connectTimeout = 15_000; c.readTimeout = 30_000
+                val code = c.responseCode
+                if (code in 300..399 && hops++ < 6) { u = URL(u, c.getHeaderField("Location")); c.disconnect(); continue }
+                if (code !in 200..299) throw IOException("HTTP $code")
+                break
+            }
+            val total = c.contentLengthLong
+            var got = 0L; var last = -1
+            c.inputStream.use { inp ->
+                f.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = inp.read(buf); if (n < 0) break
+                        out.write(buf, 0, n); got += n
+                        if (total > 0) { val pct = (got * 100 / total).toInt(); if (pct != last && pct % 5 == 0) { last = pct; js("window.ReelboxNative && ReelboxNative.onUpdate && ReelboxNative.onUpdate('progress', $pct)") } }
+                    }
+                }
+            }
+            c.disconnect()
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+            runOnUiThread {
+                startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        } catch (_: Exception) {
+            js("window.ReelboxNative && ReelboxNative.onUpdate && ReelboxNative.onUpdate('failed', 0)")
+        }
+    }
+
+    // a reminder notification was tapped while the app was open
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val open = intent.getStringExtra("open") ?: return
+        js("window.ReelboxNative && ReelboxNative.openKey && ReelboxNative.openKey(${JSONObject.quote(open)})")
     }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -136,7 +245,8 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        web.loadUrl("file:///android_asset/Reelbox.html")
+        val open = intent?.getStringExtra("open")
+        web.loadUrl("file:///android_asset/Reelbox.html" + if (open != null) "#open=" + Uri.encode(open) else "")
         web.requestFocus()
         PlaySession.onPlayed = onPlayed
     }
@@ -169,6 +279,29 @@ class MainActivity : ComponentActivity() {
     inner class Bridge {
         @JavascriptInterface
         fun isTv(): Boolean = this@MainActivity.isTvDevice()
+
+        @JavascriptInterface
+        fun hasVoice(): Boolean = this@MainActivity.hasVoice()
+
+        @JavascriptInterface
+        fun saveFile(name: String, text: String) {
+            runOnUiThread { pendingSave = text; try { saveLauncher.launch(name) } catch (_: Exception) { pendingSave = null } }
+        }
+
+        @JavascriptInterface
+        fun remind(json: String) {
+            try { Reminders.set(this@MainActivity, json) } catch (_: Exception) {}
+            runOnUiThread { askNotifications() }
+        }
+
+        @JavascriptInterface
+        fun cancelRemind(id: String) { try { Reminders.cancel(this@MainActivity, id) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun installUpdate(url: String, name: String) { Thread { downloadAndInstall(url, name) }.start() }
+
+        @JavascriptInterface
+        fun voice() { runOnUiThread { startVoice() } }
 
         @JavascriptInterface
         fun play(json: String) {

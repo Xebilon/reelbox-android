@@ -32,7 +32,12 @@ import org.videolan.libvlc.util.VLCVideoLayout
 import java.util.Locale
 
 /** An audio or subtitle track the user can pick. */
-data class Track(val id: Any, val label: String, val selected: Boolean)
+data class Track(val id: Any, val label: String, val selected: Boolean, val lang: String = "")
+
+/** Picture fit: 0 = fit, 1 = zoom (fill the screen, crop the edges), 2 = stretch */
+const val SCALE_FIT = 0
+const val SCALE_ZOOM = 1
+const val SCALE_STRETCH = 2
 
 interface EngineListener {
     fun onState(buffering: Boolean, playing: Boolean)
@@ -59,6 +64,10 @@ interface Engine {
     fun selectSubtitle(t: Track?)
     /** width / height of the picture, or 0 if not known yet */
     val aspect: Float get() = 0f
+    fun setSpeed(f: Float) {}
+    fun setScale(mode: Int) {}
+    /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
+    fun preferLanguages(audio: String, sub: String) {}
     fun release()
 }
 
@@ -85,7 +94,7 @@ private fun codecName(mime: String?): String? = when {
 /*  ExoPlayer (Media3) with FFmpeg audio decoders                      */
 /* ================================================================== */
 @OptIn(UnstableApi::class)
-class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String) : Engine {
+class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow") : Engine {
     override val name = "ExoPlayer"
     private val player: ExoPlayer
 
@@ -112,6 +121,13 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         )
         view.useController = false
         view.player = player
+        // subtitle look: size and background from Settings
+        view.subtitleView?.let { sv ->
+            val bg = if (subBg == "box") 0xC8000000.toInt() else android.graphics.Color.TRANSPARENT
+            val edge = when (subBg) { "none" -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE; "box" -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE; else -> androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW }
+            sv.setStyle(androidx.media3.ui.CaptionStyleCompat(android.graphics.Color.WHITE, bg, android.graphics.Color.TRANSPARENT, edge, android.graphics.Color.BLACK, null))
+            sv.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subScale)
+        }
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) l.onEnded()
@@ -161,6 +177,21 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override fun seekTo(ms: Long) = player.seekTo(ms.coerceAtLeast(0))
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
+    override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override fun setScale(mode: Int) {
+        view.resizeMode = when (mode) {
+            SCALE_ZOOM -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            SCALE_STRETCH -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+            else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+    }
+    override fun preferLanguages(audio: String, sub: String) {
+        val code = { s: String -> s.takeIf { it.length in 2..3 && it.all { c -> c.isLetter() } } ?: langCode(s) }
+        val b = player.trackSelectionParameters.buildUpon()
+        b.setPreferredAudioLanguage(code(audio))
+        if (sub == "off" || sub.isEmpty()) b.setPreferredTextLanguage(null) else b.setPreferredTextLanguage(code(sub))
+        player.trackSelectionParameters = b.build()
+    }
 
     private fun tracksOf(type: Int): List<Track> {
         val out = mutableListOf<Track>()
@@ -168,7 +199,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             if (g.type != type) continue
             for (i in 0 until g.length) {
                 if (!g.isTrackSupported(i)) continue
-                out += Track(Pair(g.mediaTrackGroup, i), label(g.getTrackFormat(i), out.size, type), g.isTrackSelected(i))
+                out += Track(Pair(g.mediaTrackGroup, i), label(g.getTrackFormat(i), out.size, type), g.isTrackSelected(i), g.getTrackFormat(i).language ?: "")
             }
         }
         return out
@@ -216,10 +247,15 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
 /* ================================================================== */
 /*  VLC engine (libVLC) — plays AVI, WMV, FLV and anything else        */
 /* ================================================================== */
-class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener) : Engine {
+class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow") : Engine {
     override val name = "VLC"
     private val main = Handler(Looper.getMainLooper())
-    private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch"))
+    private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch",
+        "--sub-text-scale=${(subScale * 100).toInt()}") + when (subBg) {
+            "box" -> listOf("--freetype-background-opacity=200", "--freetype-background-color=0")
+            "none" -> listOf("--freetype-outline-thickness=2")
+            else -> listOf("--freetype-shadow-opacity=200")
+        })
     private val mp = MediaPlayer(vlc)
     private var buffering = true
     private var length = -1L
@@ -273,16 +309,24 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
     override fun audioTracks(): List<Track> {
         val cur = mp.getAudioTrack()
         return (mp.getAudioTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Track ${i + 1}", t.id == cur) }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Track ${i + 1}", t.id == cur, t.name ?: "") }
     }
 
     override fun subtitleTracks(): List<Track> {
         val cur = mp.getSpuTrack()
         return (mp.getSpuTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Subtitle ${i + 1}", t.id == cur) }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: "Subtitle ${i + 1}", t.id == cur, t.name ?: "") }
     }
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
+    override fun setSpeed(f: Float) { mp.rate = f }
+    override fun setScale(mode: Int) {
+        mp.videoScale = when (mode) {
+            SCALE_ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
+            SCALE_STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL
+            else -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
+        }
+    }
     override fun selectSubtitle(t: Track?) { mp.setSpuTrack(if (t == null) -1 else t.id as Int) }
 
     override fun release() {
@@ -295,4 +339,25 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
         vlc.release()
         layout.visibility = View.GONE
     }
+}
+
+/** "Swedish" / "svenska" / "sv" -> "sv" (best effort) */
+fun langCode(s: String): String? {
+    val t = s.trim().lowercase()
+    if (t.isEmpty() || t == "off") return null
+    if (t.length in 2..3 && t.all { it.isLetter() }) return t
+    for (l in Locale.getAvailableLocales()) {
+        if (l.language.isEmpty()) continue
+        if (t.contains(l.getDisplayLanguage(Locale.ENGLISH).lowercase()) || t.contains(l.getDisplayLanguage(l).lowercase())) return l.language
+    }
+    return null
+}
+
+/** Does a track (code or label) match a remembered language? */
+fun langMatches(track: Track, pref: String): Boolean {
+    if (pref.isEmpty() || pref == "off") return false
+    val want = langCode(pref) ?: return track.label.contains(pref, true)
+    val have = (track.lang.takeIf { it.length in 2..3 }?.let { Locale(it).language }) ?: langCode(track.label) ?: return false
+    if (have.equals(want, true)) return true
+    return try { Locale(have).isO3Language.equals(Locale(want).isO3Language, true) } catch (_: Exception) { false }
 }

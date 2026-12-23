@@ -13,7 +13,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /** One programme in the guide. Times in ms since 1970. */
-data class Prog(val title: String, val desc: String, val start: Long, val end: Long) {
+data class Prog(val title: String, val desc: String, val start: Long, val end: Long, val raw: String = "") {
     fun pct(now: Long = System.currentTimeMillis()): Int =
         if (end <= start) 0 else (((now - start) * 1000) / (end - start)).toInt().coerceIn(0, 1000)
 }
@@ -96,7 +96,7 @@ object Epg {
             if (s <= 0) s = time(o.optString("start"))
             if (e <= 0) e = time(o.optString("end").ifEmpty { o.optString("stop") })
             if (s <= 0 || e <= s) continue
-            out.add(Prog(b64(o.optString("title")), b64(o.optString("description")), s, e))
+            out.add(Prog(b64(o.optString("title")), b64(o.optString("description")), s, e, o.optString("start")))
         }
         return out.sortedBy { it.start }
     }

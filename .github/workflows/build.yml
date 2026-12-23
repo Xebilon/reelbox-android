@@ -2,7 +2,7 @@ name: Build StreamMe APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
           path: StreamMe-${{ github.run_number }}.apk
 
       - name: Publish it as a release (easy to download on a phone or TV box)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

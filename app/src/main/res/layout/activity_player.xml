@@ -266,16 +266,13 @@
                 <ImageButton android:id="@+id/btnNext" style="@style/PlayerButton" android:contentDescription="Next" android:src="@drawable/ic_next" />
                 <ImageButton android:id="@+id/btnChannels" style="@style/PlayerButton" android:contentDescription="Channel list" android:src="@drawable/ic_list" android:visibility="gone" />
                 <ImageButton android:id="@+id/btnLast" style="@style/PlayerButton" android:contentDescription="Previous channel" android:src="@drawable/ic_history" android:visibility="gone" />
+                <ImageButton android:id="@+id/btnStartOver" style="@style/PlayerButton" android:contentDescription="Start this programme over" android:src="@drawable/ic_restart" android:visibility="gone" />
 
                 <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
 
                 <ImageButton android:id="@+id/btnAudio" style="@style/PlayerButton" android:contentDescription="Audio track" android:src="@drawable/ic_audio" />
                 <ImageButton android:id="@+id/btnSubs" style="@style/PlayerButton" android:contentDescription="Subtitles" android:src="@drawable/ic_subs" />
-                <Button
-                    android:id="@+id/btnEngine"
-                    style="@style/PlayerTextButton"
-                    android:contentDescription="Switch player engine"
-                    android:text="ExoPlayer" />
+                <ImageButton android:id="@+id/btnMore" style="@style/PlayerButton" android:contentDescription="Picture, speed, sleep timer and player engine" android:src="@drawable/ic_more" />
                 <ImageButton android:id="@+id/btnPip" style="@style/PlayerButton" android:contentDescription="Picture in picture" android:src="@drawable/ic_pip" />
             </LinearLayout>
         </LinearLayout>
