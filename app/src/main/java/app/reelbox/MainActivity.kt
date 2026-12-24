@@ -36,8 +36,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import android.graphics.drawable.ColorDrawable
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import java.security.MessageDigest
 
 /**
@@ -48,6 +59,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private var webGone = false
+    // the start screen stays up until the page says it's ready (or 2.5 seconds at most)
+    @Volatile private var pageReady = false
+    private val startedAt = System.currentTimeMillis()
+    private var netCb: ConnectivityManager.NetworkCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     /** The player tells the page what was watched (history, "continue watching", current channel). */
@@ -152,9 +167,25 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val open = intent.getStringExtra("open") ?: return
+        val open = openKeyOf(intent) ?: return
         js("window.ReelboxNative && ReelboxNative.openKey && ReelboxNative.openKey(${JSONObject.quote(open)})")
     }
+
+    /** what to open: a channel or title from a notification, a page from a shortcut, or the TV's setup link (streamme://setup?h=…&c=…) */
+    private fun openKeyOf(i: Intent?): String? {
+        i ?: return null
+        i.getStringExtra("open")?.let { return it }
+        val d = i.data ?: return null
+        if (d.scheme == "streamme" && d.host == "setup") {
+            val h = d.getQueryParameter("h") ?: return null; val c = d.getQueryParameter("c") ?: ""
+            return "setup:$h|$c"
+        }
+        return null
+    }
+
+    /* ---------- set up a TV from a phone ---------- */
+    private var setup: SetupServer? = null
+    override fun onStop() { super.onStop(); if (isFinishing) { setup?.stop(); setup = null } }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
@@ -179,6 +210,10 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        keepStartScreen()
+        watchNetwork()
+        Cast.init(this)
+        Cast.onState = { json -> js("window.ReelboxNative && ReelboxNative.onCast && ReelboxNative.onCast(${JSONObject.quote(json)})") }
 
         // keep the page clear of the status bar, navigation bar and camera cut-outs
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -246,7 +281,7 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val open = intent?.getStringExtra("open")
+        val open = openKeyOf(intent)
         web.loadUrl("file:///android_asset/Reelbox.html" + if (open != null) "#open=" + Uri.encode(open) else "")
         web.requestFocus()
         PlaySession.onPlayed = onPlayed
@@ -262,7 +297,44 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    /** Keeps the start screen (the StreamMe sun) up until the page is ready, instead of an empty dark screen. */
+    private fun keepStartScreen() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!pageReady && System.currentTimeMillis() - startedAt < 2500) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                window.setBackgroundDrawable(ColorDrawable(Color.parseColor("#0A0A0D")))
+                return true
+            }
+        })
+    }
+
+    /** Tells the page when the network comes and goes, so it can say you're offline. */
+    private fun online(): Boolean = try {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (_: Exception) { true }
+    private val tellNetwork = Runnable { js("window.ReelboxNative && ReelboxNative.onNetwork && ReelboxNative.onNetwork(${online()})") }
+    private fun watchNetwork() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            // wait a moment: switching from Wi-Fi to mobile data loses one network just before the other arrives
+            override fun onAvailable(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
+            override fun onLost(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 24) cm.registerDefaultNetworkCallback(cb)
+            else cm.registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), cb)
+            netCb = cb
+        } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
+        setup?.stop(); setup = null
+        if (Cast.onState != null) Cast.onState = null
+        netCb?.let { try { (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } catch (_: Exception) {} }
+        netCb = null
         if (PlaySession.onPlayed === onPlayed) PlaySession.onPlayed = null
         if (!webGone) {
             (web.parent as? ViewGroup)?.removeView(web)
@@ -360,7 +432,7 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
-        fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; runOnUiThread { askNotifications() } }
+        fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; if (json.contains("\"id\"")) runOnUiThread { askNotifications() } }
 
         @JavascriptInterface
         fun cancelRemind(id: String) { try { Reminders.cancel(this@MainActivity, id) } catch (_: Exception) {} }
@@ -420,5 +492,66 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
+
+        /** the build number (goes up with every build; updates compare it) */
+        @JavascriptInterface
+        fun appBuild(): Int = BuildConfig.VERSION_CODE
+
+        /* ---------- casting ---------- */
+        @JavascriptInterface
+        fun castAvailable(): Boolean = Cast.available(this@MainActivity)
+
+        @JavascriptInterface
+        fun cast(json: String) {
+            runOnUiThread {
+                try {
+                    val o = JSONObject(json)
+                    Cast.start(this@MainActivity, CastMedia(o.optString("url"), o.optString("ext"), o.optString("title"), o.optString("sub"), o.optString("logo"), o.optBoolean("live"), o.optLong("pos")))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun castControl(what: String) { runOnUiThread { Cast.control(this@MainActivity, what) } }
+
+        /* ---------- "Set up from your phone" (on the TV) ---------- */
+        @JavascriptInterface
+        fun setupStart(): String {
+            setup?.stop()
+            val s = SetupServer { json -> js("window.ReelboxNative && ReelboxNative.onSetup && ReelboxNative.onSetup(${JSONObject.quote(json)})") }
+            if (!s.start()) return "{}"
+            setup = s
+            val addr = SetupServer.address()
+            if (addr.isEmpty()) { s.stop(); setup = null; return "{\"noNetwork\":true}" }
+            val url = "http://$addr:${s.port}/?c=${s.code}"
+            return JSONObject().put("url", url).put("addr", "$addr:${s.port}").put("code", s.code).put("qr", try { SetupServer.qrSvg(url) } catch (_: Throwable) { "" }).toString()
+        }
+
+        @JavascriptInterface
+        fun setupStop() { setup?.stop(); setup = null }
+
+        /** the page has drawn its first screen: the start screen can go */
+        @JavascriptInterface
+        fun ready() { pageReady = true }
+
+        /** shortcuts on the app icon (hold it): [{"id":"live","label":"Live TV"}, …]; an empty list removes them */
+        @JavascriptInterface
+        fun setShortcuts(json: String) {
+            try {
+                val arr = JSONArray(json)
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.getJSONObject(i); val id = o.optString("id")
+                    val icon = when (id) { "search" -> R.drawable.sc_search; "live" -> R.drawable.sc_live; "guide" -> R.drawable.sc_guide; "last" -> R.drawable.sc_last; "downloads" -> R.drawable.sc_downloads; else -> return@mapNotNull null }
+                    ShortcutInfoCompat.Builder(this@MainActivity, id)
+                        .setShortLabel(o.optString("label").ifEmpty { id })
+                        .setIcon(IconCompat.createWithResource(this@MainActivity, icon))
+                        .setIntent(Intent(this@MainActivity, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("open", "view:$id"))
+                        .setRank(i)
+                        .build()
+                }
+                if (list.isEmpty()) ShortcutManagerCompat.removeAllDynamicShortcuts(this@MainActivity)
+                else ShortcutManagerCompat.setDynamicShortcuts(this@MainActivity, list)
+            } catch (_: Exception) {}
+        }
     }
 }

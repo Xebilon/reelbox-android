@@ -21,6 +21,8 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
@@ -34,10 +36,12 @@ import java.util.Locale
 /** An audio or subtitle track the user can pick. */
 data class Track(val id: Any, val label: String, val selected: Boolean, val lang: String = "")
 
-/** Picture fit: 0 = fit, 1 = zoom (fill the screen, crop the edges), 2 = stretch */
+/** Picture on screen: fit, zoom (fill the screen, crop the edges), stretch, or a forced 16:9 / 4:3 shape */
 const val SCALE_FIT = 0
 const val SCALE_ZOOM = 1
 const val SCALE_STRETCH = 2
+const val SCALE_169 = 3
+const val SCALE_43 = 4
 
 interface EngineListener {
     fun onState(buffering: Boolean, playing: Boolean)
@@ -75,6 +79,10 @@ interface Engine {
     /** what's playing: picture size, codecs, sound, bitrate */
     fun info(): List<Pair<String, String>> = emptyList()
     fun setScale(mode: Int) {}
+    /** the video's frames per second, or 0 if not known */
+    val frameRate: Float get() = 0f
+    /** frames shown so far (to measure the frame rate when the stream doesn't say), or -1 */
+    val shownFrames: Int get() = -1
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
     fun release()
@@ -109,14 +117,23 @@ private fun codecName(mime: String?): String? = when {
 /*  ExoPlayer (Media3) with FFmpeg audio decoders                      */
 /* ================================================================== */
 @OptIn(UnstableApi::class)
-class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow") : Engine {
+class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
     override val name = "ExoPlayer"
     private val player: ExoPlayer
 
     init {
         // EXTENSION_RENDERER_MODE_ON: use the device's own decoders, fall back to FFmpeg for
         // Dolby (AC-3 / E-AC-3), DTS and TrueHD audio when the device can't decode them
-        val renderers = DefaultRenderersFactory(ctx)
+        // Dolby / DTS passthrough (Settings): on = the sound goes untouched to a soundbar or receiver that says it can
+        // decode it; off = always decoded here, so TV speakers get sound too
+        val renderers = object : DefaultRenderersFactory(ctx) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                if (passthrough) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                else @Suppress("DEPRECATION") DefaultAudioSink.Builder()
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .build()
+        }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         val extractors = DefaultExtractorsFactory()
@@ -158,6 +175,10 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
                 l.onError("${error.errorCodeName}: ${error.message ?: ""}", decode)
             }
 
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (forced > 0f) view.post { applyShape() }   // the view sets the stream's own shape first; put ours back
+            }
+
             override fun onTracksChanged(tracks: Tracks) {
                 l.onTracksChanged()
                 // the file loaded but nothing in it can be decoded (e.g. a rare audio codec): let VLC try
@@ -194,6 +215,8 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override val frameRate: Float get() = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: 0f
+    override val shownFrames: Int get() = player.videoDecoderCounters?.renderedOutputBufferCount ?: -1
     override fun stop() { player.stop(); player.clearMediaItems() }
     override fun info(): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
@@ -213,12 +236,26 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         } catch (_: Exception) {}
         return out
     }
+    private var forced = 0f
+    private val frame: androidx.media3.ui.AspectRatioFrameLayout? by lazy { findFrame(view) }
+    private fun findFrame(v: View): androidx.media3.ui.AspectRatioFrameLayout? {
+        if (v is androidx.media3.ui.AspectRatioFrameLayout) return v
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findFrame(v.getChildAt(i))?.let { return it }
+        return null
+    }
+    private fun applyShape() {
+        val f = frame ?: return
+        if (forced > 0f) f.setAspectRatio(forced)
+        else player.videoSize.let { if (it.width > 0 && it.height > 0) f.setAspectRatio(it.width * it.pixelWidthHeightRatio / it.height) }
+    }
     override fun setScale(mode: Int) {
+        forced = when (mode) { SCALE_169 -> 16f / 9f; SCALE_43 -> 4f / 3f; else -> 0f }
         view.resizeMode = when (mode) {
             SCALE_ZOOM -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             SCALE_STRETCH -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
             else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
+        applyShape()
     }
     override fun preferLanguages(audio: String, sub: String) {
         val code = { s: String -> s.takeIf { it.length in 2..3 && it.all { c -> c.isLetter() } } ?: langCode(s) }
@@ -282,11 +319,11 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
 /* ================================================================== */
 /*  VLC engine (libVLC) — plays AVI, WMV, FLV and anything else        */
 /* ================================================================== */
-class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow") : Engine {
+class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
     override val name = "VLC"
     private val main = Handler(Looper.getMainLooper())
     private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch",
-        "--sub-text-scale=${(subScale * 100).toInt()}") + when (subBg) {
+        "--sub-text-scale=${(subScale * 100).toInt()}") + (if (passthrough) listOf("--spdif") else emptyList()) + when (subBg) {
             "box" -> listOf("--freetype-background-opacity=200", "--freetype-background-color=0")
             "none" -> listOf("--freetype-outline-thickness=2")
             else -> listOf("--freetype-shadow-opacity=200")
@@ -395,11 +432,14 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
     override fun setSpeed(f: Float) { mp.rate = f }
+    override val frameRate: Float get() = try { mp.currentVideoTrack?.let { if (it.frameRateDen > 0) it.frameRateNum.toFloat() / it.frameRateDen else 0f } ?: 0f } catch (_: Throwable) { 0f }
     override fun stop() { try { mp.stop() } catch (_: Exception) {} }
     override fun setScale(mode: Int) {
         mp.videoScale = when (mode) {
             SCALE_ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
             SCALE_STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL
+            SCALE_169 -> MediaPlayer.ScaleType.SURFACE_16_9
+            SCALE_43 -> MediaPlayer.ScaleType.SURFACE_4_3
             else -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
         }
     }

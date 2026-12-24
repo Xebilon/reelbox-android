@@ -273,6 +273,7 @@
                 <ImageButton android:id="@+id/btnAudio" style="@style/PlayerButton" android:contentDescription="Audio track" android:src="@drawable/ic_audio" />
                 <ImageButton android:id="@+id/btnSubs" style="@style/PlayerButton" android:contentDescription="Subtitles" android:src="@drawable/ic_subs" />
                 <ImageButton android:id="@+id/btnMore" style="@style/PlayerButton" android:contentDescription="Picture, speed, sleep timer and player engine" android:src="@drawable/ic_more" />
+                <ImageButton android:id="@+id/btnCast" style="@style/PlayerButton" android:contentDescription="Cast to a Chromecast" android:src="@drawable/ic_cast" android:visibility="gone" />
                 <ImageButton android:id="@+id/btnLock" style="@style/PlayerButton" android:contentDescription="Lock the screen" android:src="@drawable/ic_lock" android:visibility="gone" />
                 <ImageButton android:id="@+id/btnPip" style="@style/PlayerButton" android:contentDescription="Picture in picture" android:src="@drawable/ic_pip" />
             </LinearLayout>
