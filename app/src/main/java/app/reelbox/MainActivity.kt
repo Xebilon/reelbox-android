@@ -493,6 +493,10 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
 
+        /** the build number (goes up with every build; updates compare it) */
+        @JavascriptInterface
+        fun appBuild(): Int = BuildConfig.VERSION_CODE
+
         /* ---------- casting ---------- */
         @JavascriptInterface
         fun castAvailable(): Boolean = Cast.available(this@MainActivity)

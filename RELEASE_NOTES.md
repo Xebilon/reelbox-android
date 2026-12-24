@@ -1,16 +1,24 @@
+StreamMe now has version numbers. This is **2.0**: smaller updates will be 2.1, 2.2…, and fixes 2.1a.
+
+### Settings and switches
+- **Settings in sections:** Player, picture and sound · Live TV and guide · Films and series · Home and search · Downloads and data · Profiles and parental lock · Features · App. Each opens on its own page, easier with a remote and less scrolling on a phone.
+- **A switch for every feature** in Settings → Features. If something doesn't work, turn that feature off and the rest keeps working. *Show me* takes you to each one.
+- **Picture on screen:** Fit, Zoom, Stretch, or force 16:9 or 4:3. Change it in the player and it's remembered for that channel, film or series.
+
+### Getting started
+- **A short tour** for new users. Take it any time from What's new or Settings → App.
+- **A tip the first time** you open a page, and **About StreamMe** in Settings → App.
+
 ### Live TV
-- **One row per channel:** versions like "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version: HD first, or HEVC first on devices that decode HEVC in hardware. Tap the small number on the row (or use the channel's menu) to pick a version, and StreamMe remembers it. Change or turn this off in Settings → Channel versions.
-- **A guide for every version:** a version without guide info shows the guide of a version that has it, in the lists, the TV Guide and the player.
-- **Your own channel lists:** make lists such as *Sport* or *News* with **+ New list**, add channels from their menu (hold a channel, right-click it or press Menu), and put them in your own order with **Edit**. Favorites can be put in order too. Inside a list, the number keys and channel up/down follow the list.
+- **Tonight:** what's on this evening on your favourite and recent channels, next to the TV Guide and as a row on Home.
+- **Search finds TV programmes** on your channels too.
 
 ### Player (Android app)
-- **Sound and subtitle sync** in steps of 0.1 seconds, from the player's options. It's remembered for each channel, film and series, and uses the VLC engine.
-- **Touch lock:** lock the screen so taps don't pause or skip. Hold the lock to unlock.
-- **Stream info:** picture size, video and sound format, and bitrate.
+- **Match the frame rate** (on by default on TV boxes): the screen switches to 50 Hz, 24 Hz… to match the video. Phones and tablets can turn it on.
+- **Dolby and DTS passthrough** (off by default) for soundbars and receivers. Off, StreamMe decodes the sound itself.
+- **Cast to a Chromecast** from the player and from films (phones and tablets). No account needed. MKV and AVI can't be cast, and StreamMe says so before trying.
 
-### Faster
-- Big libraries open faster: worked-out titles are saved with the library, so opening skips most of the work (about a third faster on slow TV boxes).
-- Background updates run in small steps, so the screen no longer freezes while the library updates.
-
-### Settings
-- **Storage:** how much space the library, pictures and downloads use, with a button to clear the picture cache.
+### Phones and TVs
+- **Set up a TV from your phone:** the TV shows a QR code and a code; your phone sends the sign-in, and from StreamMe on the phone also your profiles, My List and settings.
+- **App shortcuts:** hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.
+- **Offline notice** that points you to your downloads, and a **start screen** while the app opens.

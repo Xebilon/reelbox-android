@@ -15,6 +15,22 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The version people see is in version.txt: 2.0 for a new main version, 2.1 for smaller
+      # changes, 2.1a for fixes. Every release needs a new one, so the build stops if it wasn't raised.
+      - name: Read the version
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(tr -d ' \r\n' < version.txt)
+          last=$(gh release view --repo "${{ github.repository }}" --json name -q .name 2>/dev/null || true)
+          echo "Version $v (last release: $last)"
+          if [ "$last" = "StreamMe $v" ]; then
+            echo "::error::version.txt still says $v, the same as the last release. Raise it: 2.1 for smaller changes, 2.1a for fixes, 3.0 for a big update."
+            exit 1
+          fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -28,13 +44,13 @@ jobs:
         run: gradle :app:assembleRelease --stacktrace --no-daemon
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "StreamMe-${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/release/app-release.apk "StreamMe-${{ steps.ver.outputs.v }}.apk"
 
       - name: Keep the APK as a build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StreamMe-${{ github.run_number }}
-          path: StreamMe-${{ github.run_number }}.apk
+          name: StreamMe-${{ steps.ver.outputs.v }}
+          path: StreamMe-${{ steps.ver.outputs.v }}.apk
 
       # The release text: what's new (from RELEASE_NOTES.md), then how to install.
       # The app shows the "What's new" part in its update pop-up.
@@ -47,15 +63,16 @@ jobs:
             echo
             echo "---"
             echo "Install: download the APK on your device, open it, and allow installing from this source if Android asks. It installs over your current version and keeps everything."
-            echo "Built from commit ${{ github.sha }}."
+            echo "Built from commit ${{ github.sha }} (version ${{ steps.ver.outputs.v }}, build ${{ github.run_number }})."
           } > release-body.md
 
       - name: Publish it as a release (easy to download on a phone or TV box)
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          # the tag keeps the build number: older versions of the app look for it when they check for updates
           tag_name: build-${{ github.run_number }}
-          name: StreamMe build ${{ github.run_number }}
+          name: StreamMe ${{ steps.ver.outputs.v }}
           body_path: release-body.md
-          files: StreamMe-${{ github.run_number }}.apk
+          files: StreamMe-${{ steps.ver.outputs.v }}.apk
           make_latest: true

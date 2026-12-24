@@ -3222,7 +3222,7 @@ function renderHome(m) {
   const recentCh = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 20);
   if (recentCh.length && !onNow.length) ch += rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }, '', I.tv);
   sec.channels = ch;
-  if (LIB.mode === 'api' && Feat.on('tonight')) sec.tonight = '<div id="row-tonight"></div>';
+  if (LIB.mode === 'api' && Feat.on('tonight') && Tonight.chans(1).mine) sec.tonight = '<div id="row-tonight" style="min-height:40px"></div>';   // only once you have channels of your own
   if (LIB.hasDates && (LIB.movie.length || LIB.series.length)) {
     // movies and series together, newest first
     const fresh = [...LIB.recentMovies.slice(0, 30), ...LIB.recentSeries.slice(0, 30)].sort((a, b) => b.added - a.added).slice(0, 36);
@@ -3954,6 +3954,8 @@ for (const [k, v] of Object.entries({
 "Copy from a phone": "Kopiera från en telefon",
 "Send your sign-in, profiles, My List and settings to StreamMe on a TV.": "Skicka din inloggning, dina profiler, Min lista och inställningar till StreamMe på en TV."
 })) if (!(k in SV)) SV[k] = v;
+/* 2.0: version names */
+for (const [k, v] of Object.entries({"is ready": "finns", "You have": "Du har", "What’s new in": "Nyheter i", "A new version of StreamMe is ready:": "En ny version av StreamMe finns:"})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -4039,7 +4041,7 @@ const FEATS = [
   { id: 'streamInfo', sec: 'player', name: 'Stream info', desc: 'Shows the picture size, codecs, sound and bitrate of what’s playing.' },
   { id: 'frameRate', sec: 'player', name: 'Match the frame rate', desc: 'Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.', avail: inApp, def: () => isTvUi() },
   { id: 'passthrough', sec: 'player', name: 'Dolby and DTS passthrough', desc: 'Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.', avail: inApp, def: false },
-  { id: 'cast', sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: castOk },
+  { id: 'cast', sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: () => castOk() },
   { id: 'picMemory', sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
   { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
   { id: 'bgAudio', sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
@@ -4221,8 +4223,8 @@ const Tonight = {
     return { list: out.slice(0, n), mine };
   },
   _tok: 0,
-  async load(progress) {
-    const tok = ++this._tok, { from, to } = this.win(), now = nowMs(), { list } = this.chans();
+  async load(progress, n = 40) {
+    const tok = ++this._tok, { from, to } = this.win(), now = nowMs(), { list } = this.chans(n);
     const hits = [];
     for (let i = 0; i < list.length; i += 8) {
       await Promise.all(list.slice(i, i + 8).map(it => EPG.get(it.id, 30)));
@@ -4252,9 +4254,13 @@ const Tonight = {
       + `<div class="art"><div class="nlogo">${h.it.logo ? imgTag(h.it.logo) : `<span>${initials}</span>`}</div><span class="${on ? 'live-dot' : 'tn-time'}">${on ? tr('NOW') : fmtClock(h.x.start)}</span></div>`
       + `<div class="t">${esc(h.x.title || tr('Untitled'))}</div><div class="s">${esc(h.it.name)}</div></div>`;
   },
-  async fillRow() {
+  fillRow() {   // only once the row comes near the screen, so Home doesn't ask for guides it may never show
     const box = $('#row-tonight'); if (!box || !Feat.on('tonight') || LIB.mode !== 'api') return;
-    const hits = await this.load(); if (!hits || !box.isConnected) return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); this._fill(box); } }, { rootMargin: '300px 0px' });
+    io.observe(box); OBS.push(io);
+  },
+  async _fill(box) {
+    const hits = await this.load(null, 24); if (!hits || !box.isConnected) return;
     const per = new Map(), pick = [];
     for (const h of hits) { const n = per.get(h.it.id) || 0; if (n < 2) { per.set(h.it.id, n + 1); pick.push(h); } if (pick.length >= 16) break; }
     if (!pick.length) { box.innerHTML = ''; return; }
@@ -4281,6 +4287,8 @@ async function renderTonight(m) {
     html += Tonight.rowHTML(h);
   }
   box.innerHTML = `<div class="tn-list">${html}</div>`;
+  const a = document.activeElement;   // with a remote: start on the first programme
+  if (document.documentElement.classList.contains('kbd') && (!a || a === document.body || !document.contains(a))) { const f = $('.tn-row', box); if (f) f.focus({ preventScroll: true }); }
 }
 
 /* =====================================================================
@@ -5078,13 +5086,16 @@ function applyUiScale() {
 
 /* ---------- app updates (Android app only) ---------- */
 const UPDATE_REPO = 'Xebilon/reelbox-android';
-const appBuild = () => { try { const v = String(window.ReelboxApp.appVersion() || ''); return +v.split('.').pop() || 0; } catch { return 0; } };
-const appVersionName = () => { try { return String(window.ReelboxApp.appVersion() || '?'); } catch { return '?'; } };
+/* versions: 2.0 for a new main version, 2.1 for smaller changes, 2.1a for fixes. Each build also has a number. */
+const appBuild = () => { try { const A = window.ReelboxApp; if (typeof A.appBuild === 'function') return +A.appBuild() || 0; return +String(A.appVersion() || '').split('.').pop() || 0; } catch { return 0; } };
+const appVersionName = () => { try { const v = String(window.ReelboxApp.appVersion() || ''); return /^1\.0\.\d+$/.test(v) || !v ? 'build ' + appBuild() : v + ' (build ' + appBuild() + ')'; } catch { return '?'; } };
+const relVer = name => (String(name || '').match(/StreamMe\s+(?!build\b)(\S+)/i) || [])[1] || '';
+const verLabel = (ver, n) => ver ? 'StreamMe ' + ver : 'StreamMe build ' + n;
 async function fetchReleases() {
   const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=12`, { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return (await r.json()).filter(j => !j.draft && !j.prerelease)
-    .map(j => ({ n: +(String(j.tag_name || '').match(/(\d+)/) || [])[1] || 0, body: j.body || '', asset: (j.assets || []).find(a => /\.apk$/i.test(a.name)) }))
+    .map(j => ({ n: +(String(j.tag_name || '').match(/(\d+)/) || [])[1] || 0, ver: relVer(j.name), body: j.body || '', asset: (j.assets || []).find(a => /\.apk$/i.test(a.name)) }))
     .filter(x => x.n).sort((a, b) => b.n - a.n);
 }
 /* release text from GitHub (a small piece of Markdown) -> safe HTML */
@@ -5109,8 +5120,8 @@ async function checkUpdate(manual) {
     const rel = await fetchReleases(), cur = appBuild();
     const top = rel.find(x => x.asset);
     if (top && top.n > cur) {
-      R.update = { n: top.n, url: top.asset.browser_download_url, name: top.asset.name,
-        notes: rel.filter(x => x.n > cur).map(x => ({ n: x.n, html: notesHTML(x.body) })).filter(x => x.html) };
+      R.update = { n: top.n, ver: top.ver, url: top.asset.browser_download_url, name: top.asset.name,
+        notes: rel.filter(x => x.n > cur).map(x => ({ n: x.n, ver: x.ver, html: notesHTML(x.body) })).filter(x => x.html) };
       showUpdateNote();
       if (manual || !R.updLater) setTimeout(updatePrompt, manual ? 0 : 700);
       return R.update;
@@ -5128,8 +5139,8 @@ function updatePrompt() {
   whenFree(() => {
     const u = R.update; if (!u || $('.upd-pop')) return;
     const one = u.notes.length === 1;
-    showModal(`<div class="m-pad upd-pop"><h2>StreamMe build ${u.n} is ready</h2><p class="muted" style="margin:0">You have build ${appBuild()}.</p>`
-      + (u.notes.length ? `<div class="rn">${u.notes.map(x => `<h4>${one ? 'What’s new' : 'Build ' + x.n}</h4>${x.html}`).join('')}</div>` : '<div style="height:18px"></div>')
+    showModal(`<div class="m-pad upd-pop"><h2>${verLabel(u.ver, u.n)} ${tr('is ready')}</h2><p class="muted" style="margin:0">${tr('You have')} StreamMe ${esc(appVersionName())}.</p>`
+      + (u.notes.length ? `<div class="rn">${u.notes.map(x => `<h4>${one ? 'What’s new' : x.ver ? esc(x.ver) : 'Build ' + x.n}</h4>${x.html}`).join('')}</div>` : '<div style="height:18px"></div>')
       + `<div class="acts"><button class="btn primary" data-act="install-update">${I.download} Install now</button><button class="btn" data-act="update-later">Later</button></div></div>`, 'small');
   });
 }
@@ -5145,11 +5156,11 @@ async function whatsNew(asked) {
   try {
     const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/tags/build-${cur}`, { cache: 'no-store' });
     if (!r.ok) { if (asked) toast('Couldn’t get the release notes'); return; }
-    const html = notesHTML((await r.json()).body);
-    if (html) whenFree(() => showModal(`<div class="m-pad"><h2>What’s new in build ${cur}</h2><div class="rn">${html}</div><div class="acts"><button class="btn primary" data-act="close-modal">OK</button><button class="btn" data-act="tour">${I.play} Take the tour</button></div></div>`, 'small'));
+    const j = await r.json(), html = notesHTML(j.body), ver = relVer(j.name);
+    if (html) whenFree(() => showModal(`<div class="m-pad"><h2>${ver ? `${tr('What’s new in')} StreamMe ${esc(ver)}` : `What’s new in build ${cur}`}</h2><div class="rn">${html}</div><div class="acts"><button class="btn primary" data-act="close-modal">OK</button><button class="btn" data-act="tour">${I.play} Take the tour</button></div></div>`, 'small'));
   } catch { if (asked) toast('Couldn’t get the release notes'); }
 }
-function updateNoteHTML() { return R.update ? `<div class="notice upd" id="updNote">${I.download}<span>A new version of StreamMe is ready (build ${R.update.n}).</span><button class="btn sm primary" data-act="install-update">Install</button></div>` : ''; }
+function updateNoteHTML() { return R.update ? `<div class="notice upd" id="updNote">${I.download}<span>${tr('A new version of StreamMe is ready:')} ${R.update.ver ? esc(R.update.ver) : 'build ' + R.update.n}</span><button class="btn sm primary" data-act="install-update">Install</button></div>` : ''; }
 function showUpdateNote() { if (R.view === 'home' && !R.q && !$('#updNote')) { const n = $('#notes'); if (n) n.insertAdjacentHTML('afterbegin', updateNoteHTML()); } }
 function installUpdate() {
   if (!R.update) return;
@@ -5388,7 +5399,7 @@ function diagText() {
   const mode = document.documentElement.classList.contains('tv') ? 'TV' : window.ReelboxApp ? (innerWidth <= 640 ? 'phone' : 'tablet/phone landscape') : 'browser';
   const L = [];
   L.push(`StreamMe diagnostics · ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`);
-  L.push(`App: ${nat.app || (window.ReelboxApp ? 'build ' + appBuild() : 'web page')} · library format ${LIB_V}`);
+  L.push(`App: ${window.ReelboxApp ? 'StreamMe ' + appVersionName() : nat.app || 'web page'} · library format ${LIB_V}`);
   if (nat.device) L.push(`Device: ${nat.device} · Android ${nat.android} (SDK ${nat.sdk}) · WebView ${nat.webview || '?'}`);
   else L.push(`Browser: ${navigator.userAgent}`);
   L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${p.uiScale || 'm'} (${z}) · language ${uiLang()}`);

@@ -2,7 +2,34 @@
 
 Every build on `main` is published under [Releases](https://github.com/Xebilon/reelbox-android/releases) with its own "What's new" text, and the app shows that text before you install an update.
 
-## Build 16 · 24 Dec 2026
+From 2.0 on, releases have version numbers: a new main version is 2.0, 3.0…; smaller changes are 2.1, 2.2…; fixes get a letter, like 2.1a. Each release also keeps its build number. Build 16 was version 1.9.
+
+## 2.0 · 24 Dec 2026 · build 17
+
+### Settings and switches
+- **Settings in sections:** Player, picture and sound · Live TV and guide · Films and series · Home and search · Downloads and data · Profiles and parental lock · Features · App. Each opens on its own page, easier with a remote and less scrolling on a phone.
+- **A switch for every feature** in Settings → Features. If something doesn't work, turn that feature off and the rest keeps working. *Show me* takes you to each one.
+- **Picture on screen:** Fit, Zoom, Stretch, or force 16:9 or 4:3. Change it in the player and it's remembered for that channel, film or series.
+
+### Getting started
+- **A short tour** for new users. Take it any time from What's new or Settings → App.
+- **A tip the first time** you open a page, and **About StreamMe** in Settings → App.
+
+### Live TV
+- **Tonight:** what's on this evening on your favourite and recent channels, next to the TV Guide and as a row on Home.
+- **Search finds TV programmes** on your channels too.
+
+### Player (Android app)
+- **Match the frame rate** (on by default on TV boxes): the screen switches to 50 Hz, 24 Hz… to match the video. Phones and tablets can turn it on.
+- **Dolby and DTS passthrough** (off by default) for soundbars and receivers. Off, StreamMe decodes the sound itself.
+- **Cast to a Chromecast** from the player and from films (phones and tablets). No account needed. MKV and AVI can't be cast, and StreamMe says so before trying.
+
+### Phones and TVs
+- **Set up a TV from your phone:** the TV shows a QR code and a code; your phone sends the sign-in, and from StreamMe on the phone also your profiles, My List and settings.
+- **App shortcuts:** hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.
+- **Offline notice** that points you to your downloads, and a **start screen** while the app opens.
+
+## 1.9 · 24 Dec 2026 · build 16
 
 ### Live TV
 - **One row per channel:** versions like "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version: HD first, or HEVC first on devices that decode HEVC in hardware. Tap the small number on the row (or use the channel's menu) to pick a version, and StreamMe remembers it. Change or turn this off in Settings → Channel versions.

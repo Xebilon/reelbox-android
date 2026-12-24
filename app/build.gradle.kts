@@ -5,8 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Each GitHub build gets a higher version number, so a new APK installs over the old one.
+// Each GitHub build gets a higher build number, so a new APK installs over the old one.
 val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+// The version people see: 2.0 for a new main version, 2.1 for smaller changes, 2.1a for fixes (in version.txt)
+val versionText = rootProject.file("version.txt").readText().trim()
 
 android {
     namespace = "app.reelbox"
@@ -17,7 +19,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        versionName = versionText
         ndk {
             // phones, tablets and TV boxes (32-bit and 64-bit ARM)
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
