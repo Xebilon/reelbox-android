@@ -36,8 +36,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import android.graphics.drawable.ColorDrawable
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import java.security.MessageDigest
 
 /**
@@ -48,6 +59,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private var webGone = false
+    // the start screen stays up until the page says it's ready (or 2.5 seconds at most)
+    @Volatile private var pageReady = false
+    private val startedAt = System.currentTimeMillis()
+    private var netCb: ConnectivityManager.NetworkCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     /** The player tells the page what was watched (history, "continue watching", current channel). */
@@ -179,6 +194,8 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        keepStartScreen()
+        watchNetwork()
 
         // keep the page clear of the status bar, navigation bar and camera cut-outs
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -262,7 +279,42 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    /** Keeps the start screen (the StreamMe sun) up until the page is ready, instead of an empty dark screen. */
+    private fun keepStartScreen() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!pageReady && System.currentTimeMillis() - startedAt < 2500) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                window.setBackgroundDrawable(ColorDrawable(Color.parseColor("#0A0A0D")))
+                return true
+            }
+        })
+    }
+
+    /** Tells the page when the network comes and goes, so it can say you're offline. */
+    private fun online(): Boolean = try {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (_: Exception) { true }
+    private val tellNetwork = Runnable { js("window.ReelboxNative && ReelboxNative.onNetwork && ReelboxNative.onNetwork(${online()})") }
+    private fun watchNetwork() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            // wait a moment: switching from Wi-Fi to mobile data loses one network just before the other arrives
+            override fun onAvailable(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
+            override fun onLost(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 24) cm.registerDefaultNetworkCallback(cb)
+            else cm.registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), cb)
+            netCb = cb
+        } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
+        netCb?.let { try { (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } catch (_: Exception) {} }
+        netCb = null
         if (PlaySession.onPlayed === onPlayed) PlaySession.onPlayed = null
         if (!webGone) {
             (web.parent as? ViewGroup)?.removeView(web)
@@ -420,5 +472,29 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
+
+        /** the page has drawn its first screen: the start screen can go */
+        @JavascriptInterface
+        fun ready() { pageReady = true }
+
+        /** shortcuts on the app icon (hold it): [{"id":"live","label":"Live TV"}, …]; an empty list removes them */
+        @JavascriptInterface
+        fun setShortcuts(json: String) {
+            try {
+                val arr = JSONArray(json)
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    val o = arr.getJSONObject(i); val id = o.optString("id")
+                    val icon = when (id) { "search" -> R.drawable.sc_search; "live" -> R.drawable.sc_live; "guide" -> R.drawable.sc_guide; "last" -> R.drawable.sc_last; "downloads" -> R.drawable.sc_downloads; else -> return@mapNotNull null }
+                    ShortcutInfoCompat.Builder(this@MainActivity, id)
+                        .setShortLabel(o.optString("label").ifEmpty { id })
+                        .setIcon(IconCompat.createWithResource(this@MainActivity, icon))
+                        .setIntent(Intent(this@MainActivity, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra("open", "view:$id"))
+                        .setRank(i)
+                        .build()
+                }
+                if (list.isEmpty()) ShortcutManagerCompat.removeAllDynamicShortcuts(this@MainActivity)
+                else ShortcutManagerCompat.setDynamicShortcuts(this@MainActivity, list)
+            } catch (_: Exception) {}
+        }
     }
 }

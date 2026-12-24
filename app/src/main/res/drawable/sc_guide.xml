@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app shortcut icon: a white symbol on a StreamMe-red circle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#EF2D56" android:pathData="M24,2 A22,22 0 1,1 24,46 A22,22 0 1,1 24,2 Z" />
+    <group android:scaleX="1.05" android:scaleY="1.05" android:translateX="11.4" android:translateY="11.4">
+        <path android:pathData="M5,4 H19 A2,2 0 0,1 21,6 V19 A2,2 0 0,1 19,21 H5 A2,2 0 0,1 3,19 V6 A2,2 0 0,1 5,4 Z" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M3,9 H21 M8,2 V6 M16,2 V6 M7,13 H11 M7,17 H14 M14,13 H17" android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

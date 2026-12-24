@@ -976,8 +976,69 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
 .sw-dep.hidden{display:none}
 .feat-intro{font-size:14px;margin:0 0 14px;line-height:1.5}
 .seg.pic button{min-width:52px}
+.sw-show{display:inline-flex;align-items:center;gap:4px;margin:-6px 0 10px 6px;padding:4px 8px;border-radius:7px;font-size:13px;font-weight:650;color:var(--accent2)}
+.sw-show svg{width:14px;height:14px}
+.sw-show:hover{background:var(--surface2)}
+.sw-show[hidden]{display:none}
+.sw-box > .sw-row:has(+ .sw-show:not([hidden])){border-bottom:0}
+/* getting started */
+.modal.tour-m{width:min(560px,94vw)}
+.tour{text-align:center;padding:34px 30px 26px!important}
+.tour h2{margin:16px 0 10px;font-size:24px}
+.tour p{color:var(--muted);font-size:16px;line-height:1.55;margin:0 auto;max-width:440px;min-height:4.6em}
+.tour-ic,.tour-logo{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,92,127,.35),rgba(239,45,86,.12));color:var(--accent)}
+.tour-ic svg{width:40px;height:40px}
+.tour-logo svg{width:54px;height:54px}
+.tour-dots{display:flex;gap:7px;justify-content:center;margin:20px 0 18px}
+.tour-dots i{width:7px;height:7px;border-radius:4px;background:var(--line);transition:width .2s,background .2s}
+.tour-dots i.on{width:22px;background:var(--accent)}
+.tour-acts{justify-content:center;flex-wrap:wrap}
+.tour-acts .btn svg{width:16px;height:16px}
+.tip-card{position:fixed;left:0;right:0;margin:0 auto;bottom:24px;width:fit-content;z-index:300;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));padding:12px 12px 12px 16px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;box-shadow:var(--shadow);animation:tipIn .3s ease;transition:opacity .3s,transform .3s}
+.tip-card.out{opacity:0;transform:translateY(12px)}
+.tip-card p{margin:0;font-size:14.5px;line-height:1.45;flex:1}
+.tip-ic{color:var(--accent);display:flex}
+.tip-ic svg{width:20px;height:20px}
+@keyframes tipIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (max-width:640px){ .tip-card{bottom:76px} .tour{padding:28px 18px 20px!important} .tour p{font-size:15px} }
+.about{margin:0 0 12px}
+.about-logo{display:flex;align-items:center;gap:10px;margin:4px 0 6px}
+.about-logo .lm{display:flex;width:36px;height:36px}
+.about-logo .lm svg{width:36px;height:36px}
+.about-logo .wm{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.about-logo .wm b{color:var(--accent)}
+.about p{margin:6px 0;line-height:1.5}
+/* tonight and programmes in search */
+.tonight-page .tn-win{font-size:15px;font-weight:600;margin-left:6px}
+.tn-sub{margin:-4px 0 16px;font-size:14px}
+.tn-hour{font-size:13px;letter-spacing:.8px;color:var(--muted);margin:18px 0 6px;font-weight:700}
+.tn-list{display:flex;flex-direction:column;gap:4px;max-width:900px}
+.tn-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:10px;background:var(--surface);text-align:left;color:var(--text)}
+.tn-row:hover{background:var(--surface2)}
+.tn-row .tm{flex:none;width:74px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;display:flex;flex-direction:column;gap:1px}
+.tn-row .tm small{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-row .live-dot{font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 6px;border-radius:4px;background:var(--live);color:#fff;width:max-content}
+.tn-logo{flex:none;width:52px;height:34px;border-radius:6px;background:linear-gradient(145deg,#1f1f29,#15151b);display:grid;place-items:center;overflow:hidden}
+.tn-logo img{max-width:86%;max-height:80%;object-fit:contain}
+.tn-logo i{font-style:normal;font-weight:800;color:var(--muted);font-size:14px}
+.tn-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tn-t b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-t .muted{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-rem{color:var(--accent);display:flex}
+.tn-rem svg{width:18px;height:18px}
+.tcard .tn-time{position:absolute;top:8px;left:8px;font-size:12px;font-weight:800;padding:3px 7px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff;font-variant-numeric:tabular-nums}
+.tcard .s{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-guide{margin-bottom:24px}
+#qGuide .sec-head{display:flex;align-items:baseline;gap:12px}
+#qGuide .more{margin-left:auto;color:var(--accent2);font-weight:650;font-size:14px}
+@media (max-width:640px){ .tn-row{gap:10px;padding:9px 10px} .tn-row .tm{width:64px;font-size:13px} .tn-logo{width:44px;height:30px} }
+/* offline */
+#offBar{position:fixed;left:0;right:0;margin:0 auto;top:calc(var(--top) + 8px);width:fit-content;max-width:calc(100vw - 24px);z-index:120;display:flex;align-items:center;gap:12px;padding:9px 10px 9px 14px;border-radius:12px;background:#3a2a07;border:1px solid #6b4d0c;color:#ffe2a6;font-size:14px;box-shadow:var(--shadow)}
+#offBar .ob-ic{display:flex}
+#offBar .ob-ic svg{width:20px;height:20px}
+@media (max-width:640px){ #offBar{top:auto;bottom:76px} }
 /* features that are turned off */
-.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
+.no-tonight #nav a[data-v=tonight],.no-tonight .lt-tabs a[href="#tonight"],.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
 .no-startOver [data-act=start-over],.no-startOver [data-act=replay-list],.no-startOver [data-act=replay-play],.no-startOver .gl-rp{display:none!important}
 .no-reminders [data-act=remind]{display:none!important}
 .no-surprise [data-act=surprise]{display:none!important}
@@ -1035,6 +1096,7 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
       <a href="#home" data-v="home"><i data-ic="home"></i><span>Home</span></a>
       <a href="#live" data-v="live"><i data-ic="tv"></i><span>Live TV</span></a>
       <a href="#guide" data-v="guide"><i data-ic="guide"></i><span>TV Guide</span></a>
+      <a href="#tonight" data-v="tonight"><i data-ic="moon"></i><span>Tonight</span></a>
       <a href="#movies" data-v="movies"><i data-ic="film"></i><span>Movies</span></a>
       <a href="#series" data-v="series"><i data-ic="series"></i><span>Series</span></a>
       <a href="#mylist" data-v="mylist"><i data-ic="star"></i><span>My List</span></a>
@@ -1055,7 +1117,7 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
   <main id="main"></main>
   <nav class="tabbar" id="tabbar">
     <a href="#home" data-v="home"><i data-ic="home"></i>Home</a>
-    <a href="#live" data-v="live" data-also="guide"><i data-ic="tv"></i>Live TV</a>
+    <a href="#live" data-v="live" data-also="guide tonight"><i data-ic="tv"></i>Live TV</a>
     <a href="#movies" data-v="movies"><i data-ic="film"></i>Movies</a>
     <a href="#series" data-v="series"><i data-ic="series"></i>Series</a>
     <a href="#mylist" data-v="mylist"><i data-ic="star"></i>My List</a>
@@ -1241,7 +1303,9 @@ const I = {
   chevU: sv('<path d="m6 15 6-6 6 6"/>'),
   trash: sv('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'),
   lock: sv('<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
-  restart: sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')
+  restart: sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  moon: sv('<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.6 6.6 0 0 0 11 11z"/>'),
+  wifiOff: sv('<path d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M1.4 9a15 15 0 0 1 4.7-2.9M10.7 5.1A15 15 0 0 1 22.6 9M12 20h.01"/>')
 };
 
 /* ---------- storage ---------- */
@@ -2642,6 +2706,7 @@ function parseServerInput(raw) {
 }
 function showLoginErr(msg) { const e = $('#loginErr'); e.textContent = msg; e.classList.remove('hidden'); }
 function showLoginForm() {
+  setTimeout(appReady, 50);
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#loading').classList.add('hidden'); $('#loginForm').classList.remove('hidden');
 }
@@ -2706,6 +2771,10 @@ function startApp(lib) {
   EpWatch.sync();
   if (Feat.on('countries') && Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
   setTimeout(whatsNew, 2500);
+  Tour.maybe();
+  Offline.set(navigator.onLine === false);
+  setTimeout(syncShortcuts, 3000);
+  appReady();
   setTimeout(() => { if (Feat.on('updates')) checkUpdate(false); }, 4000);
   if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
   if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
@@ -2841,7 +2910,7 @@ function metaBits(it, extra = []) {
 /* =====================================================================
    ROUTING
    ===================================================================== */
-const VIEWS = ['home', 'live', 'guide', 'movies', 'series', 'mylist', 'downloads'];
+const VIEWS = ['home', 'live', 'guide', 'tonight', 'movies', 'series', 'mylist', 'downloads'];
 function route() {
   if (!LIB) return;
   const om = location.hash.match(/^#open=(.+)$/);
@@ -2849,6 +2918,7 @@ function route() {
   let v = location.hash.slice(1) || 'home';
   if (!VIEWS.includes(v)) v = 'home';
   if (v === 'guide' && !Feat.on('guide')) v = 'live';
+  if (v === 'tonight' && !Feat.on('tonight')) v = 'live';
   if (v === 'downloads' && !Downloads.ok()) v = 'home';
   if (R.q) { R.q = ''; $('#q').value = ''; $('#qClear').classList.add('hidden'); }
   if (Player.isDocked() && v !== 'live') Player.close();
@@ -2863,12 +2933,13 @@ function render() {
   if (Player.isDocked()) Player.close();
   cleanupObservers();
   clearInterval(R.heroTimer); clearTimeout(R.dlTimer);
-  $$('#nav a, #tabbar a').forEach(a => a.classList.toggle('active', !R.q && (a.dataset.v === R.view || a.dataset.also === R.view)));
+  $$('#nav a, #tabbar a').forEach(a => a.classList.toggle('active', !R.q && (a.dataset.v === R.view || (a.dataset.also || '').split(' ').includes(R.view))));
   setTimeout(topbarLook);
   const m = $('#main');
   m.dataset.view = R.q ? 'search' : R.view;
   if (R.q) return renderSearch(m);
-  ({ home: renderHome, live: renderLive, guide: renderGuide, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList, downloads: renderDownloads })[R.view](m);
+  ({ home: renderHome, live: renderLive, guide: renderGuide, tonight: renderTonight, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList, downloads: renderDownloads })[R.view](m);
+  Tips.maybe(R.view);
 }
 
 /* ---------- Home ---------- */
@@ -3067,12 +3138,13 @@ function startHeroTimer() {
   }, 9000);
 }
 /* Home rows: each profile can hide rows and change their order */
-const HOME_ROWS = [['continue', 'Continue watching'], ['channels', 'On now and your channels'], ['mylist', 'My List'], ['recent', 'Recently added'], ['because', 'Because you watched'],
+const HOME_ROWS = [['continue', 'Continue watching'], ['channels', 'On now and your channels'], ['tonight', 'Tonight on your channels'], ['mylist', 'My List'], ['recent', 'Recently added'], ['because', 'Because you watched'],
   ['collection', 'Collections'], ['newep', 'New episodes'], ['services', 'From Netflix, Disney+ and more'], ['toprated', 'Top rated'], ['genres', 'Genres and categories']];
 const HomeRows = {
   get() {
     const d = store.get(pkey('homeRows'), null) || {}, ids = HOME_ROWS.map(x => x[0]);
-    const order = (d.order || []).filter(id => ids.includes(id)); ids.forEach(id => { if (!order.includes(id)) order.push(id); });
+    const order = (d.order || []).filter(id => ids.includes(id));
+    ids.forEach((id, i) => { if (!order.includes(id)) { const prev = ids.slice(0, i).reverse().find(x => order.includes(x)); order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, id); } });   // a new row goes where it belongs
     return { order, off: new Set(d.off || []), banner: d.banner !== false };
   },
   set(v) { store.set(pkey('homeRows'), { order: v.order, off: [...v.off], banner: v.banner }); },
@@ -3124,6 +3196,7 @@ function renderHome(m) {
   const recentCh = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 20);
   if (recentCh.length && !onNow.length) ch += rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }, '', I.tv);
   sec.channels = ch;
+  if (LIB.mode === 'api' && Feat.on('tonight')) sec.tonight = '<div id="row-tonight"></div>';
   if (LIB.hasDates && (LIB.movie.length || LIB.series.length)) {
     // movies and series together, newest first
     const fresh = [...LIB.recentMovies.slice(0, 30), ...LIB.recentSeries.slice(0, 30)].sort((a, b) => b.added - a.added).slice(0, 36);
@@ -3160,6 +3233,7 @@ function renderHome(m) {
   parts.push(`<div class="home-end"><button class="btn sm ghost" data-act="home-rows">${I.gear} Customize Home</button></div>`);
   m.innerHTML = parts.join('');
   fillContinue();
+  if ($('#row-tonight')) Tonight.fillRow();
   const on = $('#row-onnow .rail');
   if (on) watchEpg(on, on, '.ncard', 4, (el, it) => { const t = document.createElement('div'); t.innerHTML = nowCardHTML(it); el.innerHTML = t.firstElementChild.innerHTML; });
 
@@ -3237,7 +3311,7 @@ function fillGrid(kind) {
 /* ---------- Live TV ---------- */
 function renderLive(m) {
   validCat('live', 'live');
-  m.innerHTML = `<div class="lt-tabs"><a href="#live" class="active">Channels</a><a href="#guide">TV Guide</a></div><div class="live">
+  m.innerHTML = `${ltTabsHTML('live')}<div class="live">
     <section class="chan-col">
       ${catBarHTML('live', 'live')}
       <div class="chan-head"><div class="mini-search">${I.search}<input id="chanFilter" placeholder="Filter channels" autocomplete="off" aria-label="Filter channels"></div><span class="count" id="chanCount"></span></div>
@@ -3358,7 +3432,7 @@ function renderGuide(m) {
     m.innerHTML = `<div class="page"><h2 class="page-title">TV Guide</h2><div class="empty">${I.tv}<p>The TV guide needs your provider’s login (server, username and password).<br>It isn’t available when you open a playlist file.</p></div></div>`;
     return;
   }
-  m.innerHTML = `<div class="guide-page"><div class="lt-tabs"><a href="#live">Channels</a><a href="#guide" class="active">TV Guide</a></div><div class="guide-top"><h2 class="page-title">TV Guide</h2><span class="muted" id="gdDate"></span><span class="gd-tools"><span class="mini-search gs-box">${I.search}<input id="gsQ" placeholder="Search programmes, e.g. football" autocomplete="off" aria-label="Search the TV Guide"></span><span id="gdNav" class="gd-nav hidden"><button class="btn sm" data-act="guide-shift" data-h="-3">‹ Earlier</button><button class="btn sm hidden" id="gdNowBtn" data-act="guide-shift" data-h="0">Now</button><button class="btn sm" data-act="guide-shift" data-h="3">Later ›</button></span></span></div><div id="gsRes" class="gs-res hidden"></div>${catBarHTML('live', 'guide')}<div id="guideBody"></div></div>`;
+  m.innerHTML = `<div class="guide-page">${ltTabsHTML('guide')}<div class="guide-top"><h2 class="page-title">TV Guide</h2><span class="muted" id="gdDate"></span><span class="gd-tools"><span class="mini-search gs-box">${I.search}<input id="gsQ" placeholder="Search programmes, e.g. football" autocomplete="off" aria-label="Search the TV Guide"></span><span id="gdNav" class="gd-nav hidden"><button class="btn sm" data-act="guide-shift" data-h="-3">‹ Earlier</button><button class="btn sm hidden" id="gdNowBtn" data-act="guide-shift" data-h="0">Now</button><button class="btn sm" data-act="guide-shift" data-h="3">Later ›</button></span></span></div><div id="gsRes" class="gs-res hidden"></div>${catBarHTML('live', 'guide')}<div id="guideBody"></div></div>`;
   $('#gsQ').addEventListener('input', debounce(e => guideSearch(e.target.value), 450));
   fillGuide();
 }
@@ -3485,7 +3559,9 @@ function renderSearch(m) {
   m.innerHTML = `<div class="page"><h2 class="page-title">Results for “${esc(R.q)}”</h2>`
     + chips + (fuzzy && total ? '<p class="muted" style="margin:-6px 0 14px">No exact matches — showing close spellings.</p>' : '')
     + (total ? (show('movie') ? sec('Movies', res.movie) : '') + (show('series') ? sec('Series', res.series) : '') + (show('live') ? sec('Live channels', res.live, 'chans') : '')
-      : `<div class="empty">${I.search}<p>No matches for “${esc(R.q)}”.<br>Try fewer words or a different spelling.</p></div>`) + '</div>';
+      : `<div class="empty">${I.search}<p>No matches for “${esc(R.q)}”.<br>Try fewer words or a different spelling.</p></div>`)
+    + (Feat.on('guideSearch') && LIB.mode === 'api' && f === 'all' ? '<div id="qGuide"></div>' : '') + '</div>';
+  if ($('#qGuide')) searchGuide(R.q);
 }
 let _rqT = 0;
 function setSearch(q) {
@@ -3685,7 +3761,7 @@ const SV = {
 /* 2.0: settings sections and feature switches */
 for (const [k, v] of Object.entries({
   'Player, picture and sound': 'Spelare, bild och ljud', 'Picture, subtitles, languages and the buttons in the player': 'Bild, undertexter, språk och knapparna i spelaren',
-  'Live TV and guide': 'Live-tv och tablå', 'Stream format, countries, channel versions and the guide': 'Strömformat, länder, kanalversioner och tablån',
+  'Live TV and guide': 'Live-TV och TV-guide', 'Stream format, countries, channel versions and the guide': 'Strömformat, länder, kanalversioner och TV-guiden',
   'Films and series': 'Filmer och serier', 'Versions, merging and hidden titles': 'Versioner, sammanslagning och dolda titlar',
   'Home and search': 'Hem och sök', 'Home rows, the banner, voice search and where StreamMe starts': 'Raderna på Hem, bannern, röstsök och var StreamMe startar',
   'Downloads and data': 'Nedladdningar och data', 'Downloads, mobile data and storage': 'Nedladdningar, mobildata och lagring',
@@ -3702,7 +3778,7 @@ for (const [k, v] of Object.entries({
   'Shows the picture size, codecs, sound and bitrate of what’s playing.': 'Visar bildstorlek, kodekar, ljud och bithastighet för det som spelas.',
   'Remember the picture per title': 'Kom ihåg bilden per titel', 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.': 'När du ändrar bilden (Anpassa, Zooma…) i spelaren sparas den för kanalen, filmen eller serien.',
   'Remember languages': 'Kom ihåg språk', 'Picks the audio and subtitle languages you chose last time.': 'Väljer de ljud- och undertextspråk du valde förra gången.',
-  'TV guide and programme info': 'Tablå och programinfo', 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.': 'Tablåsidan och vad som sänds nu och sedan på dina kanaler. Stäng av den om leverantörens tablå är långsam eller fel.',
+  'TV guide and programme info': 'TV-guide och programinfo', 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.': 'TV-guiden och vad som sänds nu och sedan på dina kanaler. Stäng av den om leverantörens tablå är långsam eller fel.',
   'Start over and replay': 'Börja om och repris', 'Watch a programme from its start, or one that was on earlier, on channels your provider records.': 'Se ett program från början, eller ett som sändes tidigare, på kanaler som leverantören spelar in.',
   'Programme reminders': 'Programpåminnelser', 'A reminder a minute before a programme you picked starts.': 'En påminnelse en minut innan ett program du valt börjar.',
   'Channel versions as one': 'Kanalversioner som en', 'Only channels from the countries you chose are shown.': 'Bara kanaler från länderna du valt visas.',
@@ -3721,13 +3797,95 @@ for (const [k, v] of Object.entries({
   'Turn on': 'Slå på', 'first.': 'först.', 'on': 'på', 'off': 'av',
   'Picture on screen': 'Bild på skärmen', 'Fit': 'Anpassa', 'Zoom': 'Zooma', 'Stretch': 'Sträck ut',
   'Fit shows the whole picture, with black bars if needed. Zoom fills the screen and trims the edges. Stretch fills the screen and changes the shape. 16:9 and 4:3 force that shape, for channels that send the wrong one. You can also change it in the player.': 'Anpassa visar hela bilden, med svarta kanter om det behövs. Zooma fyller skärmen och klipper kanterna. Sträck ut fyller skärmen och ändrar formen. 16:9 och 4:3 tvingar fram den formen, för kanaler som skickar fel. Du kan också ändra det i spelaren.',
-  'Sound and languages': 'Ljud och språk', 'While watching': 'Medan du tittar', 'Channels': 'Kanaler', 'TV guide': 'Tablå', 'Plays': 'Spelar',
+  'Sound and languages': 'Ljud och språk', 'While watching': 'Medan du tittar', 'Channels': 'Kanaler', 'TV guide': 'TV-guide', 'Plays': 'Spelar',
   'Hidden titles': 'Dolda titlar', 'Details and posters': 'Detaljer och affischer', 'Search': 'Sök', 'Voice search isn’t available on this device.': 'Röstsök finns inte på den här enheten.',
   'Mobile data': 'Mobildata', 'Profiles': 'Profiler', 'Everyone gets their own My List, history and Home. A kids profile shows only kids and family categories.': 'Alla får sin egen Min lista, historik och Hem. En barnprofil visar bara barn- och familjekategorier.',
   'Every feature can be turned off. If something doesn’t work, turn that feature off and the rest of StreamMe keeps working. The switches are for this device.': 'Alla funktioner kan stängas av. Om något inte fungerar stänger du av den funktionen, så fungerar resten av StreamMe som vanligt. Inställningarna gäller den här enheten.',
   'Turn everything back to normal': 'Återställ allt till det vanliga', 'Every feature is back to normal': 'Alla funktioner är som vanligt igen', 'Updates': 'Uppdateringar',
   'Resume positions, Continue watching and Last played are stored only on this device.': 'Var du var, Fortsätt titta och Senast spelat sparas bara på den här enheten.',
   'Play next': 'Spela nästa', 'Picture, speed and sleep timer': 'Bild, hastighet och insomningstimer', 'Picture': 'Bild', 'Speed': 'Hastighet'
+})) if (!(k in SV)) SV[k] = v;
+/* 2.0: getting started */
+for (const [k, v] of Object.entries({
+"Welcome to StreamMe": "Välkommen till StreamMe",
+"Films, series and live TV from your provider, all in one place. Here’s a quick look around. It takes a minute.": "Filmer, serier och live-TV från din leverantör, samlat på ett ställe. Här är en snabb rundtur. Den tar en minut.",
+"Find your way": "Hitta rätt",
+"The tabs at the bottom take you to Home, Live TV, Movies, Series and My List. Your profile and Settings are in the last tab.": "Flikarna längst ner tar dig till Hem, Live-TV, Filmer, Serier och Min lista. Din profil och Inställningar finns under den sista fliken.",
+"Press left for the menu: Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.": "Tryck vänster för menyn: Hem, Live-TV, TV-guide, Filmer, Serier och Min lista. Sök finns högst upp. Din profil och Inställningar finns bakom bilden uppe till höger.",
+"The menu on the left takes you to Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.": "Menyn till vänster tar dig till Hem, Live-TV, TV-guide, Filmer, Serier och Min lista. Sök finns högst upp. Din profil och Inställningar finns bakom bilden uppe till höger.",
+"Live TV and the guide": "Live-TV och TV-guiden",
+"More on everything": "En meny för allt",
+"Press the Menu key on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Tryck på menyknappen på en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
+"Right-click a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Högerklicka på en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
+"Hold a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Håll in en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
+"In the player": "I spelaren",
+"Press OK while watching for the controls. The ⋯ button has the picture (Fit, Zoom…), speed, sleep timer, sound sync and stream info.": "Tryck OK medan du tittar för kontrollerna. Knappen ⋯ har bilden (Anpassa, Zooma…), hastighet, insomningstimer, ljudsynk och strömninfo.",
+"Space pauses, the arrows skip and F is fullscreen. The ⚙ button has the picture (Fit, Zoom…), speed, sleep timer and stream info.": "Mellanslag pausar, pilarna hoppar och F ger helskärm. Knappen ⚙ har bilden (Anpassa, Zooma…), hastighet, insomningstimer och strömninfo.",
+"Tap for the controls. Swipe on the left for brightness and on the right for volume, and double-tap the sides to skip. The ⋯ button has the picture, speed, sleep timer, sound sync and the touch lock.": "Tryck för kontrollerna. Svep till vänster för ljusstyrka och till höger för volym, och dubbeltryck på sidorna för att hoppa. Knappen ⋯ har bilden, hastighet, insomningstimer, ljudsynk och pekskärmslåset.",
+"Make it yours": "Gör den till din",
+"Add a profile for everyone, choose your Home rows and channel countries, and turn any feature on or off in Settings → Features.": "Lägg till en profil för alla, välj raderna på Hem och kanalländerna, och slå på eller av vilken funktion som helst i Inställningar → Funktioner.",
+"Start watching": "Börja titta",
+"See all features": "Se alla funktioner",
+"Skip the tour": "Hoppa över rundturen",
+"Continue": "Fortsätt",
+"Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Tryck på menyknappen på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
+"Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Högerklicka på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
+"Hold a channel for Favorites, your lists and its versions.": "Håll in en kanal för Favoriter, dina listor och dess versioner.",
+"Pick a programme to read about it, set a reminder or watch it from the start.": "Välj ett program för att läsa om det, ställa in en påminnelse eller se det från början.",
+"Press the Menu key on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Tryck på menyknappen på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
+"Right-click a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Högerklicka på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
+"Hold a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Håll in en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
+"Press the Menu key on a poster for My List and Hide. Series you follow get a New episodes badge.": "Tryck på menyknappen på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
+"Right-click a poster for My List and Hide. Series you follow get a New episodes badge.": "Högerklicka på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
+"Hold a poster for My List and Hide. Series you follow get a New episodes badge.": "Håll in en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
+"Films and series you add with + are here. Channels you star go to Favorites in Live TV.": "Filmer och serier du lägger till med + finns här. Kanaler du stjärnmärker hamnar i Favoriter under Live-TV.",
+"Several versions of a title? Pick one with Versions, or set your language and quality once in Settings → Films and series.": "Flera versioner av en titel? Välj en med Versioner, eller ställ in språk och kvalitet en gång i Inställningar → Filmer och serier.",
+"Got it": "Uppfattat",
+"About StreamMe": "Om StreamMe",
+"StreamMe for the web browser": "StreamMe för webbläsaren",
+"StreamMe has no servers of its own and collects nothing. It talks to your provider, to the picture sites your provider links to, and to GitHub to look for updates.": "StreamMe har inga egna servrar och samlar inte in något. Appen pratar med din leverantör, med bildsajterna som leverantören länkar till och med GitHub för att leta efter uppdateringar.",
+"Made with Media3 ExoPlayer, libVLC, FFmpeg, hls.js and mpegts.js. Source code: github.com/Xebilon/reelbox-android": "Byggd med Media3 ExoPlayer, libVLC, FFmpeg, hls.js och mpegts.js. Källkod: github.com/Xebilon/reelbox-android",
+"Take the tour": "Ta rundturen",
+"Show the tips again": "Visa tipsen igen",
+"Tips will show again": "Tipsen visas igen",
+"Tips the first time": "Tips första gången",
+"A short hint the first time you open a page.": "Ett kort tips första gången du öppnar en sida.",
+"Show me": "Visa mig",
+"Couldn’t get the release notes": "Kunde inte hämta versionsinformationen",
+"Press OK on a channel to watch. Channel up and down zap, and the number keys jump straight to a channel. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Tryck OK på en kanal för att titta. Kanal upp och ner byter kanal, och sifferknapparna hoppar direkt till en kanal. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare.",
+"Pick a channel to watch. Up and down zap, and typing a number jumps straight to a channel. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Välj en kanal för att titta. Upp och ner byter kanal, och skriver du ett nummer hoppar du direkt till en kanal. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare.",
+"Tap a channel to watch. In the player, the arrows zap and the list button shows all channels. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Tryck på en kanal för att titta. I spelaren byter pilarna kanal och listknappen visar alla kanaler. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare."
+})) if (!(k in SV)) SV[k] = v;
+/* 2.0: tonight, search, offline, shortcuts */
+for (const [k, v] of Object.entries({
+"Tonight": "I kväll",
+"Tomorrow evening": "I morgon kväll",
+"Tonight on your channels": "I kväll på dina kanaler",
+"Tomorrow evening on your channels": "I morgon kväll på dina kanaler",
+"What’s on this evening on your favourite and recent channels, as a page and a row on Home.": "Vad som sänds i kväll på dina favoritkanaler och senaste kanaler, som en sida och en rad på Hem.",
+"TV programmes in search": "TV-program i sökningen",
+"Search also looks through the TV guide of your channels.": "Sökningen letar också i TV-guiden för dina kanaler.",
+"Offline notice": "Besked utan nätverk",
+"Says when the network is gone, and points you to your downloads.": "Säger till när nätverket är borta och visar vägen till dina nedladdningar.",
+"App shortcuts": "Appgenvägar",
+"Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.": "Håll in StreamMe-ikonen för Sök, Live-TV, TV-guide och din senaste kanal.",
+"NOW": "NU",
+"On your favourite and recent channels.": "På dina favoritkanaler och senaste kanaler.",
+"Add channels to Favorites to see what’s on them tonight. Until then, here are the first channels in your list.": "Lägg till kanaler i Favoriter för att se vad som sänds på dem i kväll. Tills dess visas de första kanalerna i din lista.",
+"Looking through your channels…": "Letar igenom dina kanaler…",
+"The TV guide needs your provider’s login.": "TV-guiden behöver inloggningen hos din leverantör.",
+"Nothing listed for this evening yet.": "Inget i tablån för i kväll än.",
+"The guide usually fills in during the day.": "Tablån fylls oftast på under dagen.",
+"On TV": "På TV",
+"Looking through the TV guide…": "Letar i TV-guiden…",
+"Search the whole TV guide": "Sök i hela TV-guiden",
+"You’re offline.": "Du är offline.",
+"Your downloads still play.": "Dina nedladdningar går fortfarande att spela.",
+"StreamMe reconnects by itself when the network is back.": "StreamMe ansluter igen av sig självt när nätverket är tillbaka.",
+"You’re back online": "Du är online igen",
+"Last channel": "Senaste kanalen",
+"Search": "Sök",
+"Reminder set": "Påminnelse inställd"
 })) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
@@ -3826,6 +3984,7 @@ const FEATS = [
   { id: 'countries', sec: 'live', name: 'Channel countries', desc: 'Only channels from the countries you chose are shown.', re: true },
   { id: 'chanLists', sec: 'live', name: 'Your channel lists', desc: 'Lists of your own, like Sport or News, next to Favorites.' },
   { id: 'numKeys', sec: 'live', name: 'Jump by channel number', desc: 'Type a channel number with the remote or the keyboard to go straight to it.' },
+  { id: 'tonight', sec: 'live', name: 'Tonight on your channels', desc: 'What’s on this evening on your favourite and recent channels, as a page and a row on Home.', needs: 'guide' },
   // films and series
   { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
     get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
@@ -3838,13 +3997,26 @@ const FEATS = [
   { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
   { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
   { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
+  { id: 'guideSearch', sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
   // downloads and data
   { id: 'downloads', sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
   { id: 'dataSaver', sec: 'data', name: 'Mobile data saver', desc: 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.',
     get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
   // the app
-  { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: inApp }
+  { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: inApp, show: () => checkUpdate(true) },
+  { id: 'tips', sec: 'app', name: 'Tips the first time', desc: 'A short hint the first time you open a page.' },
+  { id: 'offline', sec: 'app', name: 'Offline notice', desc: 'Says when the network is gone, and points you to your downloads.' },
+  { id: 'shortcuts', sec: 'app', name: 'App shortcuts', desc: 'Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.', avail: () => touchApp() && typeof window.ReelboxApp.setShortcuts === 'function' }
 ];
+/* where "Show me" on the Features page takes you */
+const FEAT_SHOW = {
+  guide: () => go('guide'), startOver: () => go('live'), reminders: () => go('guide'), chanMerge: () => go('live'),
+  countries: () => Countries.pick(false), chanLists: () => go('live'), merge: () => go('movies'), badges: () => go('movies'),
+  moreLike: () => { const it = (LIB.movieU || []).find(x => x.logo && Genres.get(x)) || (LIB.movieU || [])[0]; if (it) openMovie(it); },
+  newEps: () => go('mylist'), hero: () => go('home'), focusBg: () => go('home'), surprise: () => surprise(''),
+  voice: () => { go('home'); setTimeout(() => { const q = $('#q'); q && q.focus(); }, 300); }, downloads: () => go('downloads'),
+  updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
+};
 const Feat = (() => {
   const by = new Map(FEATS.map(f => [f.id, f]));
   let o = null;
@@ -3859,6 +4031,8 @@ const Feat = (() => {
     R.needRender = true;
     if (f.id === 'reminders' || f.id === 'guide') on('reminders') ? Reminders.sync() : Reminders.cancelAll();
     if (f.id === 'newEps') EpWatch.sync();
+    if (['shortcuts', 'guide', 'downloads'].includes(f.id)) syncShortcuts();
+    if (f.id === 'offline') Offline.draw();
   }
   function set(id, v) {
     const f = by.get(id); if (!f) return;
@@ -3880,6 +4054,232 @@ function applyFeatures() {
   const h = document.documentElement;
   for (const f of FEATS) h.classList.toggle('no-' + f.id, !Feat.on(f.id));
   const mic = $('#micBtn'); if (mic) mic.classList.toggle('hidden', !(Voice.available() && Feat.on('voice')));
+}
+/* =====================================================================
+   GETTING STARTED — a short tour after signing in, tips the first time you open a page,
+   and "Show me" on the Features page
+   ===================================================================== */
+const devKind = () => isTvUi() ? 'tv' : !inApp() ? 'pc' : 'touch';
+const byDev = o => o[devKind()];
+const Tour = {
+  steps() {
+    const k = devKind(), phone = window.innerWidth <= 640;
+    return [
+      { ic: 'logo', t: 'Welcome to StreamMe', p: 'Films, series and live TV from your provider, all in one place. Here’s a quick look around. It takes a minute.' },
+      { ic: 'home', t: 'Find your way', p: phone ? 'The tabs at the bottom take you to Home, Live TV, Movies, Series and My List. Your profile and Settings are in the last tab.'
+        : k === 'tv' ? 'Press left for the menu: Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.'
+        : 'The menu on the left takes you to Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.' },
+      { ic: 'tv', t: 'Live TV and the guide', p: (k === 'tv' ? 'Press OK on a channel to watch. Channel up and down zap, and the number keys jump straight to a channel.' : k === 'pc' ? 'Pick a channel to watch. Up and down zap, and typing a number jumps straight to a channel.' : 'Tap a channel to watch. In the player, the arrows zap and the list button shows all channels.')
+        + ' The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.' },
+      { ic: 'list', t: 'More on everything', p: byDev({ tv: 'Press the Menu key on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', pc: 'Right-click a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', touch: 'Hold a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.' }) },
+      { ic: 'play', t: 'In the player', p: k === 'tv' ? 'Press OK while watching for the controls. The ⋯ button has the picture (Fit, Zoom…), speed, sleep timer, sound sync and stream info.'
+        : k === 'pc' ? 'Space pauses, the arrows skip and F is fullscreen. The ⚙ button has the picture (Fit, Zoom…), speed, sleep timer and stream info.'
+        : 'Tap for the controls. Swipe on the left for brightness and on the right for volume, and double-tap the sides to skip. The ⋯ button has the picture, speed, sleep timer, sound sync and the touch lock.' },
+      { ic: 'spark', t: 'Make it yours', p: 'Add a profile for everyone, choose your Home rows and channel countries, and turn any feature on or off in Settings → Features.' }
+    ];
+  },
+  open(i = 0) {
+    const st = this.steps(); i = Math.max(0, Math.min(st.length - 1, i));
+    const s = st[i], last = i === st.length - 1;
+    const art = s.ic === 'logo' ? `<span class="tour-logo">${logoSVG(false)}</span>` : `<span class="tour-ic">${I[s.ic] || ''}</span>`;
+    const html = `<div class="m-pad tour" data-i="${i}">${art}<h2>${s.t}</h2><p>${s.p}</p>`
+      + `<div class="tour-dots" aria-hidden="true">${st.map((_, j) => `<i${j === i ? ' class="on"' : ''}></i>`).join('')}</div>`
+      + `<div class="acts tour-acts">${last ? `<button class="btn primary" data-tour="done">${I.play} Start watching</button><button class="btn" data-tour="features">${I.spark} See all features</button>`
+        : `<button class="btn primary" data-tour="next">Continue ${I.chevR}</button>`}${i > 0 ? `<button class="btn" data-tour="back">${I.chevL} Back</button>` : ''}${last ? '' : `<button class="btn ghost" data-tour="skip">Skip the tour</button>`}</div></div>`;
+    store.set('tourDone', 1);
+    const cur = $('.modal .tour');
+    if (cur) { const m = cur.closest('.modal'); cur.outerHTML = translateHTML(html); const f = $('[data-tour=next], [data-tour=done]', m); if (f && document.documentElement.classList.contains('kbd')) f.focus({ preventScroll: true }); return; }
+    const m = showModal(html, 'small tour-m');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-tour]'); if (!b) return;
+      const n = +($('.tour', m) || {}).dataset?.i || 0, a = b.dataset.tour;
+      if (a === 'next') this.open(n + 1); else if (a === 'back') this.open(n - 1);
+      else { closeModal(); if (a === 'features') Panel.open('set:features'); }
+    });
+  },
+  maybe() {   // once per device, for someone new; people who used StreamMe before get it from What's new
+    if (store.get('tourDone', 0)) return;
+    if (Hist.list().length || Fav._l.length || store.get('seenBuild', 0)) { store.set('tourDone', 1); return; }
+    setTimeout(() => whenFree(() => { if (!store.get('tourDone', 0)) this.open(0); }), 1800);
+  }
+};
+const translateHTML = h => { if (uiLang() !== 'sv') return h; const t = document.createElement('div'); t.innerHTML = h; translateTree(t); return t.innerHTML; };
+const TIPS = {
+  live: () => byDev({ tv: 'Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', pc: 'Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', touch: 'Hold a channel for Favorites, your lists and its versions.' }),
+  guide: () => 'Pick a programme to read about it, set a reminder or watch it from the start.',
+  movies: () => byDev({ tv: 'Press the Menu key on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', pc: 'Right-click a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', touch: 'Hold a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.' }),
+  series: () => byDev({ tv: 'Press the Menu key on a poster for My List and Hide. Series you follow get a New episodes badge.', pc: 'Right-click a poster for My List and Hide. Series you follow get a New episodes badge.', touch: 'Hold a poster for My List and Hide. Series you follow get a New episodes badge.' }),
+  mylist: () => 'Films and series you add with + are here. Channels you star go to Favorites in Live TV.',
+  details: () => 'Several versions of a title? Pick one with Versions, or set your language and quality once in Settings → Films and series.'
+};
+const Tips = {
+  seen: () => new Set(store.get('tips', [])),
+  maybe(id) {
+    if (!Feat.on('tips') || !TIPS[id] || !store.get('tourDone', 0) || this.seen().has(id) || $('.tip-card')) return;
+    setTimeout(() => {
+      if ($('.modal-wrap') && id !== 'details' || Panel.isOpen() || Player.isOverlay() || $('.tip-card')) return;
+      const s = this.seen(); if (s.has(id)) return; s.add(id); store.set('tips', [...s]);
+      const t = document.createElement('div'); t.className = 'tip-card'; t.setAttribute('role', 'status');
+      t.innerHTML = `<span class="tip-ic">${I.info}</span><p>${esc(tr(TIPS[id]()))}</p><button class="btn sm" data-tip="ok">${tr('Got it')}</button>`;
+      document.body.appendChild(t);
+      const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+      t.querySelector('[data-tip]').addEventListener('click', bye);
+      setTimeout(bye, 14000);
+    }, 900);
+  },
+  reset() { store.del('tips'); }
+};
+/* =====================================================================
+   TONIGHT — what's on this evening on your channels (a page and a row on Home)
+   ===================================================================== */
+const Tonight = {
+  win() {
+    const d = new Date(nowMs()); d.setHours(20, 0, 0, 0);
+    let from = d.getTime(), to = from + 3.5 * 3600e3, label = 'Tonight';
+    if (nowMs() >= to - 30 * 60e3) { from += 864e5; to += 864e5; label = 'Tomorrow evening'; }
+    return { from, to, label };
+  },
+  chans(n = 40) {   // your channels: Favorites, your lists and the ones you watched, then the first of the list
+    const out = [], seen = new Set();
+    const add = it => { if (it && itemVisible(it) && !isSepChannel(it) && !seen.has(String(it.id))) { seen.add(String(it.id)); out.push(it); } };
+    Fav.items('live').forEach(add);
+    if (Feat.on('chanLists')) for (const l of ChanLists.all()) l.keys.forEach(k => add(LIB.byKey.get(k)));
+    Hist.list().filter(h => h.k === 'live').forEach(h => add(LIB.byKey.get('live:' + h.id)));
+    const mine = out.length;
+    if (out.length < 12) (R.liveList && R.liveList.length ? R.liveList : LIB.live).slice(0, 60).forEach(add);
+    return { list: out.slice(0, n), mine };
+  },
+  _tok: 0,
+  async load(progress) {
+    const tok = ++this._tok, { from, to } = this.win(), now = nowMs(), { list } = this.chans();
+    const hits = [];
+    for (let i = 0; i < list.length; i += 8) {
+      await Promise.all(list.slice(i, i + 8).map(it => EPG.get(it.id, 30)));
+      if (tok !== this._tok) return null;
+      progress && progress(Math.min(list.length, i + 8), list.length);
+    }
+    for (const it of list) {
+      progList(it.id).forEach((x, i) => {
+        const inWin = x.start >= from && x.start < to, onNow = now >= from && now < to && x.start <= now && x.end > now;
+        if (inWin || onNow) hits.push({ it, x, i });
+      });
+    }
+    return hits.sort((a, b) => a.x.start - b.x.start || list.indexOf(a.it) - list.indexOf(b.it));
+  },
+  rowHTML(h, withDay) {
+    const now = nowMs(), on = h.x.start <= now && h.x.end > now, rem = Feat.on('reminders') && Reminders.has(h.it.id, h.x.start);
+    const day = withDay && new Date(h.x.start).toDateString() !== new Date(now).toDateString() ? `<small>${esc(dayLabel(h.x.start))}</small>` : '';
+    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+    return `<button class="tn-row" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}"><span class="tm">${on ? `<b class="live-dot">${tr('NOW')}</b>` : day + fmtClock(h.x.start)}</span>`
+      + `<span class="tn-logo">${h.it.logo ? imgTag(h.it.logo) : `<i>${initials}</i>`}</span><span class="tn-t"><b>${esc(h.x.title || tr('Untitled'))}</b><span class="muted">${esc(h.it.name)} · ${Math.round((h.x.end - h.x.start) / 60e3)} min</span></span>`
+      + (rem ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '') + `</button>`;
+  },
+  cardHTML(h) {
+    const now = nowMs(), on = h.x.start <= now && h.x.end > now;
+    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+    return `<div class="card ncard tcard" tabindex="0" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}" title="${esc(h.x.title || '')}">`
+      + `<div class="art"><div class="nlogo">${h.it.logo ? imgTag(h.it.logo) : `<span>${initials}</span>`}</div><span class="${on ? 'live-dot' : 'tn-time'}">${on ? tr('NOW') : fmtClock(h.x.start)}</span></div>`
+      + `<div class="t">${esc(h.x.title || tr('Untitled'))}</div><div class="s">${esc(h.it.name)}</div></div>`;
+  },
+  async fillRow() {
+    const box = $('#row-tonight'); if (!box || !Feat.on('tonight') || LIB.mode !== 'api') return;
+    const hits = await this.load(); if (!hits || !box.isConnected) return;
+    const per = new Map(), pick = [];
+    for (const h of hits) { const n = per.get(h.it.id) || 0; if (n < 2) { per.set(h.it.id, n + 1); pick.push(h); } if (pick.length >= 16) break; }
+    if (!pick.length) { box.innerHTML = ''; return; }
+    const w = this.win();
+    box.innerHTML = rowHTML(tr(w.label === 'Tonight' ? 'Tonight on your channels' : 'Tomorrow evening on your channels'), pick.map(h => this.cardHTML(h)).join(''), { view: 'tonight', k: '', cat: '' }, '', I.moon);
+  }
+};
+function ltTabsHTML(v) {
+  return `<div class="lt-tabs"><a href="#live"${v === 'live' ? ' class="active"' : ''}>Channels</a><a href="#guide"${v === 'guide' ? ' class="active"' : ''}>TV Guide</a><a href="#tonight"${v === 'tonight' ? ' class="active"' : ''}>Tonight</a></div>`;
+}
+async function renderTonight(m) {
+  const w = Tonight.win(), { list, mine } = Tonight.chans();
+  m.innerHTML = `<div class="page tonight-page">${ltTabsHTML('tonight')}<h2 class="page-title">${w.label} <span class="muted tn-win">${fmtClock(w.from)}–${fmtClock(w.to)}</span></h2>`
+    + `<p class="muted tn-sub">${mine ? tr('On your favourite and recent channels.') : tr('Add channels to Favorites to see what’s on them tonight. Until then, here are the first channels in your list.')}</p>`
+    + `<div id="tnList"><p class="muted">${tr('Looking through your channels…')}</p></div></div>`;
+  if (LIB.mode !== 'api' || !list.length) { $('#tnList').innerHTML = `<div class="empty">${I.moon}<p>${tr('The TV guide needs your provider’s login.')}</p></div>`; return; }
+  const hits = await Tonight.load((d, t) => { const b = $('#tnList p'); if (b) b.textContent = `${tr('Looking through your channels…')} ${d}/${t}`; });
+  const box = $('#tnList'); if (!hits || !box || R.view !== 'tonight') return;
+  if (!hits.length) { box.innerHTML = `<div class="empty">${I.moon}<p>${tr('Nothing listed for this evening yet.')}</p><small>${tr('The guide usually fills in during the day.')}</small></div>`; return; }
+  let html = '', hour = -1;
+  for (const h of hits) {
+    const hh = new Date(Math.max(h.x.start, w.from)).getHours();
+    if (hh !== hour) { hour = hh; html += `<h3 class="tn-hour">${fmtClock(new Date(Math.max(h.x.start, w.from)).setMinutes(0, 0, 0))}</h3>`; }
+    html += Tonight.rowHTML(h);
+  }
+  box.innerHTML = `<div class="tn-list">${html}</div>`;
+}
+
+/* =====================================================================
+   ONE SEARCH — programmes from the TV guide of your channels, below the other results
+   ===================================================================== */
+let _qgTok = 0;
+async function searchGuide(q) {
+  const box = $('#qGuide'); if (!box) return;
+  const terms = norm(q).trim().split(/\s+/).filter(t => t.length > 1), tok = ++_qgTok;
+  if (!terms.length || norm(q).trim().length < 3) { box.innerHTML = ''; return; }
+  const { list } = Tonight.chans(120), now = nowMs(), hits = [];
+  box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')}</h3></div><p class="muted">${tr('Looking through the TV guide…')}</p>`;
+  for (let i = 0; i < list.length; i += 20) {
+    await Promise.all(list.slice(i, i + 20).map(it => EPG.get(it.id, 24)));
+    if (tok !== _qgTok || !box.isConnected) return;
+  }
+  for (const it of list) progList(it.id).forEach((x, i) => { if ((x.end > now || it.arc) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x, i }); });
+  hits.sort((a, b) => (a.x.end <= now) - (b.x.end <= now) || a.x.start - b.x.start);
+  if (!hits.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')} <span class="muted">${fmtNum(hits.length)}</span></h3>${Feat.on('guide') ? `<button class="more" data-act="gs-full" data-q="${esc(q)}">${tr('Search the whole TV guide')} ›</button>` : ''}</div>`
+    + `<div class="tn-list q-guide">${hits.slice(0, 12).map(h => Tonight.rowHTML(h, true)).join('')}</div>`;
+}
+
+/* =====================================================================
+   OFFLINE — say so, and point to the downloads
+   ===================================================================== */
+const Offline = {
+  on: false,
+  set(off) {
+    off = !!off; const was = this.on; this.on = off;
+    document.documentElement.classList.toggle('offline', off);
+    this.draw();
+    if (was && !off && LIB && Feat.on('offline')) toast('You’re back online');
+  },
+  draw() {
+    let b = $('#offBar');
+    if (!this.on || !Feat.on('offline') || $('#app').classList.contains('hidden')) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'offBar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    const dl = Downloads.ok() && Downloads.list().some(d => d.state === 'done');
+    b.innerHTML = `<span class="ob-ic">${I.wifiOff}</span><span>${tr('You’re offline.')} ${tr(dl ? 'Your downloads still play.' : 'StreamMe reconnects by itself when the network is back.')}</span>${dl ? `<button class="btn sm primary" data-act="dl-page">${I.download} ${tr('Downloads')}</button>` : ''}`;
+  }
+};
+addEventListener('online', () => Offline.set(false));
+addEventListener('offline', () => Offline.set(true));
+window.ReelboxNative = window.ReelboxNative || {};
+window.ReelboxNative.onNetwork = up => Offline.set(!up);
+
+/* =====================================================================
+   APP SHORTCUTS — hold the StreamMe icon for Search, Live TV, TV Guide and your last channel
+   ===================================================================== */
+function syncShortcuts() {
+  const A = window.ReelboxApp; if (!A || typeof A.setShortcuts !== 'function' || !LIB) return;
+  const list = !Feat.on('shortcuts') || isTvUi() ? [] : [['search', 'Search'], ['live', 'Live TV'], ...(Feat.on('guide') ? [['guide', 'TV Guide']] : []),
+    ...(Hist.list().some(h => h.k === 'live') ? [['last', 'Last channel']] : Downloads.ok() ? [['downloads', 'Downloads']] : [])].slice(0, 4).map(([id, l]) => ({ id, label: tr(l) }));
+  try { A.setShortcuts(JSON.stringify(list)); } catch {}
+}
+function openView(v) {
+  if (v === 'search') { closeModal(); Panel.close(); go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 350); return; }
+  if (v === 'last') { const h = Hist.list().find(x => x.k === 'live'); const ch = h && LIB.byKey.get('live:' + h.id); if (ch) playLive(ch); else go('live'); return; }
+  closeModal(); Panel.close(); go(VIEWS.includes(v) ? v : 'home');
+}
+/* the app can show StreamMe once the page is ready (its start screen stays up until then) */
+function appReady() { try { if (window.ReelboxApp && window.ReelboxApp.ready) window.ReelboxApp.ready(); } catch {} }
+/* About StreamMe */
+function aboutHTML() {
+  return `<h4>About StreamMe</h4><div class="about"><span class="about-logo"><span class="lm">${logoSVG(false)}</span><span class="wm">Stream<b>Me</b></span></span><p class="muted">${tr('Your world. Your next obsession.')}</p>`
+    + `<p>${inApp() ? `StreamMe ${esc(appVersionName())}` : tr('StreamMe for the web browser')}</p>`
+    + `<p class="muted" style="font-size:13.5px">${tr('StreamMe has no servers of its own and collects nothing. It talks to your provider, to the picture sites your provider links to, and to GitHub to look for updates.')}</p>`
+    + `<p class="muted" style="font-size:13px">${tr('Made with Media3 ExoPlayer, libVLC, FFmpeg, hls.js and mpegts.js. Source code: github.com/Xebilon/reelbox-android')}</p></div>`
+    + `<div class="acts">${inApp() ? `<button class="btn" data-act="whats-new">${I.spark} ${tr('What’s new')}</button>` : ''}<button class="btn" data-act="tour">${I.play} ${tr('Take the tour')}</button><button class="btn" data-act="tips-again">${I.info} ${tr('Show the tips again')}</button></div>`;
 }
 
 /* ---------- trailer + "More like this" ---------- */
@@ -4589,18 +4989,20 @@ function updatePrompt() {
   });
 }
 /* once after an update: what changed */
-async function whatsNew() {
+async function whatsNew(asked) {
   if (!window.ReelboxApp) return;
   const cur = appBuild(), seen = store.get('seenBuild', 0);
-  if (!cur || seen >= cur) return;
-  store.set('seenBuild', cur);
-  if (!seen && !store.get('updcheck', 0)) return;   // a brand-new install: nothing to compare with
+  if (!asked) {
+    if (!cur || seen >= cur) return;
+    store.set('seenBuild', cur);
+    if (!seen && !store.get('updcheck', 0)) return;   // a brand-new install: nothing to compare with
+  }
   try {
     const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/tags/build-${cur}`, { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) { if (asked) toast('Couldn’t get the release notes'); return; }
     const html = notesHTML((await r.json()).body);
-    if (html) whenFree(() => showModal(`<div class="m-pad"><h2>What’s new in build ${cur}</h2><div class="rn">${html}</div><div class="acts"><button class="btn primary" data-act="close-modal">OK</button></div></div>`, 'small'));
-  } catch {}
+    if (html) whenFree(() => showModal(`<div class="m-pad"><h2>What’s new in build ${cur}</h2><div class="rn">${html}</div><div class="acts"><button class="btn primary" data-act="close-modal">OK</button><button class="btn" data-act="tour">${I.play} Take the tour</button></div></div>`, 'small'));
+  } catch { if (asked) toast('Couldn’t get the release notes'); }
 }
 function updateNoteHTML() { return R.update ? `<div class="notice upd" id="updNote">${I.download}<span>A new version of StreamMe is ready (build ${R.update.n}).</span><button class="btn sm primary" data-act="install-update">Install</button></div>` : ''; }
 function showUpdateNote() { if (R.view === 'home' && !R.q && !$('#updNote')) { const n = $('#notes'); if (n) n.insertAdjacentHTML('afterbegin', updateNoteHTML()); } }
@@ -4615,7 +5017,7 @@ window.ReelboxNative.onUpdate = (state, pct) => {
   if (state === 'failed') toast('The update download failed. Try again later.');
   if (state === 'permission') toast('Allow StreamMe to install apps, then press Install again.');
 };
-window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
+window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } if (String(key).startsWith('view:')) { openView(String(key).slice(5)); return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
 
 /* =====================================================================
    DETAILS: MOVIES & SERIES
@@ -4630,6 +5032,7 @@ function versionsHTML0(it) {
     + `<span class="ver-main"><b>${esc(v.full || v.name)}</b><span class="ver-chips">${versionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</span></span><span class="ver-side">${v === it && v.k === 'series' ? 'Showing' : ''}${v.k === 'movie' ? (BROWSER_EXT.has(v.ext) ? I.play : I.link) : (v === it ? '' : I.chevR)}</span></button>`).join('')}</div>`;
 }
 async function openMovie(it) {
+  Tips.maybe('details');
   const key = 'movie:' + it.id, ext = !BROWSER_EXT.has(it.ext), res = resumeOf(Hist.get(key));
   const primary = ext
     ? `<button class="btn primary" data-act="ext-movie" data-key="${esc(key)}">${I.link} Copy link for VLC</button>`
@@ -4711,6 +5114,7 @@ async function getSeriesData(it) {
   return data;
 }
 async function openSeries(it) {
+  Tips.maybe('details');
   const key = 'series:' + it.id;
   const m = showModal(`<div class="m-hero"><div class="bg blur"></div><div class="m-inner">${it.logo ? imgTag(it.logo, 'poster') : ''}<div><span class="tag">Series</span><h2>${esc(it.name)}</h2><div class="meta-row" id="sMeta">${metaBits(it)}</div></div></div></div>`
     + `<div class="m-body"><div class="acts" id="sActs"><span class="skel" style="width:170px;height:42px"></span>${favBtnHTML(key)}</div>${versionsHTML(it)}<p class="m-plot" id="sPlot">${esc(it.plot || '')}</p><div class="m-kv" id="sKv"></div>`
@@ -4994,6 +5398,7 @@ const Panel = (() => {
   function open(v = 'main') {
     if (!isOpen()) lastFocus = document.activeElement;
     view = v; wrap().classList.remove('hidden'); document.body.classList.add('noscroll');
+    const tc = $('.tip-card'); if (tc) tc.remove();
     const t = $('#tabMe'); if (t) t.classList.add('active');
     draw(); focusFirst();
   }
@@ -5094,7 +5499,7 @@ function settingsHTML(sec) {
       + `<div class="acts">${Pin.isSet() ? `<button class="btn" data-act="pin-set">Change PIN</button><button class="btn" data-act="pin-remove">Remove PIN</button>` : `<button class="btn" data-act="pin-set">${I.lock} Set a PIN</button>`}</div>`;
   } else if (sec === 'features') {
     h += `<p class="muted feat-intro">${tr('Every feature can be turned off. If something doesn’t work, turn that feature off and the rest of StreamMe keeps working. The switches are for this device.')}</p>`
-      + SET_SECS.filter(([id]) => FEATS.some(f => f.sec === id && Feat.avail(f))).map(([id, name]) => `<h4>${name}</h4>` + featBox(FEATS.filter(f => f.sec === id).map(f => f.id))).join('')
+      + SET_SECS.filter(([id]) => FEATS.some(f => f.sec === id && Feat.avail(f))).map(([id, name]) => `<h4>${name}</h4><div class="sw-box">` + FEATS.filter(f => f.sec === id && Feat.avail(f)).map(f => featRow(f.id) + (FEAT_SHOW[f.id] ? `<button class="sw-show" data-act="feat-show" data-id="${f.id}"${Feat.on(f.id) ? '' : ' hidden'}>${tr('Show me')} ${I.chevR}</button>` : '')).join('') + '</div>').join('')
       + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="feat-reset">${I.restart} Turn everything back to normal</button></div>`;
   } else if (sec === 'app') {
     h += `<h4>Interface language</h4><div class="set-row">${segHTML('uiLang', [['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']], pf.uiLang || 'auto')}</div>`
@@ -5104,7 +5509,8 @@ function settingsHTML(sec) {
       + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
       + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
       + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only on this device.</p><div class="acts"><button class="btn" data-act="clear-hist">Clear watch history</button></div>`
-      + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`;
+      + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`
+      + aboutHTML();
   }
   return `<div class="m-pad pnl-set" data-sec="${sec}">${h}</div>`;
 }
@@ -5116,6 +5522,7 @@ function syncFeatRows(root = $('#panel')) {
     const n = t.firstElementChild; if (!n) return; r.replaceWith(n); if (had) n.focus({ preventScroll: true });
   });
   $$('.sw-dep[data-dep]', root).forEach(d => d.classList.toggle('hidden', !Feat.on(d.dataset.dep)));
+  $$('.sw-show[data-id]', root).forEach(b => { b.hidden = !Feat.on(b.dataset.id); });
 }
 function bindSettings(m) {
   fillStorage(m);
@@ -5755,6 +6162,11 @@ document.addEventListener('click', e => {
       toast(`${tr(f.name)}: ${tr(Feat.on(id) ? 'on' : 'off')}`);
       break;
     }
+    case 'gs-full': { const q = a.dataset.q || R.q; $('#q').value = ''; setSearch(''); go('guide'); setTimeout(() => { const g = $('#gsQ'); if (g) { g.value = q; guideSearch(q); } }, 400); break; }
+    case 'feat-show': { const f = FEAT_SHOW[a.dataset.id]; if (f) { Panel.close(); closeModal(); f(); } break; }
+    case 'tour': Panel.close(); closeModal(); Tour.open(0); break;
+    case 'tips-again': Tips.reset(); toast('Tips will show again'); break;
+    case 'whats-new': Panel.close(); whatsNew(true); break;
     case 'feat-reset': Feat.reset(); syncFeatRows(); Panel.refresh(); toast('Every feature is back to normal'); break;
     case 'signout': signOut(); break;
     case 'clear-hist': Hist.clear(); toast('Watch history cleared'); R.needRender = true; break;

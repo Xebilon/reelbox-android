@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- what shows while StreamMe starts (Android 11 and older); Android 12+ uses its own start screen -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bg" />
+    <item android:gravity="center" android:width="150dp" android:height="150dp" android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>
