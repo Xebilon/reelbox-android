@@ -360,7 +360,7 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
-        fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; runOnUiThread { askNotifications() } }
+        fun watchSeries(json: String) { try { Episodes.watch(this@MainActivity, json) } catch (_: Exception) {}; if (json.contains("\"id\"")) runOnUiThread { askNotifications() } }
 
         @JavascriptInterface
         fun cancelRemind(id: String) { try { Reminders.cancel(this@MainActivity, id) } catch (_: Exception) {} }

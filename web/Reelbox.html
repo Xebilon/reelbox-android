@@ -954,6 +954,36 @@ html.tv .ep:focus .th-play{opacity:1}
   .m-inner .poster{width:96px}
   .p-vol input,.p-time{display:none}
 }
+/* ---------- settings sections and feature switches ---------- */
+.set-secs{display:flex;flex-direction:column;gap:2px}
+.set-sec{display:flex;align-items:center;gap:14px;width:100%;padding:12px 10px;border-radius:10px;text-align:left;color:var(--text)}
+.set-sec:hover{background:var(--surface2)}
+.set-sec > svg{width:22px;height:22px;color:var(--accent);flex:none}
+.set-sec .chev{display:flex;color:var(--dim);flex:none}
+.set-sec .chev svg{width:16px;height:16px}
+.sw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sw-t b{font-size:15px;font-weight:620;line-height:1.3}
+.sw-t small{font-size:13px;color:var(--muted);line-height:1.4;font-weight:400}
+.sw-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 8px;margin:0 0 10px}
+.sw-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 6px;border-bottom:1px solid var(--line);color:var(--text);background:none}
+.sw-box > .sw-row:last-child{border-bottom:0}
+.sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--surface2);border:1px solid #3a3a47;position:relative;transition:background .2s,border-color .2s}
+.sw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#d8d8e0;transition:transform .2s,background .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.sw-row[aria-checked=true] .sw{background:var(--accent);border-color:var(--accent)}
+.sw-row[aria-checked=true] .sw i{transform:translateX(18px);background:#fff}
+.sw-row:disabled{opacity:.5;cursor:default}
+html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
+.sw-dep.hidden{display:none}
+.feat-intro{font-size:14px;margin:0 0 14px;line-height:1.5}
+.seg.pic button{min-width:52px}
+/* features that are turned off */
+.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
+.no-startOver [data-act=start-over],.no-startOver [data-act=replay-list],.no-startOver [data-act=replay-play],.no-startOver .gl-rp{display:none!important}
+.no-reminders [data-act=remind]{display:none!important}
+.no-surprise [data-act=surprise]{display:none!important}
+.no-pip .player [data-p=pip]{display:none!important}
+.no-badges .bdgs{display:none!important}
+.no-moreLike .m-coll,.no-moreLike .m-like{display:none!important}
 </style>
 </head>
 <body>
@@ -2083,7 +2113,7 @@ const Countries = (() => {
     if (GROUP[code]) return tr(GROUP[code]);
     try { return new Intl.DisplayNames([uiLang() === 'sv' ? 'sv' : 'en'], { type: 'region' }).of(code) || code; } catch { return code; }
   }
-  function allows(catId, lib) { const c = get(); if (!c) return true; const code = codeOf(catId, lib || LIB); return code === 'OTHER' ? !!c.other : c.on.includes(code); }
+  function allows(catId, lib) { const c = get(); if (!c || !Feat.on('countries')) return true; const code = codeOf(catId, lib || LIB); return code === 'OTHER' ? !!c.other : c.on.includes(code); }
   function stats(lib = LIB) {
     const n = new Map();
     for (const it of lib.allItems.live) { const c = codeOf(it.cat, lib); n.set(c, (n.get(c) || 0) + 1); }
@@ -2150,7 +2180,7 @@ const ChanLists = {
 };
 const isListCat = c => c === '__fav' || String(c || '').startsWith('__l:');
 const listKeys = cat => cat === '__fav' ? Fav._l.filter(f => f.key.startsWith('live:')).map(f => f.key) : ((ChanLists.get(String(cat).slice(4)) || {}).keys || []);
-function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...ChanLists.all().map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
+function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...(Feat.on('chanLists') ? ChanLists.all() : []).map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
 function listPicker(it) {
   const key = 'live:' + chanRep(it).id;
   const m = showModal(`<div class="m-pad lists-pick"><h2>${tr('Add to a list')}</h2><p class="muted" style="margin:0 0 12px">${esc(it.name)}</p><div id="lpRows"></div>`
@@ -2352,7 +2382,7 @@ async function toggleLock() {
 const EPG = {
   cache: new Map(), queue: [], active: 0, MAX: 3, TTL: 20 * 60e3,
   get(sid, limit = 4) {
-    if (!LIB || LIB.mode !== 'api' || sid == null) return Promise.resolve([]);
+    if (!LIB || LIB.mode !== 'api' || sid == null || !Feat.on('guide')) return Promise.resolve([]);
     const g = guideSid(sid), p = this._get(g, limit), alt = g === String(sid) ? guideAlt(sid) : null;
     // nothing for this version: try another version of the same channel once, and remember it if it works
     return alt ? p.then(d => d.length ? d : this._get(alt, limit).then(d2 => { if (d2.length && LIB._gsrc) LIB._gsrc.set(String(sid), alt); return d2; })) : p;
@@ -2378,7 +2408,7 @@ const EPG = {
         .finally(() => { this.active--; this.pump(); });
     }
   },
-  full(sid) { return api(`action=get_simple_data_table&stream_id=${eu(guideSid(sid))}`).then(normEpg).catch(() => []); }
+  full(sid) { if (!Feat.on('guide')) return Promise.resolve([]); return api(`action=get_simple_data_table&stream_id=${eu(guideSid(sid))}`).then(normEpg).catch(() => []); }
 };
 function normEpg(r) {
   const t = v => Date.parse(String(v || '').replace(' ', 'T'));
@@ -2512,8 +2542,8 @@ const EpWatch = {
     clearTimeout(this._t);
     this._t = setTimeout(() => {
       const c = this.counts(), ids = new Set();
-      for (const f of Fav._l) if (f.key.startsWith('series:')) ids.add(f.key.slice(7));
-      for (const h of Hist.list()) if (h.k === 'ep') ids.add(String(h.seriesId));
+      if (Feat.on('newEps')) for (const f of Fav._l) if (f.key.startsWith('series:')) ids.add(f.key.slice(7));
+      if (Feat.on('newEps')) for (const h of Hist.list()) if (h.k === 'ep') ids.add(String(h.seriesId));
       const items = [...ids].slice(0, 40).map(id => { const it = LIB.byKey.get('series:' + id); return it ? { id: String(id), name: it.name, count: c[id] || 0 } : null; }).filter(Boolean);
       try { A.watchSeries(JSON.stringify({ api: apiUrl(''), items })); } catch {}
     }, 1500);
@@ -2552,10 +2582,12 @@ function replayUrl(it, x) {
   return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${dur}/${s}/${it.id}.ts`;
 }
 function playReplay(it, x) {
+  if (!Feat.on('startOver')) return;
   closeModal();
   Player.open({ kind: 'movie', title: it.name, sub: `${x.title || 'Replay'} · ${dayLabel(x.start)} ${fmtClock(x.start)}`, url: replayUrl(it, x), ext: 'ts', hist: null });
 }
 async function openReplay(it) {
+  if (!Feat.on('startOver')) return;
   const m = showModal(`<div class="m-pad"><span class="tag">Replay</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${it.arcDays || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
   const d = await EPG.full(it.id);
   if (!m.isConnected) return;
@@ -2577,6 +2609,7 @@ async function openReplay(it) {
 const NumJump = {
   buf: '', t: 0,
   press(d) {
+    if (!Feat.on('numKeys')) return;
     this.buf = (this.buf + d).slice(-4);
     let el = $('#numJump'); if (!el) { el = document.createElement('div'); el.id = 'numJump'; document.body.appendChild(el); }
     el.textContent = this.buf; el.classList.add('show');
@@ -2666,14 +2699,14 @@ function startApp(lib) {
   Fav.load(); Hist.load();
   $('#login').classList.add('hidden');
   $('#app').classList.remove('hidden');
-  updateAvatar();
+  updateAvatar(); applyFeatures();
   route();
   if (LIB._fresh) saveIndexedSoon();
   Reminders.sync();
   EpWatch.sync();
-  if (Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
+  if (Feat.on('countries') && Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
   setTimeout(whatsNew, 2500);
-  setTimeout(() => checkUpdate(false), 4000);
+  setTimeout(() => { if (Feat.on('updates')) checkUpdate(false); }, 4000);
   if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
   if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
   idle(() => loadScript(CDN.hls).catch(() => {}));
@@ -2705,7 +2738,7 @@ async function refreshLibrary(silent) {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') R.hiddenAt = Date.now();
-  else if (R.hiddenAt && Date.now() - R.hiddenAt > 3600e3 && LIB) { R.updLater = false; checkUpdate(false); }
+  else if (R.hiddenAt && Date.now() - R.hiddenAt > 3600e3 && LIB) { R.updLater = false; if (Feat.on('updates')) checkUpdate(false); }
   if (document.visibilityState === 'visible' && LIB && !S.fileMode && LIB.mode === 'api' && Date.now() - (LIB.savedAt || 0) > FRESH_MS) refreshLibrary(true);
 });
 
@@ -2815,6 +2848,8 @@ function route() {
   if (om) { history.replaceState(null, '', location.pathname); window.ReelboxNative.openKey(decodeURIComponent(om[1])); if (R.view) return; }
   let v = location.hash.slice(1) || 'home';
   if (!VIEWS.includes(v)) v = 'home';
+  if (v === 'guide' && !Feat.on('guide')) v = 'live';
+  if (v === 'downloads' && !Downloads.ok()) v = 'home';
   if (R.q) { R.q = ''; $('#q').value = ''; $('#qClear').classList.add('hidden'); }
   if (Player.isDocked() && v !== 'live') Player.close();
   R.view = v;
@@ -2847,6 +2882,7 @@ function seriesLastSeen() {   // series id -> when you last watched or added it
   _lastSeen = m; _lastSeenFor = l; return m;
 }
 function badgesHTML(it) {
+  if (!Feat.on('badges')) return '';
   const b = [];
   if (it.k === 'movie') {
     const h = Hist.get('movie:' + it.id) || (it.versions || []).map(v => Hist.get('movie:' + v.id)).find(Boolean);
@@ -2902,6 +2938,7 @@ function nowCardHTML(it) {
 /* ---------- the background follows what you're looking at (Home, PC and TV) ---------- */
 let _focusT = 0;
 function focusFollow(card) {
+  if (!Feat.on('focusBg')) return;
   const m = $('#main'); if (!m || R.view !== 'home' || R.q || window.innerWidth <= 640) return;
   const key = card.dataset.key; if (!key) return;
   let it = LIB.byKey.get(key);
@@ -3222,7 +3259,7 @@ function renderLive(m) {
   else if (R.curLiveKey && IS_APP) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
 }
 function chanEpgHTML(it) {
-  if (LIB.mode !== 'api') return '';
+  if (LIB.mode !== 'api' || !Feat.on('guide')) return '';
   const d = EPG.peek(it.id); if (!d) return '<i class="cn-wait"></i>';
   const { cur, next } = nowNext(d);
   if (!cur && !next) return `<span class="cn-none">${tr('No guide info')}</span>`;
@@ -3297,6 +3334,7 @@ function renderDockInfo(it, preview) {
 }
 async function loadEpg(it) {
   const el = $('#epg'); if (!el) return;
+  if (!Feat.on('guide')) { el.innerHTML = ''; return; }
   if (LIB.mode !== 'api') { el.innerHTML = ''; return; }
   if (!EPG.peek(it.id)) el.innerHTML = '<div class="skel" style="height:92px"></div><div class="skel" style="height:92px"></div>';
   const d = await EPG.get(it.id, 6);
@@ -3413,7 +3451,7 @@ function renderMyList(m) {
   m.innerHTML = `<div class="page"><h2 class="page-title">My List</h2>`
     + (vod.length ? `<div class="grid">${vod.map(i => cardHTML(i)).join('')}</div>` : `<div class="empty-card">${I.plus}<span>Add movies and series with the <b>+</b> on any poster and they’ll show up here.</span></div>`)
     + (ch.length ? `<div class="sec-head"><h3 class="sec-title">Favorite channels</h3></div><div class="grid chans">${ch.map(i => cardHTML(i)).join('')}</div>` : '')
-    + (Reminders.list().length ? `<div class="sec-head"><h3 class="sec-title">Reminders</h3></div><div class="rem-list">${Reminders.list().map(r => `<div class="rem-row"><span class="tm">${esc(dayLabel(r.start))} ${fmtClock(r.start)}</span><b>${esc(r.title)}</b><span class="muted">${esc(r.ch)}</span><span class="spacer"></span><button class="btn sm" data-act="remind-del" data-id="${esc(r.id)}">Remove</button></div>`).join('')}</div>` : '')
+    + (Feat.on('reminders') && Reminders.list().length ? `<div class="sec-head"><h3 class="sec-title">Reminders</h3></div><div class="rem-list">${Reminders.list().map(r => `<div class="rem-row"><span class="tm">${esc(dayLabel(r.start))} ${fmtClock(r.start)}</span><b>${esc(r.title)}</b><span class="muted">${esc(r.ch)}</span><span class="spacer"></span><button class="btn sm" data-act="remind-del" data-id="${esc(r.id)}">Remove</button></div>`).join('')}</div>` : '')
     + `<div class="sec-head"><h3 class="sec-title">Last played</h3>${played.length || chans.length ? '<button class="btn sm" data-act="clear-hist">Clear history</button>' : ''}</div>`
     + (played.length ? `<div class="grid">${played.map(histCardHTML).join('')}</div>` : '<p class="muted">Nothing played yet.</p>')
     + (chans.length ? `<div class="sec-head"><h3 class="sec-title">Recently watched channels</h3></div><div class="grid chans">${chans.map(histCardHTML).join('')}</div>` : '')
@@ -3644,6 +3682,53 @@ const SV = {
   'Nothing to suggest yet': 'Inget att föreslå än', 'Using a secure connection': 'Använder säker anslutning', 'Back to the normal connection': 'Tillbaka till vanlig anslutning', 'Starting…': 'Startar…', 'Loading…': 'Läser in…',
   'Sleep timer off': 'Insomningstimer av', 'End of this movie': 'Slutet av filmen', 'End of this episode': 'Slutet av avsnittet', '15 minutes': '15 minuter', '30 minutes': '30 minuter', '60 minutes': '60 minuter', '90 minutes': '90 minuter', '45 minutes': '45 minuter'
 };
+/* 2.0: settings sections and feature switches */
+for (const [k, v] of Object.entries({
+  'Player, picture and sound': 'Spelare, bild och ljud', 'Picture, subtitles, languages and the buttons in the player': 'Bild, undertexter, språk och knapparna i spelaren',
+  'Live TV and guide': 'Live-tv och tablå', 'Stream format, countries, channel versions and the guide': 'Strömformat, länder, kanalversioner och tablån',
+  'Films and series': 'Filmer och serier', 'Versions, merging and hidden titles': 'Versioner, sammanslagning och dolda titlar',
+  'Home and search': 'Hem och sök', 'Home rows, the banner, voice search and where StreamMe starts': 'Raderna på Hem, bannern, röstsök och var StreamMe startar',
+  'Downloads and data': 'Nedladdningar och data', 'Downloads, mobile data and storage': 'Nedladdningar, mobildata och lagring',
+  'Profiles and parental lock': 'Profiler och föräldralås', 'Who’s watching, and a PIN for adult categories': 'Vem som tittar, och en PIN-kod för vuxenkategorier',
+  'Features': 'Funktioner', 'Turn any feature on or off': 'Slå på eller av vilken funktion som helst',
+  'App': 'App', 'Language, text size, updates, backup and help': 'Språk, textstorlek, uppdateringar, säkerhetskopia och hjälp',
+  'Next episode by itself': 'Nästa avsnitt automatiskt', 'When an episode ends, the next one starts after a short countdown.': 'När ett avsnitt tar slut startar nästa efter en kort nedräkning.',
+  'Picture-in-picture': 'Bild-i-bild', 'Keep watching in a small window while you use other apps.': 'Fortsätt titta i ett litet fönster medan du använder andra appar.',
+  'Swipe and double-tap': 'Svep och dubbeltryck', 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.': 'I spelaren: svep upp eller ner till vänster för ljusstyrka och till höger för volym, och dubbeltryck på sidorna för att hoppa 10 sekunder.',
+  'Touch lock': 'Pekskärmslås', 'A lock button in the player, so a pocket or small hands can’t pause or skip.': 'En låsknapp i spelaren, så att en ficka eller små händer inte kan pausa eller hoppa.',
+  'Sleep timer': 'Insomningstimer', 'Stops playback after a while, or at the end of the film or episode.': 'Stoppar uppspelningen efter en stund, eller i slutet av filmen eller avsnittet.',
+  'Playback speed': 'Uppspelningshastighet', 'Watch films and episodes slower or faster.': 'Titta på filmer och avsnitt långsammare eller snabbare.',
+  'Sound and subtitle sync': 'Ljud- och undertextsynk', 'Move the sound or the subtitles earlier or later when they’re out of step. Remembered per channel, film and series.': 'Flytta ljudet eller undertexterna tidigare eller senare när de inte stämmer. Sparas per kanal, film och serie.',
+  'Shows the picture size, codecs, sound and bitrate of what’s playing.': 'Visar bildstorlek, kodekar, ljud och bithastighet för det som spelas.',
+  'Remember the picture per title': 'Kom ihåg bilden per titel', 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.': 'När du ändrar bilden (Anpassa, Zooma…) i spelaren sparas den för kanalen, filmen eller serien.',
+  'Remember languages': 'Kom ihåg språk', 'Picks the audio and subtitle languages you chose last time.': 'Väljer de ljud- och undertextspråk du valde förra gången.',
+  'TV guide and programme info': 'Tablå och programinfo', 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.': 'Tablåsidan och vad som sänds nu och sedan på dina kanaler. Stäng av den om leverantörens tablå är långsam eller fel.',
+  'Start over and replay': 'Börja om och repris', 'Watch a programme from its start, or one that was on earlier, on channels your provider records.': 'Se ett program från början, eller ett som sändes tidigare, på kanaler som leverantören spelar in.',
+  'Programme reminders': 'Programpåminnelser', 'A reminder a minute before a programme you picked starts.': 'En påminnelse en minut innan ett program du valt börjar.',
+  'Channel versions as one': 'Kanalversioner som en', 'Only channels from the countries you chose are shown.': 'Bara kanaler från länderna du valt visas.',
+  'Your channel lists': 'Dina kanallistor', 'Lists of your own, like Sport or News, next to Favorites.': 'Egna listor, som Sport eller Nyheter, bredvid Favoriter.',
+  'Jump by channel number': 'Hoppa med kanalnummer', 'Type a channel number with the remote or the keyboard to go straight to it.': 'Skriv ett kanalnummer med fjärrkontrollen eller tangentbordet för att gå direkt dit.',
+  'One card per title': 'Ett kort per titel', 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.': 'En film eller serie visas en gång, även när leverantören har den på flera språk eller i flera kvaliteter. Du väljer version när du spelar.',
+  'More like this and collections': 'Mer som detta och samlingar', 'Similar titles, and the rest of a film series, on the details page.': 'Liknande titlar, och resten av en filmserie, på detaljsidan.',
+  'Badges on posters': 'Märken på affischer', 'Watched, New episodes, 4K and the file type on posters.': 'Sedd, Nya avsnitt, 4K och filtypen på affischerna.',
+  'New-episode alerts': 'Aviseringar om nya avsnitt', 'A notification when a series in My List or Continue watching gets new episodes.': 'En avisering när en serie i Min lista eller Fortsätt titta får nya avsnitt.',
+  'Large pictures of films and series at the top of Home.': 'Stora bilder av filmer och serier högst upp på Hem.',
+  'Follow what you’re on': 'Följ det du står på', 'On Home, the banner and the background change to the title you move to.': 'På Hem byter bannern och bakgrunden till titeln du flyttar till.',
+  'Surprise me': 'Överraska mig', 'Picks a film or series for you at random.': 'Väljer en film eller serie åt dig på måfå.',
+  'Voice search': 'Röstsök', 'Search by speaking, with the microphone in the search field.': 'Sök genom att prata, med mikrofonen i sökfältet.',
+  'Save films and episodes on this device to watch without a connection.': 'Spara filmer och avsnitt på enheten för att titta utan uppkoppling.',
+  'Check for updates by itself': 'Sök efter uppdateringar automatiskt', 'Looks for a new version of StreamMe when you open the app.': 'Letar efter en ny version av StreamMe när du öppnar appen.',
+  'Turn on': 'Slå på', 'first.': 'först.', 'on': 'på', 'off': 'av',
+  'Picture on screen': 'Bild på skärmen', 'Fit': 'Anpassa', 'Zoom': 'Zooma', 'Stretch': 'Sträck ut',
+  'Fit shows the whole picture, with black bars if needed. Zoom fills the screen and trims the edges. Stretch fills the screen and changes the shape. 16:9 and 4:3 force that shape, for channels that send the wrong one. You can also change it in the player.': 'Anpassa visar hela bilden, med svarta kanter om det behövs. Zooma fyller skärmen och klipper kanterna. Sträck ut fyller skärmen och ändrar formen. 16:9 och 4:3 tvingar fram den formen, för kanaler som skickar fel. Du kan också ändra det i spelaren.',
+  'Sound and languages': 'Ljud och språk', 'While watching': 'Medan du tittar', 'Channels': 'Kanaler', 'TV guide': 'Tablå', 'Plays': 'Spelar',
+  'Hidden titles': 'Dolda titlar', 'Details and posters': 'Detaljer och affischer', 'Search': 'Sök', 'Voice search isn’t available on this device.': 'Röstsök finns inte på den här enheten.',
+  'Mobile data': 'Mobildata', 'Profiles': 'Profiler', 'Everyone gets their own My List, history and Home. A kids profile shows only kids and family categories.': 'Alla får sin egen Min lista, historik och Hem. En barnprofil visar bara barn- och familjekategorier.',
+  'Every feature can be turned off. If something doesn’t work, turn that feature off and the rest of StreamMe keeps working. The switches are for this device.': 'Alla funktioner kan stängas av. Om något inte fungerar stänger du av den funktionen, så fungerar resten av StreamMe som vanligt. Inställningarna gäller den här enheten.',
+  'Turn everything back to normal': 'Återställ allt till det vanliga', 'Every feature is back to normal': 'Alla funktioner är som vanligt igen', 'Updates': 'Uppdateringar',
+  'Resume positions, Continue watching and Last played are stored only on this device.': 'Var du var, Fortsätt titta och Senast spelat sparas bara på den här enheten.',
+  'Play next': 'Spela nästa', 'Picture, speed and sleep timer': 'Bild, hastighet och insomningstimer', 'Picture': 'Bild', 'Speed': 'Hastighet'
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -3709,6 +3794,93 @@ function applyUiLang() {
 }
 
 const setPref = (k, v) => { const p = prefs(); p[k] = v; store.set('prefs', p); };
+
+/* =====================================================================
+   FEATURES — every feature has its own switch. If one misbehaves, turn it off
+   and the rest of StreamMe keeps working until it's fixed. Switches are for this device.
+   ===================================================================== */
+const inApp = () => !!window.ReelboxApp;
+const isTvUi = () => document.documentElement.classList.contains('tv');
+const touchApp = () => inApp() && !isTvUi();
+const FEATS = [
+  // the player
+  { id: 'autoNext', sec: 'player', name: 'Next episode by itself', desc: 'When an episode ends, the next one starts after a short countdown.' },
+  { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || !!document.pictureInPictureEnabled },
+  { id: 'gestures', sec: 'player', name: 'Swipe and double-tap', desc: 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.', avail: touchApp },
+  { id: 'touchLock', sec: 'player', name: 'Touch lock', desc: 'A lock button in the player, so a pocket or small hands can’t pause or skip.', avail: touchApp },
+  { id: 'sleep', sec: 'player', name: 'Sleep timer', desc: 'Stops playback after a while, or at the end of the film or episode.' },
+  { id: 'speed', sec: 'player', name: 'Playback speed', desc: 'Watch films and episodes slower or faster.' },
+  { id: 'sync', sec: 'player', name: 'Sound and subtitle sync', desc: 'Move the sound or the subtitles earlier or later when they’re out of step. Remembered per channel, film and series.', avail: inApp },
+  { id: 'streamInfo', sec: 'player', name: 'Stream info', desc: 'Shows the picture size, codecs, sound and bitrate of what’s playing.' },
+  { id: 'picMemory', sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
+  { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
+  { id: 'bgAudio', sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
+    get: () => (prefs().bgAudio || 'off') === 'on', set: v => setPref('bgAudio', v ? 'on' : 'off') },
+  // live TV and the guide
+  { id: 'guide', sec: 'live', name: 'TV guide and programme info', desc: 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.' },
+  { id: 'startOver', sec: 'live', name: 'Start over and replay', desc: 'Watch a programme from its start, or one that was on earlier, on channels your provider records.', needs: 'guide' },
+  { id: 'reminders', sec: 'live', name: 'Programme reminders', desc: 'A reminder a minute before a programme you picked starts.', needs: 'guide' },
+  { id: 'chanMerge', sec: 'live', name: 'Channel versions as one', desc: 'When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.', re: true,
+    get: () => (prefs().chanVer || 'auto') !== 'off',
+    set: v => { const p = prefs(); if (!v) { if (p.chanVer && p.chanVer !== 'off') setPref('chanVerOn', p.chanVer); setPref('chanVer', 'off'); } else setPref('chanVer', p.chanVerOn || 'auto'); } },
+  { id: 'countries', sec: 'live', name: 'Channel countries', desc: 'Only channels from the countries you chose are shown.', re: true },
+  { id: 'chanLists', sec: 'live', name: 'Your channel lists', desc: 'Lists of your own, like Sport or News, next to Favorites.' },
+  { id: 'numKeys', sec: 'live', name: 'Jump by channel number', desc: 'Type a channel number with the remote or the keyboard to go straight to it.' },
+  // films and series
+  { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
+    get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
+  { id: 'moreLike', sec: 'films', name: 'More like this and collections', desc: 'Similar titles, and the rest of a film series, on the details page.' },
+  { id: 'badges', sec: 'films', name: 'Badges on posters', desc: 'Watched, New episodes, 4K and the file type on posters.' },
+  { id: 'newEps', sec: 'films', name: 'New-episode alerts', desc: 'A notification when a series in My List or Continue watching gets new episodes.', avail: inApp },
+  // Home and search
+  { id: 'hero', sec: 'home', name: 'Featured banner', desc: 'Large pictures of films and series at the top of Home.',
+    get: () => !S.acct || HomeRows.get().banner, set: v => { const h = HomeRows.get(); h.banner = v; HomeRows.set(h); } },
+  { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
+  { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
+  { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
+  // downloads and data
+  { id: 'downloads', sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
+  { id: 'dataSaver', sec: 'data', name: 'Mobile data saver', desc: 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.',
+    get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
+  // the app
+  { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: inApp }
+];
+const Feat = (() => {
+  const by = new Map(FEATS.map(f => [f.id, f]));
+  let o = null;
+  const over = () => o || (o = store.get('feat', {}) || {});
+  const raw = f => f.get ? !!f.get() : f.id in over() ? !!over()[f.id] : typeof f.def === 'function' ? !!f.def() : f.def !== false;
+  function on(id) { const f = by.get(id); if (!f) return true; if (f.needs && !on(f.needs)) return false; return raw(f); }
+  const avail = f => !f.avail || !!f.avail();
+  function changed(f) {
+    applyFeatures();
+    if (!LIB) return;
+    if (f.re) applyCatFilters();
+    R.needRender = true;
+    if (f.id === 'reminders' || f.id === 'guide') on('reminders') ? Reminders.sync() : Reminders.cancelAll();
+    if (f.id === 'newEps') EpWatch.sync();
+  }
+  function set(id, v) {
+    const f = by.get(id); if (!f) return;
+    if (f.set) f.set(!!v); else { over()[id] = !!v; store.set('feat', o); }
+    changed(f);
+  }
+  function reset() {
+    o = {}; store.del('feat');
+    for (const f of FEATS) if (f.set) f.set(f.id === 'bgAudio' ? false : true);
+    applyFeatures();
+    if (LIB) { applyCatFilters(); R.needRender = true; Reminders.sync(); EpWatch.sync(); }
+  }
+  const all = () => { const out = {}; for (const f of FEATS) out[f.id] = on(f.id); return out; };
+  const offList = () => FEATS.filter(f => avail(f) && !on(f.id)).map(f => f.id);
+  return { on, set, reset, all, avail, offList, get: id => by.get(id), list: () => FEATS };
+})();
+/* what's off shows as a class on <html>, so buttons for it simply aren't there */
+function applyFeatures() {
+  const h = document.documentElement;
+  for (const f of FEATS) h.classList.toggle('no-' + f.id, !Feat.on(f.id));
+  const mic = $('#micBtn'); if (mic) mic.classList.toggle('hidden', !(Voice.available() && Feat.on('voice')));
+}
 
 /* ---------- trailer + "More like this" ---------- */
 function trailerUrl(v) {
@@ -3819,13 +3991,14 @@ function moreLike(it) {
   return out.sort((a, b) => b[0] - a[0]).slice(0, 18).map(z => z[1]);
 }
 function moreLikeHTML(it) {
+  if (!Feat.on('moreLike')) return '';
   const coll = collectionOf(it), list = moreLike(it);
   return `<div class="m-coll">${coll.length ? `<div class="m-more"><h4>${esc(collectionName(it))} collection</h4><div class="rail">${coll.map(x => cardHTML(x, x === it || (it.versions || []).includes(x) ? { sub: 'You’re here' } : {})).join('')}</div></div>` : ''}</div>`
     + `<div class="m-like">${list.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${list.map(x => cardHTML(x)).join('')}</div></div>` : ''}</div>`;
 }
 // after a title's genres are known: refresh the row, and learn a few neighbours for next time
 function refreshMoreLike(m, it) {
-  if (!m.isConnected) return;
+  if (!m.isConnected || !Feat.on('moreLike')) return;
   const draw = () => { const box = $('.m-like', m); if (!box || !m.isConnected) return; const l = moreLike(it); box.innerHTML = l.length ? `<div class="m-more"><h4>More like this</h4><div class="rail">${l.map(x => cardHTML(x)).join('')}</div></div>` : ''; };
   draw();
   if (it.k === 'movie' && (Genres.get(it) || []).length) {
@@ -3898,7 +4071,7 @@ function cardMenu(card) {
   const rows = [
     ...(live ? [['menu-open', I.play + ' ' + tr('Watch')]] : []),
     ['menu-fav', live ? (fav ? I.starF + ' ' + tr('Remove from Favorites') : I.star + ' ' + tr('Add to Favorites')) : fav ? I.check + ' Remove from My List' : I.plus + ' Add to My List'],
-    ...(live ? [['menu-lists', I.list + ' ' + tr('Add to a list…')]] : []),
+    ...(live && Feat.on('chanLists') ? [['menu-lists', I.list + ' ' + tr('Add to a list…')]] : []),
     ...(cv && cv.length > 1 ? [['menu-chanvers', I.list + ` ${tr('Versions')} (${cv.length})`]] : []),
     ...(it.k === 'movie' ? [['menu-watched', w ? I.restart + ' Mark as unwatched' : I.check + ' Mark as watched']] : []),
     ...(it.k === 'series' && Hist.list().some(h => h.k === 'ep' && String(h.seriesId) === String(it.id)) ? [['menu-watched', I.x + ' Remove from Continue watching']] : []),
@@ -4275,9 +4448,10 @@ const Reminders = {
       if (op === 'cancel' && A.cancelRemind) A.cancelRemind(r.id);
     } catch {}
   },
-  sync() { for (const r of this.list()) this.native('set', r); },
+  sync() { if (!Feat.on('reminders')) return; for (const r of this.list()) this.native('set', r); },
+  cancelAll() { for (const r of this.list()) this.native('cancel', r); },
   check() {
-    if (!LIB) return;
+    if (!LIB || !Feat.on('reminders')) return;
     const now = nowMs(), l = store.get(pkey('reminders'), []); let changed = false;
     for (const r of l) {
       if (r.fired || r.start - 60000 > now || r.end < now) continue;
@@ -4360,6 +4534,7 @@ function applyUiScale() {
 /* ---------- app updates (Android app only) ---------- */
 const UPDATE_REPO = 'Xebilon/reelbox-android';
 const appBuild = () => { try { const v = String(window.ReelboxApp.appVersion() || ''); return +v.split('.').pop() || 0; } catch { return 0; } };
+const appVersionName = () => { try { return String(window.ReelboxApp.appVersion() || '?'); } catch { return '?'; } };
 async function fetchReleases() {
   const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=12`, { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -4675,6 +4850,7 @@ function diagText() {
     L.push(`Countries: ${Countries.get() ? (Countries.get().on || []).join(', ') + (Countries.get().other ? ' + other' : '') : 'all'} · profiles ${Profiles.list().length}${Profiles.isKids() ? ' (kids now)' : ''} · PIN ${Pin.isSet() ? 'set' : 'off'}`);
   }
   L.push(`Settings: live ${S.settings.liveFmt || 'auto'} · versions ${p.verAsk || 'ask'}/${p.verLang || 'any'}/${p.verQuality || '4k'} · merge ${p.merge || 'on'} · start ${p.startWith || 'home'} · subtitles ${p.subSize || 'm'}/${p.subBg || 'shadow'}${p.bgAudio ? ' · sound with screen off ' + p.bgAudio : ''}`);
+  L.push(`Features off: ${Feat.offList().join(', ') || 'none'} · picture ${p.picMode || 'fit'}`);
   const log = [...DiagLog.list().map(x => [x[0], 'page', x[1], x[2]]), ...(nat.log || []).map(x => [x[0], 'app', 'log', x[1]])].sort((a, b) => a[0] - b[0]).slice(-30);
   L.push('', `Recent messages (${log.length}):`);
   for (const [t, src, kind, msg] of log) L.push(`${new Date(t).toISOString().slice(5, 19).replace('T', ' ')} ${src}/${kind}: ${msg}`);
@@ -4698,7 +4874,7 @@ function copyReport(text, msg) {
    ===================================================================== */
 const Downloads = {
   _list: [], _t: 0,
-  ok() { return !!(window.ReelboxApp && typeof window.ReelboxApp.download === 'function') && !document.documentElement.classList.contains('tv'); },
+  ok() { return !!(window.ReelboxApp && typeof window.ReelboxApp.download === 'function') && !document.documentElement.classList.contains('tv') && Feat.on('downloads'); },
   list(fresh) {
     if (!this.ok()) return [];
     if (fresh || Date.now() - this._t > 1500) { try { this._list = JSON.parse(window.ReelboxApp.downloads() || '[]') || []; } catch { this._list = []; } this._t = Date.now(); }
@@ -4801,18 +4977,19 @@ const Panel = (() => {
   let view = 'main', lastFocus = null;
   const wrap = () => $('#panelWrap'), box = () => $('#panel');
   const isOpen = () => !!wrap() && !wrap().classList.contains('hidden');
+  const secOf = v => v.startsWith('set:') ? v.slice(4) : '';
   function draw(keepScroll) {
-    const b = box(), st = b.scrollTop;
-    const head = view === 'settings'
-      ? `<div class="pnl-head"><button class="icon-btn" data-act="panel-back" title="Back">${I.back}</button><h2>Settings</h2><button class="icon-btn" data-act="panel-close" title="Close">${I.x}</button></div>`
+    const b = box(), st = b.scrollTop, sec = secOf(view), set = view === 'settings' || !!sec;
+    const head = set
+      ? `<div class="pnl-head"><button class="icon-btn" data-act="panel-back" title="Back">${I.back}</button><h2>${esc(tr(sec ? secName(sec) : 'Settings'))}</h2><button class="icon-btn" data-act="panel-close" title="Close">${I.x}</button></div>`
       : `<div class="pnl-head"><h2>Profile</h2><button class="icon-btn" data-act="panel-close" title="Close">${I.x}</button></div>`;
-    b.innerHTML = '<div class="grab"></div>' + head + (view === 'settings' ? settingsHTML() : `<div class="menu pnl-main">${panelMainHTML()}</div>`);
-    if (view === 'settings') bindSettings(b);
+    b.innerHTML = '<div class="grab"></div>' + head + (set ? settingsHTML(sec) : `<div class="menu pnl-main">${panelMainHTML()}</div>`);
+    if (set) bindSettings(b);
     b.scrollTop = keepScroll ? st : 0;
   }
-  function focusFirst() {
+  function focusFirst(sel) {
     if (!document.documentElement.classList.contains('kbd')) return;
-    setTimeout(() => { const f = [...box().querySelectorAll('button, input, a[href], textarea')].find(x => x.offsetParent && !x.matches('[data-act=panel-close]')); f && f.focus({ preventScroll: true }); }, 60);
+    setTimeout(() => { const f = (sel && box().querySelector(sel)) || [...box().querySelectorAll('button:not([disabled]), input, a[href], textarea')].find(x => x.offsetParent && !x.matches('[data-act=panel-close], [data-act=panel-back]')); f && f.focus({ preventScroll: true }); }, 60);
   }
   function open(v = 'main') {
     if (!isOpen()) lastFocus = document.activeElement;
@@ -4829,7 +5006,12 @@ const Panel = (() => {
     if (lastFocus && document.contains(lastFocus) && document.documentElement.classList.contains('kbd')) lastFocus.focus({ preventScroll: true });
     lastFocus = null;
   }
-  function back() { if (view === 'settings') { view = 'main'; draw(); focusFirst(); } else close(); }
+  function back() {
+    const sec = secOf(view);
+    if (sec) { view = 'settings'; draw(); focusFirst(`[data-sec="${sec}"]`); }
+    else if (view === 'settings') { view = 'main'; draw(); focusFirst('[data-act=settings]'); }
+    else close();
+  }
   function refresh() { if (isOpen()) draw(true); }
   function toggle() { isOpen() ? close() : open('main'); }
   // tap outside closes; on phones you can also pull the sheet down
@@ -4845,42 +5027,95 @@ const Panel = (() => {
 })();
 function renderMenu() { Panel.open('main'); }
 function openSettings() { Panel.open('settings'); }
-function settingsHTML() {
-  const f = S.settings.liveFmt;
-  const opts = [['auto', 'Automatic (recommended)', 'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.'],
-    ['m3u8', 'HLS (.m3u8)', 'The most compatible format for browsers.'],
-    ['ts', 'MPEG-TS (.ts)', 'A little less delay. Needs your provider to allow browser playback.']];
-  return `<div class="m-pad pnl-set"><h4>Live TV stream format</h4>`
-    + opts.map(([v, l, d]) => `<label class="radio"><input type="radio" name="lf" value="${v}"${f === v ? ' checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')
-    + `<h4>Subtitles</h4><div class="set-row"><span>Size</span><div class="seg" data-pref="subSize">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${prefs().subSize === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<div class="set-row"><span>Background</span><div class="seg" data-pref="subBg">${[['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']].map(([v, l]) => `<button data-v="${v}"${prefs().subBg === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<h4>Versions</h4><p class="muted" style="font-size:14px;margin:0 0 10px">When a title exists in several versions (languages, 4K…).</p>`
-    + `<div class="set-row"><span>Play</span><div class="seg" data-pref="verAsk" data-re="1">${[['ask', 'Ask me'], ['auto', 'My preferred version']].map(([v, l]) => `<button data-v="${v}"${versionPref().ask === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<div class="set-row"><span>Language</span><div class="seg" data-pref="verLang" data-re="1">${[['any', 'Any'], ['sv-dub', 'Swedish speech'], ['sv-sub', 'Swedish subtitles'], ['nordic', 'Nordic'], ['en', 'English']].map(([v, l]) => `<button data-v="${v}"${(prefs().verLang || 'any') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<div class="set-row"><span>Quality</span><div class="seg" data-pref="verQuality" data-re="1">${[['4k', 'Best (4K)'], ['hd', 'Full HD'], ['any', 'Any']].map(([v, l]) => `<button data-v="${v}"${(prefs().verQuality || '4k') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<div class="set-row"><span>Merging</span><div class="seg" data-pref="merge" data-re="1">${[['on', 'One card per title'], ['off', 'Every version separately']].map(([v, l]) => `<button data-v="${v}"${(prefs().merge || 'on') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + (HiddenTitles.get().length ? `<div class="set-row"><span>Hidden</span><span class="muted" style="min-width:0">${HiddenTitles.get().length} title${HiddenTitles.get().length > 1 ? 's' : ''} hidden with “Hide this title”</span><button class="btn sm" data-act="unhide-all">Show them again</button></div>` : '')
-    + `<h4>When StreamMe starts</h4><div class="set-row"><div class="seg" data-pref="startWith">${[['home', 'Home'], ['live', 'Last channel'], ['continue', 'Continue watching']].map(([v, l]) => `<button data-v="${v}"${prefs().startWith === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + (Countries.worthAsking() || Countries.get() ? `<h4>Channel countries</h4><div class="set-row"><span class="muted" style="min-width:0;flex:1">${esc(Countries.summary())}</span><button class="btn sm" data-act="countries">Change</button></div>` : '')
-    + `<h4>Home screen</h4><div class="set-row"><span class="muted" style="min-width:0;flex:1">${tr('Show, hide and order the rows on Home.')}</span><button class="btn sm" data-act="home-rows">Customize</button></div>`
-    + (window.ReelboxApp && !document.documentElement.classList.contains('tv') ? `<h4>Sound with the screen off</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.</p><div class="set-row"><div class="seg" data-pref="bgAudio">${[['off', 'Off'], ['on', 'On']].map(([v, l]) => `<button data-v="${v}"${(prefs().bgAudio || 'off') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>` : '')
-    + (Downloads.ok() ? `<h4>Downloads</h4><div class="set-row"><span>Over mobile data</span><div class="seg" data-pref="dlMobile">${[['off', 'Off'], ['on', 'On']].map(([v, l]) => `<button data-v="${v}"${(prefs().dlMobile || 'off') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>` : '')
-    + `<h4>Channel versions</h4><p class="muted" style="font-size:14px;margin:0 0 10px">When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.</p><div class="set-row"><div class="seg" data-pref="chanVer" data-re="1">${[['auto', 'Automatic'], ['best', 'HD first'], ['hevc', 'HEVC first'], ['off', 'Every version separately']].map(([v, l]) => `<button data-v="${v}"${(prefs().chanVer || 'auto') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<h4>Mobile data saver</h4><p class="muted" style="font-size:14px;margin:0 0 10px">On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.</p><div class="set-row"><div class="seg" data-pref="dataSaver" data-re="1">${[['on', 'On'], ['off', 'Off']].map(([v, l]) => `<button data-v="${v}"${(prefs().dataSaver || 'on') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<h4>Interface language</h4><div class="set-row"><div class="seg" data-pref="uiLang">${[['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiLang || 'auto') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + `<h4>Text size</h4><div class="set-row"><div class="seg" data-pref="uiScale">${[['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([v, l]) => `<button data-v="${v}"${(prefs().uiScale || 'm') === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`
-    + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
-    + ((secureCandidate() || store.get('secure:' + S.acct, '')) ? `<h4>Secure connection</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.</p><div class="set-row"><div class="seg"><button data-act="secure" data-on="0"${store.get('secure:' + S.acct, '') ? '' : ' class="on"'}>Normal</button><button data-act="secure" data-on="1"${store.get('secure:' + S.acct, '') ? ' class="on"' : ''}>Secure (https)</button></div></div>` : '')
-    + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
-    + (window.ReelboxApp ? `<h4>App</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe version ${esc((() => { try { return window.ReelboxApp.appVersion(); } catch { return '?'; } })())}</p><div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
-    + `<h4>Parental lock</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${Pin.isSet()
+const SET_SECS = [
+  ['player', 'Player, picture and sound', 'play', 'Picture, subtitles, languages and the buttons in the player'],
+  ['live', 'Live TV and guide', 'tv', 'Stream format, countries, channel versions and the guide'],
+  ['films', 'Films and series', 'film', 'Versions, merging and hidden titles'],
+  ['home', 'Home and search', 'home', 'Home rows, the banner, voice search and where StreamMe starts'],
+  ['data', 'Downloads and data', 'download', 'Downloads, mobile data and storage'],
+  ['profiles', 'Profiles and parental lock', 'lock', 'Who’s watching, and a PIN for adult categories'],
+  ['features', 'Features', 'spark', 'Turn any feature on or off'],
+  ['app', 'App', 'gear', 'Language, text size, updates, backup and help']
+];
+const secName = id => (SET_SECS.find(x => x[0] === id) || [])[1] || 'Settings';
+/* one on/off switch; the whole row is a button, so it works with a remote too */
+function featRow(id) {
+  const f = Feat.get(id); if (!f || !Feat.avail(f)) return '';
+  const blocked = f.needs && !Feat.on(f.needs), on = Feat.on(id);
+  return `<button class="sw-row" data-act="feat" data-id="${id}" role="switch" aria-checked="${on}"${blocked ? ' disabled' : ''}><span class="sw-t"><b>${esc(tr(f.name))}</b><small>${esc(tr(f.desc))}${blocked ? ` ${esc(tr('Turn on'))} “${esc(tr(Feat.get(f.needs).name))}” ${esc(tr('first.'))}` : ''}</small></span><span class="sw" aria-hidden="true"><i></i></span></button>`;
+}
+const featBox = ids => { const h = ids.map(featRow).join(''); return h ? `<div class="sw-box">${h}</div>` : ''; };
+const segHTML = (pref, opts, cur, re) => `<div class="seg" data-pref="${pref}"${re ? ' data-re="1"' : ''}>${opts.map(([v, l]) => `<button data-v="${v}"${cur === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
+const P = t => `<p class="muted" style="font-size:14px;margin:0 0 10px">${t}</p>`;
+const PIC_MODES = [['fit', 'Fit'], ['zoom', 'Zoom'], ['stretch', 'Stretch'], ['16:9', '16:9'], ['4:3', '4:3']];
+function settingsHTML(sec) {
+  if (!sec) return `<div class="m-pad pnl-set"><div class="set-secs">${SET_SECS.map(([id, name, ic, sub]) => `<button class="set-sec" data-act="set-sec" data-sec="${id}">${I[ic] || ''}<span class="sw-t"><b>${name}</b><small>${sub}</small></span><span class="chev">${I.chevR}</span></button>`).join('')}</div></div>`;
+  const pf = prefs(), app = !!window.ReelboxApp, tv = isTvUi();
+  let h = '';
+  if (sec === 'player') {
+    h += `<h4>Picture on screen</h4>` + P('Fit shows the whole picture, with black bars if needed. Zoom fills the screen and trims the edges. Stretch fills the screen and changes the shape. 16:9 and 4:3 force that shape, for channels that send the wrong one. You can also change it in the player.')
+      + `<div class="set-row">${segHTML('picMode', PIC_MODES, pf.picMode || 'fit').replace('class="seg"', 'class="seg pic"')}</div>` + featBox(['picMemory'])
+      + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
+      + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
+      + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'bgAudio'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo']);
+  } else if (sec === 'live') {
+    const f = S.settings.liveFmt;
+    h += `<h4>Live TV stream format</h4>` + [['auto', 'Automatic (recommended)', 'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.'],
+      ['m3u8', 'HLS (.m3u8)', 'The most compatible format for browsers.'],
+      ['ts', 'MPEG-TS (.ts)', 'A little less delay. Needs your provider to allow browser playback.']].map(([v, l, d]) => `<label class="radio"><input type="radio" name="lf" value="${v}"${f === v ? ' checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')
+      + `<h4>Channels</h4>` + featBox(['countries'])
+      + (Countries.worthAsking() || Countries.get() ? `<div class="sw-dep${Feat.on('countries') ? '' : ' hidden'}" data-dep="countries"><div class="set-row"><span class="muted" style="min-width:0;flex:1">${esc(Countries.summary())}</span><button class="btn sm" data-act="countries">Change</button></div></div>` : '')
+      + featBox(['chanMerge'])
+      + `<div class="sw-dep${Feat.on('chanMerge') ? '' : ' hidden'}" data-dep="chanMerge"><div class="set-row"><span>Plays</span>${segHTML('chanVer', [['auto', 'Automatic'], ['best', 'HD first'], ['hevc', 'HEVC first']], pf.chanVer === 'off' ? 'auto' : pf.chanVer || 'auto', true)}</div></div>`
+      + featBox(['chanLists', 'numKeys'])
+      + `<h4>TV guide</h4>` + featBox(['guide', 'startOver', 'reminders']);
+  } else if (sec === 'films') {
+    h += `<h4>Versions</h4>` + P('When a title exists in several versions (languages, 4K…).') + featBox(['merge'])
+      + `<div class="set-row"><span>Play</span>${segHTML('verAsk', [['ask', 'Ask me'], ['auto', 'My preferred version']], versionPref().ask, true)}</div>`
+      + `<div class="set-row"><span>Language</span>${segHTML('verLang', [['any', 'Any'], ['sv-dub', 'Swedish speech'], ['sv-sub', 'Swedish subtitles'], ['nordic', 'Nordic'], ['en', 'English']], pf.verLang || 'any', true)}</div>`
+      + `<div class="set-row"><span>Quality</span>${segHTML('verQuality', [['4k', 'Best (4K)'], ['hd', 'Full HD'], ['any', 'Any']], pf.verQuality || '4k', true)}</div>`
+      + (HiddenTitles.get().length ? `<h4>Hidden titles</h4><div class="set-row"><span class="muted" style="min-width:0;flex:1">${HiddenTitles.get().length} title${HiddenTitles.get().length > 1 ? 's' : ''} hidden with “Hide this title”</span><button class="btn sm" data-act="unhide-all">Show them again</button></div>` : '')
+      + `<h4>Details and posters</h4>` + featBox(['moreLike', 'badges', 'newEps']);
+  } else if (sec === 'home') {
+    h += `<h4>Home screen</h4><div class="set-row"><span class="muted" style="min-width:0;flex:1">${tr('Show, hide and order the rows on Home.')}</span><button class="btn sm" data-act="home-rows">Customize</button></div>`
+      + featBox(['hero', 'focusBg', 'surprise'])
+      + `<h4>Search</h4>` + (featBox(['voice']) || P('Voice search isn’t available on this device.'))
+      + `<h4>When StreamMe starts</h4><div class="set-row">${segHTML('startWith', [['home', 'Home'], ['live', 'Last channel'], ['continue', 'Continue watching']], pf.startWith)}</div>`;
+  } else if (sec === 'data') {
+    h += (Feat.avail(Feat.get('downloads')) ? `<h4>Downloads</h4>` + featBox(['downloads']) + `<div class="sw-dep${Feat.on('downloads') ? '' : ' hidden'}" data-dep="downloads"><div class="set-row"><span>Over mobile data</span>${segHTML('dlMobile', [['off', 'Off'], ['on', 'On']], pf.dlMobile || 'off')}</div></div>` : '')
+      + `<h4>Mobile data</h4>` + featBox(['dataSaver'])
+      + `<h4>Storage</h4><div id="stoBox" class="sto"><p class="muted" style="font-size:14px;margin:0">${tr('Working it out…')}</p></div>`;
+  } else if (sec === 'profiles') {
+    h += `<h4>Profiles</h4>` + P('Everyone gets their own My List, history and Home. A kids profile shows only kids and family categories.') + `<div class="acts"><button class="btn" data-act="profiles">${I.gear} Manage profiles</button></div>`
+      + `<h4>Parental lock</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${Pin.isSet()
         ? `A PIN is set. ${KINDS.reduce((n, k) => n + CatPrefs.d.locked[k].length, 0)} categories are locked. Lock or unlock categories with the ${I.lock.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} button in Categories.`
         : 'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.'}</p>`
-    + `<div class="acts">${Pin.isSet() ? `<button class="btn" data-act="pin-set">Change PIN</button><button class="btn" data-act="pin-remove">Remove PIN</button>` : `<button class="btn" data-act="pin-set">${I.lock} Set a PIN</button>`}</div>`
-    + `<h4>Storage</h4><div id="stoBox" class="sto"><p class="muted" style="font-size:14px;margin:0">${tr('Working it out…')}</p></div>`
-    + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`
-    + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only in this browser.</p>`
-    + `<button class="btn" data-act="clear-hist">Clear watch history</button></div>`;
+      + `<div class="acts">${Pin.isSet() ? `<button class="btn" data-act="pin-set">Change PIN</button><button class="btn" data-act="pin-remove">Remove PIN</button>` : `<button class="btn" data-act="pin-set">${I.lock} Set a PIN</button>`}</div>`;
+  } else if (sec === 'features') {
+    h += `<p class="muted feat-intro">${tr('Every feature can be turned off. If something doesn’t work, turn that feature off and the rest of StreamMe keeps working. The switches are for this device.')}</p>`
+      + SET_SECS.filter(([id]) => FEATS.some(f => f.sec === id && Feat.avail(f))).map(([id, name]) => `<h4>${name}</h4>` + featBox(FEATS.filter(f => f.sec === id).map(f => f.id))).join('')
+      + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="feat-reset">${I.restart} Turn everything back to normal</button></div>`;
+  } else if (sec === 'app') {
+    h += `<h4>Interface language</h4><div class="set-row">${segHTML('uiLang', [['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']], pf.uiLang || 'auto')}</div>`
+      + `<h4>Text size</h4><div class="set-row">${segHTML('uiScale', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.uiScale || 'm')}</div>`
+      + (app ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
+      + ((secureCandidate() || store.get('secure:' + S.acct, '')) ? `<h4>Secure connection</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.</p><div class="set-row"><div class="seg"><button data-act="secure" data-on="0"${store.get('secure:' + S.acct, '') ? '' : ' class="on"'}>Normal</button><button data-act="secure" data-on="1"${store.get('secure:' + S.acct, '') ? ' class="on"' : ''}>Secure (https)</button></div></div>` : '')
+      + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
+      + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
+      + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only on this device.</p><div class="acts"><button class="btn" data-act="clear-hist">Clear watch history</button></div>`
+      + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`;
+  }
+  return `<div class="m-pad pnl-set" data-sec="${sec}">${h}</div>`;
+}
+/* after a switch changes: redraw the switches and show or hide the options that belong to them */
+function syncFeatRows(root = $('#panel')) {
+  if (!root) return;
+  $$('.sw-row[data-id]', root).forEach(r => {
+    const had = document.activeElement === r, t = document.createElement('div'); t.innerHTML = featRow(r.dataset.id);
+    const n = t.firstElementChild; if (!n) return; r.replaceWith(n); if (had) n.focus({ preventScroll: true });
+  });
+  $$('.sw-dep[data-dep]', root).forEach(d => d.classList.toggle('hidden', !Feat.on(d.dataset.dep)));
 }
 function bindSettings(m) {
   fillStorage(m);
@@ -4926,7 +5161,7 @@ const Player = (() => {
         <button class="icon-btn hidden" data-p="next" title="Next (N)">${I.next}</button>
         <button class="icon-btn hidden" data-p="audio" title="Audio track">${I.audio}</button>
         <button class="icon-btn hidden" data-p="subs" title="Subtitles (C)">${I.cc}</button>
-        <button class="icon-btn" data-p="opts" title="Speed and sleep timer">${I.gear}</button>
+        <button class="icon-btn" data-p="opts" title="Picture, speed and sleep timer">${I.gear}</button>
         <button class="icon-btn" data-p="copy" title="Copy stream link">${I.link}</button>
         <button class="icon-btn" data-p="pip" title="Picture in picture">${I.pip}</button>
         <button class="icon-btn" data-p="fs" title="Fullscreen (F)">${I.fs}</button>
@@ -5060,7 +5295,7 @@ const Player = (() => {
     nextBox.classList.add('hidden'); ptoast.classList.add('hidden'); menu.classList.add('hidden');
     fill.style.width = buf.style.width = '0%'; knob.style.left = '0%'; timeEl.textContent = '0:00 / 0:00';
     if (o.hist) Hist.touch(o.hist);
-    updateVolUI(); updatePlayUI();
+    updateVolUI(); updatePlayUI(); applyPic();
     el.focus({ preventScroll: true });
     showControls();
     load(cur.curUrl, cur.curExt);
@@ -5149,7 +5384,7 @@ const Player = (() => {
   // remembered languages: pick Swedish subtitles once and they're picked for you next time
   const matchPref = (list, pref) => pref && list.find(t => !t.off && (t.lang && t.lang.toLowerCase() === pref.toLowerCase() || t.label === pref));
   function applyLangPrefs() {
-    if (!cur) return;
+    if (!cur || !Feat.on('langMemory')) { updateTrackBtns(); return; }
     const p = prefs();
     const a = matchPref(audioList(), p.audioLang); if (a && !a.on) { try { a.set(); } catch {} }
     if (p.subLang && p.subLang !== 'off') { const t = matchPref(subList(), p.subLang); if (t && !t.on) { try { t.set(); } catch {} } }
@@ -5163,14 +5398,43 @@ const Player = (() => {
     sleepT = setTimeout(() => { m.pause(); sleepEnd = false; pToast('Sleep timer — paused. Good night!', 8000); }, min * 60000);
     pToast(`Sleep timer: ${min} min`, 2500);
   }
+  /* picture on screen: fit, zoom, stretch, or a forced 16:9 / 4:3 shape */
+  const picKey = () => cur && cur.hist ? (cur.hist.k === 'ep' ? 'series:' + cur.hist.seriesId : cur.hist.key) : '';
+  const picMem = () => store.get('picmem', {}) || {};
+  function picMode() {
+    if (!cur) return 'fit';
+    if (cur.pic) return cur.pic;
+    const k = picKey(), mem = Feat.on('picMemory') && k ? picMem()[k] : null;
+    return mem || prefs().picMode || 'fit';
+  }
+  function applyPic() {
+    const mode = picMode(), st = v.style;
+    st.position = st.inset = st.margin = st.width = st.height = '';
+    st.objectFit = mode === 'zoom' ? 'cover' : mode === 'stretch' ? 'fill' : 'contain';
+    const a = mode === '16:9' ? 16 / 9 : mode === '4:3' ? 4 / 3 : 0;
+    if (a) {
+      const cw = el.clientWidth, ch = el.clientHeight; if (!cw || !ch) return;
+      const w = cw / ch > a ? ch * a : cw, hh = cw / ch > a ? ch : cw / a;
+      Object.assign(st, { position: 'absolute', inset: '0', margin: 'auto', width: w + 'px', height: hh + 'px', objectFit: 'fill' });
+    }
+  }
+  function setPic(mode) {
+    if (!cur) return;
+    const k = picKey();
+    if (Feat.on('picMemory') && k) { const mem = picMem(); if (mode === (prefs().picMode || 'fit')) delete mem[k]; else mem[k] = mode; const ks = Object.keys(mem); if (ks.length > 500) delete mem[ks[0]]; store.set('picmem', mem); cur.pic = ''; }
+    else cur.pic = mode;
+    applyPic(); pToast(tr('Picture') + ': ' + tr((PIC_MODES.find(x => x[0] === mode) || [, mode])[1]), 1800);
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => { if (cur) applyPic(); }).observe(el);
   function optsList() {
     const out = [];
-    if (cur && cur.kind !== 'live') { out.push({ head: 'Speed' }); for (const r of [0.5, 0.75, 1, 1.25, 1.5, 2]) out.push({ label: r === 1 ? 'Normal' : r + '×', on: Math.abs(m.playbackRate - r) < .01, set: () => { m.playbackRate = r; } }); }
-    out.push({ head: 'Sleep timer' });
-    for (const [l, v] of [['Off', 0], ['15 minutes', 15], ['30 minutes', 30], ['60 minutes', 60], ['90 minutes', 90], ...(cur && cur.kind !== 'live' ? [['End of this ' + (cur.kind === 'ep' ? 'episode' : 'movie'), 'end']] : [])])
+    out.push({ head: 'Picture' });
+    for (const [m0, l] of PIC_MODES) out.push({ label: l, on: picMode() === m0, set: () => setPic(m0) });
+    if (cur && cur.kind !== 'live' && Feat.on('speed')) { out.push({ head: 'Speed' }); for (const r of [0.5, 0.75, 1, 1.25, 1.5, 2]) out.push({ label: r === 1 ? 'Normal' : r + '×', on: Math.abs(m.playbackRate - r) < .01, set: () => { m.playbackRate = r; } }); }
+    if (Feat.on('sleep')) out.push({ head: 'Sleep timer' });
+    if (Feat.on('sleep')) for (const [l, v] of [['Off', 0], ['15 minutes', 15], ['30 minutes', 30], ['60 minutes', 60], ['90 minutes', 90], ...(cur && cur.kind !== 'live' ? [['End of this ' + (cur.kind === 'ep' ? 'episode' : 'movie'), 'end']] : [])])
       out.push({ label: l, on: v === 'end' ? sleepEnd : !v && !sleepT && !sleepEnd, set: () => setSleep(v) });
-    out.push({ head: 'Stream info' });
-    out.push({ label: tr('Show stream info'), on: false, set: () => setTimeout(streamInfo, 50) });
+    if (Feat.on('streamInfo')) { out.push({ head: 'Stream info' }); out.push({ label: tr('Show stream info'), on: false, set: () => setTimeout(streamInfo, 50) }); }
     return out;
   }
   function streamInfo() {
@@ -5205,6 +5469,10 @@ const Player = (() => {
   function copyLink() { if (!cur) return; copyText(cur.curUrl).then(ok => pToast(ok ? `${I.check.replace('<svg', '<svg style="width:18px;height:18px;color:var(--ok)"')} Link copied — in VLC press Ctrl+N and paste` : 'Couldn’t copy the link', 4000)); }
   function showNext() {
     if (!cur || !cur.onNext) return;
+    if (!Feat.on('autoNext')) {   // no countdown: just offer the next one
+      nextBox.innerHTML = `<div class="lbl">Up next<b>${esc(cur.nextLabel || '')}</b></div><div class="acts"><button class="btn primary sm" data-p="next">${I.play} Play next</button><button class="btn ghost sm" data-p="cancelnext">Close</button></div>`;
+      nextBox.classList.remove('hidden'); showControls(); return;
+    }
     let n = 8;
     const draw = () => { nextBox.innerHTML = `<div class="lbl">Up next<b>${esc(cur.nextLabel || '')}</b></div><div class="acts"><button class="btn primary sm" data-p="next">${I.play} Play now · ${n}</button><button class="btn ghost sm" data-p="cancelnext">Cancel</button></div>`; };
     draw(); nextBox.classList.remove('hidden'); showControls();
@@ -5228,6 +5496,7 @@ const Player = (() => {
     on('durationchange', () => updateSeek());
     on('loadedmetadata', () => {
       if (!cur) return;
+      applyPic();
       updateTrackBtns(); applyLangPrefs(); setTimeout(applyLangPrefs, 1500);
       const r = cur.resume;
       if (r && isFinite(m.duration) && r < m.duration - 15) {
@@ -5304,7 +5573,7 @@ const Player = (() => {
       case 'subs': toggleMenu('subs'); break;
       case 'pick': {
         const it = menuItems[+b.dataset.i], kind = menu.dataset.kind;
-        if (it) { try { it.set(); } catch {} if (kind === 'audio') setPref('audioLang', it.lang || it.label); if (kind === 'subs') setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
+        if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
         menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
       }
       case 'opts': toggleMenu('opts'); break;
@@ -5479,6 +5748,14 @@ document.addEventListener('click', e => {
     case 'pin-toggle': Panel.close(); toggleLock(); break;
     case 'refresh': Panel.close(); refreshLibrary(false); break;
     case 'settings': Panel.open('settings'); break;
+    case 'set-sec': Panel.open('set:' + a.dataset.sec); break;
+    case 'feat': {
+      const id = a.dataset.id, f = Feat.get(id); if (!f || a.disabled) break;
+      Feat.set(id, !Feat.on(id)); syncFeatRows();
+      toast(`${tr(f.name)}: ${tr(Feat.on(id) ? 'on' : 'off')}`);
+      break;
+    }
+    case 'feat-reset': Feat.reset(); syncFeatRows(); Panel.refresh(); toast('Every feature is back to normal'); break;
     case 'signout': signOut(); break;
     case 'clear-hist': Hist.clear(); toast('Watch history cleared'); R.needRender = true; break;
   }
@@ -5602,10 +5879,12 @@ $('#fileIn').addEventListener('change', async e => {
   /* ---- playback goes to the native player ---- */
   const send = payload => {
     payload.prefs = prefs();
+    payload.feat = Feat.all();
+    if (!Feat.on('guide')) payload.epgApi = null;
     payload.skew = S.skew || 0;
     payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
     payload.ui = uiLang();
-    if (LIB && LIB.mode === 'api') payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
+    if (LIB && LIB.mode === 'api' && Feat.on('startOver')) payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
@@ -5784,6 +6063,7 @@ function fitSearchHint() {
   $$('[data-ic]').forEach(el => { el.innerHTML = I[el.dataset.ic] || ''; });
   $('#searchIc').innerHTML = I.search; $('#qClear').innerHTML = I.x; $('#micBtn').innerHTML = I.mic;
   if (Voice.available()) $('#micBtn').classList.remove('hidden'); $('#revealBtn').innerHTML = I.eye;
+  applyFeatures();
   idb.open().catch(() => {});
   const saved = store.get('login', null) || {};
   $('#f-server').value = saved.server || DEFAULT_SERVER;

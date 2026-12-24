@@ -34,10 +34,12 @@ import java.util.Locale
 /** An audio or subtitle track the user can pick. */
 data class Track(val id: Any, val label: String, val selected: Boolean, val lang: String = "")
 
-/** Picture fit: 0 = fit, 1 = zoom (fill the screen, crop the edges), 2 = stretch */
+/** Picture on screen: fit, zoom (fill the screen, crop the edges), stretch, or a forced 16:9 / 4:3 shape */
 const val SCALE_FIT = 0
 const val SCALE_ZOOM = 1
 const val SCALE_STRETCH = 2
+const val SCALE_169 = 3
+const val SCALE_43 = 4
 
 interface EngineListener {
     fun onState(buffering: Boolean, playing: Boolean)
@@ -158,6 +160,10 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
                 l.onError("${error.errorCodeName}: ${error.message ?: ""}", decode)
             }
 
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                if (forced > 0f) view.post { applyShape() }   // the view sets the stream's own shape first; put ours back
+            }
+
             override fun onTracksChanged(tracks: Tracks) {
                 l.onTracksChanged()
                 // the file loaded but nothing in it can be decoded (e.g. a rare audio codec): let VLC try
@@ -213,12 +219,26 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         } catch (_: Exception) {}
         return out
     }
+    private var forced = 0f
+    private val frame: androidx.media3.ui.AspectRatioFrameLayout? by lazy { findFrame(view) }
+    private fun findFrame(v: View): androidx.media3.ui.AspectRatioFrameLayout? {
+        if (v is androidx.media3.ui.AspectRatioFrameLayout) return v
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findFrame(v.getChildAt(i))?.let { return it }
+        return null
+    }
+    private fun applyShape() {
+        val f = frame ?: return
+        if (forced > 0f) f.setAspectRatio(forced)
+        else player.videoSize.let { if (it.width > 0 && it.height > 0) f.setAspectRatio(it.width * it.pixelWidthHeightRatio / it.height) }
+    }
     override fun setScale(mode: Int) {
+        forced = when (mode) { SCALE_169 -> 16f / 9f; SCALE_43 -> 4f / 3f; else -> 0f }
         view.resizeMode = when (mode) {
             SCALE_ZOOM -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             SCALE_STRETCH -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
             else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
+        applyShape()
     }
     override fun preferLanguages(audio: String, sub: String) {
         val code = { s: String -> s.takeIf { it.length in 2..3 && it.all { c -> c.isLetter() } } ?: langCode(s) }
@@ -400,6 +420,8 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
         mp.videoScale = when (mode) {
             SCALE_ZOOM -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN
             SCALE_STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL
+            SCALE_169 -> MediaPlayer.ScaleType.SURFACE_16_9
+            SCALE_43 -> MediaPlayer.ScaleType.SURFACE_4_3
             else -> MediaPlayer.ScaleType.SURFACE_BEST_FIT
         }
     }
