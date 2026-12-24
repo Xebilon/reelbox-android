@@ -866,6 +866,11 @@ html.kbd .chan:focus,html.kbd .cat:focus,html.kbd .season:focus,html.kbd .ep:foc
 html.kbd .nav a:focus{background:rgba(239,45,86,.18);color:var(--text)}
 html.tv .ep .th-play{opacity:0}
 html.tv .ep:focus .th-play{opacity:1}
+/* LG TV: the TV handles volume and full screen; no links to copy */
+html.webos [data-act=ext-movie],html.webos [data-act=copy-ep],html.webos .player [data-p=copy],html.webos .player [data-p=pip],html.webos .player [data-p=fs],html.webos .player .p-vol,html.webos .p-msg [data-p=copy]{display:none}
+html.webos .player .p-ctrls .icon-btn:focus{outline:3px solid var(--accent);outline-offset:2px}
+html.webos .player .p-menu button:focus{background:rgba(255,255,255,.16);outline:2px solid var(--accent)}
+#devBox .ta{min-width:0;font:13px/1.3 ui-monospace,monospace}
 
 /* ---------- responsive ---------- */
 @media (max-width:1180px){
@@ -1188,6 +1193,8 @@ const CDN = {
 };
 const FRESH_MS = 12 * 3600e3;   // re-download the library when the cache is older than this
 const IS_APP = !!window.ReelboxApp;   // running inside the StreamMe Android app (its bridge keeps the old name)
+const IS_LG = window.STREAMME_PLATFORM === 'lg';   // the LG webOS TV app (packaged in the StreamMe-lg repository)
+const TV_PLAYER = IS_APP || IS_LG;   // the player fills the screen: no small preview next to the channel list
 const SEARCH_LIMIT = 60;
 
 /* ---------- helpers ---------- */
@@ -2800,11 +2807,12 @@ function startApp(lib) {
   Tour.maybe();
   Offline.set(navigator.onLine === false);
   setTimeout(syncShortcuts, 3000);
+  setTimeout(() => DevMode.maybe(), 5000);
   appReady();
   setTimeout(() => { if (Feat.on('updates')) checkUpdate(false); }, 4000);
   if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
   if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
-  idle(() => loadScript(CDN.hls).catch(() => {}));
+  if (!IS_LG) idle(() => loadScript(CDN.hls).catch(() => {}));
   if (!R.startedOnce) {
     R.startedOnce = true;
     const sw = prefs().startWith;
@@ -2833,7 +2841,7 @@ async function refreshLibrary(silent) {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') R.hiddenAt = Date.now();
-  else if (R.hiddenAt && Date.now() - R.hiddenAt > 3600e3 && LIB) { R.updLater = false; if (Feat.on('updates')) checkUpdate(false); }
+  else if (R.hiddenAt && Date.now() - R.hiddenAt > 3600e3 && LIB) { R.updLater = false; if (Feat.on('updates')) checkUpdate(false); DevMode.maybe(); }
   if (document.visibilityState === 'visible' && LIB && !S.fileMode && LIB.mode === 'api' && Date.now() - (LIB.savedAt || 0) > FRESH_MS) refreshLibrary(true);
 });
 
@@ -3344,8 +3352,8 @@ function renderLive(m) {
       <div class="chan-list" id="chanList"><div id="chanItems"></div><div class="sentinel" id="chanSent"></div></div>
     </section>
     <section class="dock">
-      ${IS_APP ? '' : `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute · type a number to jump</small></div></div>`}
-      <div id="dockInfo">${IS_APP ? `<div class="dock-hint">${I.tv}<p>Choose a channel</p><small>What’s on now and next shows here. Type a channel number to jump straight to it.</small></div>` : ''}</div>
+      ${TV_PLAYER ? '' : `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute · type a number to jump</small></div></div>`}
+      <div id="dockInfo">${TV_PLAYER ? `<div class="dock-hint">${I.tv}<p>Choose a channel</p><small>What’s on now and next shows here. Type a channel number to jump straight to it.</small></div>` : ''}</div>
     </section></div>`;
   $('#chanFilter').addEventListener('input', debounce(fillChannels, 120));
   // remote / keyboard: show the guide for the channel you move to, without playing it
@@ -3356,7 +3364,7 @@ function renderLive(m) {
   fillChannels();
   const st = R.state.live, pending = st.pending; st.pending = null;
   if (pending) selectChannel(pending);
-  else if (R.curLiveKey && IS_APP) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
+  else if (R.curLiveKey && TV_PLAYER) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
 }
 function chanEpgHTML(it) {
   if (LIB.mode !== 'api' || !Feat.on('guide')) return '';
@@ -3422,13 +3430,13 @@ function renderDockInfo(it, preview) {
   const key = 'live:' + it.id; el.dataset.key = key;
   const prevKey = R.prevLiveKey && R.prevLiveKey !== key ? R.prevLiveKey : (R.curLiveKey && R.curLiveKey !== key ? R.curLiveKey : '');
   const prev = prevKey ? LIB.byKey.get(prevKey) : null;
-  const playing = !IS_APP && !preview && R.curLiveKey === key;
+  const playing = !TV_PLAYER && !preview && R.curLiveKey === key;
   el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${it.num ? `<span class="ch-no">${it.num}</span>` : ''}${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div></div>`
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
     + (it.arc && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.clock} Replay</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
-    + (IS_APP ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
+    + (TV_PLAYER ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
     + `</div><div class="epg" id="epg"></div>`;
   loadEpg(it);
 }
@@ -3525,7 +3533,7 @@ function listProgsHTML(it) {
 }
 function guidePlay(it) {
   R.state.live.cat = R.state.guide.cat;
-  if (IS_APP) { R.liveList = R.guideList || itemsFor('live', R.state.guide.cat); R.liveNumbered = !R.guideList && isListCat(R.state.guide.cat); selectChannel(it); }
+  if (TV_PLAYER) { R.liveList = R.guideList || itemsFor('live', R.state.guide.cat); R.liveNumbered = !R.guideList && isListCat(R.state.guide.cat); selectChannel(it); }
   else playLive(it);
 }
 function openProg(sid, i) {
@@ -3956,6 +3964,41 @@ for (const [k, v] of Object.entries({
 })) if (!(k in SV)) SV[k] = v;
 /* 2.0: version names */
 for (const [k, v] of Object.entries({"is ready": "finns", "You have": "Du har", "What’s new in": "Nyheter i", "A new version of StreamMe is ready:": "En ny version av StreamMe finns:"})) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "for LG": "för LG",
+ "Keep Developer Mode on": "Håll Developer Mode igång",
+ "Renews the LG Developer Mode session once a day when you open StreamMe, so the TV doesn’t remove the app after 1,000 hours.": "Förnyar LG:s Developer Mode-session en gång om dagen när du öppnar StreamMe, så att TV:n inte tar bort appen efter 1 000 timmar.",
+ "LG Developer Mode": "LG Developer Mode",
+ "StreamMe hasn’t checked the session yet.": "StreamMe har inte kollat sessionen än.",
+ "Session OK": "Sessionen är OK",
+ "time left:": "tid kvar:",
+ "renewed": "förnyad",
+ "StreamMe can’t read the session key on this TV. Paste it below once, and it renews by itself from then on (see the guide on GitHub).": "StreamMe kan inte läsa sessionsnyckeln på den här TV:n. Klistra in den nedan en gång, så förnyas den av sig själv sedan (se guiden på GitHub).",
+ "Couldn’t renew the session": "Kunde inte förnya sessionen",
+ "Renew it in LG’s Developer Mode app for now.": "Förnya den i LG:s Developer Mode-app så länge.",
+ "Session key": "Sessionsnyckel",
+ "From webOS Dev Manager": "Från webOS Dev Manager",
+ "Save": "Spara",
+ "Renew now": "Förnya nu",
+ "Renewing…": "Förnyar…",
+ "Developer Mode session renewed": "Developer Mode-sessionen är förnyad",
+ "That key didn’t work": "Den nyckeln fungerade inte",
+ "LG didn’t accept the session key. Check it, or renew in LG’s Developer Mode app.": "LG godtog inte sessionsnyckeln. Kontrollera den, eller förnya i LG:s Developer Mode-app.",
+ "The server didn’t answer or the stream is offline. Try again, or pick another version of it.": "Servern svarade inte eller så är strömmen nere. Försök igen, eller välj en annan version.",
+ "This video can’t play on this TV": "Den här videon kan inte spelas på den här TV:n",
+ "The TV’s player doesn’t support its video or audio format. Pick another version of it, if there is one.": "TV:ns spelare stöder inte dess video- eller ljudformat. Välj en annan version om det finns.",
+ "How to install it": "Så installerar du den",
+ "Install the new version": "Installera den nya versionen",
+ "On your PC, download the newest StreamMe .ipk file from": "Ladda ner den senaste StreamMe-filen (.ipk) på datorn från",
+ "Open webOS Dev Manager and connect to this TV, as when you installed StreamMe.": "Öppna webOS Dev Manager och anslut till den här TV:n, som när du installerade StreamMe.",
+ "Choose Apps → Install, and pick the file. Your sign-in, lists and settings stay.": "Välj Apps → Install och välj filen. Din inloggning, dina listor och inställningar finns kvar.",
+ "Hold OK on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Håll in OK på en affisch eller kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
+ "Press OK on a channel to watch. CH+ and CH−, or up and down while watching, change channel, and the number keys jump straight to a channel.": "Tryck OK på en kanal för att titta. CH+ och CH−, eller upp och ner medan du tittar, byter kanal, och sifferknapparna hoppar direkt till en kanal.",
+ "Press OK while watching to pause or play, and Back to stop. Hold OK for the options: picture (Fit, Zoom…), speed, sleep timer and stream info.": "Tryck OK medan du tittar för att pausa eller spela, och Bakåt för att stänga. Håll in OK för alternativen: bild (Anpassa, Zooma…), hastighet, insomningstimer och strömningsinfo.",
+ "Hold OK on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Håll in OK på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
+ "Hold OK on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Håll in OK på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
+ "Hold OK on a poster for My List and Hide. Series you follow get a New episodes badge.": "Håll in OK på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt."
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -4032,7 +4075,7 @@ const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
   { id: 'autoNext', sec: 'player', name: 'Next episode by itself', desc: 'When an episode ends, the next one starts after a short countdown.' },
-  { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || !!document.pictureInPictureEnabled },
+  { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || (!IS_LG && !!document.pictureInPictureEnabled) },
   { id: 'gestures', sec: 'player', name: 'Swipe and double-tap', desc: 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.', avail: touchApp },
   { id: 'touchLock', sec: 'player', name: 'Touch lock', desc: 'A lock button in the player, so a pocket or small hands can’t pause or skip.', avail: touchApp },
   { id: 'sleep', sec: 'player', name: 'Sleep timer', desc: 'Stops playback after a while, or at the end of the film or episode.' },
@@ -4073,9 +4116,10 @@ const FEATS = [
   // downloads and data
   { id: 'downloads', sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
   { id: 'dataSaver', sec: 'data', name: 'Mobile data saver', desc: 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.',
-    get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
+    avail: () => !IS_LG, get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
   // the app
-  { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: inApp, show: () => checkUpdate(true) },
+  { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: () => inApp() || IS_LG, show: () => checkUpdate(true) },
+  { id: 'devRenew', sec: 'app', name: 'Keep Developer Mode on', desc: 'Renews the LG Developer Mode session once a day when you open StreamMe, so the TV doesn’t remove the app after 1,000 hours.', avail: () => IS_LG },
   { id: 'tips', sec: 'app', name: 'Tips the first time', desc: 'A short hint the first time you open a page.' },
   { id: 'tvSetup', sec: 'app', name: 'Set up a TV from a phone', desc: 'The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.', avail: () => inApp() && (isTvUi() ? typeof window.ReelboxApp.setupStart === 'function' : true) },
   { id: 'offline', sec: 'app', name: 'Offline notice', desc: 'Says when the network is gone, and points you to your downloads.' },
@@ -4088,7 +4132,7 @@ const FEAT_SHOW = {
   moreLike: () => { const it = (LIB.movieU || []).find(x => x.logo && Genres.get(x)) || (LIB.movieU || [])[0]; if (it) openMovie(it); },
   newEps: () => go('mylist'), hero: () => go('home'), focusBg: () => go('home'), surprise: () => surprise(''),
   voice: () => { go('home'); setTimeout(() => { const q = $('#q'); q && q.focus(); }, 300); }, downloads: () => go('downloads'),
-  tvSetup: () => isTvUi() ? TvSetup.open() : TvSetup.send(), updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
+  tvSetup: () => isTvUi() ? TvSetup.open() : TvSetup.send(), devRenew: () => Panel.open('set:app'), updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
 };
 const Feat = (() => {
   const by = new Map(FEATS.map(f => [f.id, f]));
@@ -4132,20 +4176,20 @@ function applyFeatures() {
    GETTING STARTED — a short tour after signing in, tips the first time you open a page,
    and "Show me" on the Features page
    ===================================================================== */
-const devKind = () => isTvUi() ? 'tv' : !inApp() ? 'pc' : 'touch';
-const byDev = o => o[devKind()];
+const devKind = () => IS_LG ? 'lg' : isTvUi() ? 'tv' : !inApp() ? 'pc' : 'touch';
+const byDev = o => o[devKind()] || o.tv;
 const Tour = {
   steps() {
-    const k = devKind(), phone = window.innerWidth <= 640;
+    const lg = devKind() === 'lg', k = lg ? 'tv' : devKind(), phone = window.innerWidth <= 640;
     return [
       { ic: 'logo', t: 'Welcome to StreamMe', p: 'Films, series and live TV from your provider, all in one place. Here’s a quick look around. It takes a minute.' },
       { ic: 'home', t: 'Find your way', p: phone ? 'The tabs at the bottom take you to Home, Live TV, Movies, Series and My List. Your profile and Settings are in the last tab.'
         : k === 'tv' ? 'Press left for the menu: Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.'
         : 'The menu on the left takes you to Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.' },
-      { ic: 'tv', t: 'Live TV and the guide', p: (k === 'tv' ? 'Press OK on a channel to watch. Channel up and down zap, and the number keys jump straight to a channel.' : k === 'pc' ? 'Pick a channel to watch. Up and down zap, and typing a number jumps straight to a channel.' : 'Tap a channel to watch. In the player, the arrows zap and the list button shows all channels.')
+      { ic: 'tv', t: 'Live TV and the guide', p: (lg ? 'Press OK on a channel to watch. CH+ and CH−, or up and down while watching, change channel, and the number keys jump straight to a channel.' : k === 'tv' ? 'Press OK on a channel to watch. Channel up and down zap, and the number keys jump straight to a channel.' : k === 'pc' ? 'Pick a channel to watch. Up and down zap, and typing a number jumps straight to a channel.' : 'Tap a channel to watch. In the player, the arrows zap and the list button shows all channels.')
         + ' The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.' },
-      { ic: 'list', t: 'More on everything', p: byDev({ tv: 'Press the Menu key on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', pc: 'Right-click a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', touch: 'Hold a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.' }) },
-      { ic: 'play', t: 'In the player', p: k === 'tv' ? 'Press OK while watching for the controls. The ⋯ button has the picture (Fit, Zoom…), speed, sleep timer, sound sync and stream info.'
+      { ic: 'list', t: 'More on everything', p: byDev({ lg: 'Hold OK on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', tv: 'Press the Menu key on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', pc: 'Right-click a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.', touch: 'Hold a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.' }) },
+      { ic: 'play', t: 'In the player', p: lg ? 'Press OK while watching to pause or play, and Back to stop. Hold OK for the options: picture (Fit, Zoom…), speed, sleep timer and stream info.' : k === 'tv' ? 'Press OK while watching for the controls. The ⋯ button has the picture (Fit, Zoom…), speed, sleep timer, sound sync and stream info.'
         : k === 'pc' ? 'Space pauses, the arrows skip and F is fullscreen. The ⚙ button has the picture (Fit, Zoom…), speed, sleep timer and stream info.'
         : 'Tap for the controls. Swipe on the left for brightness and on the right for volume, and double-tap the sides to skip. The ⋯ button has the picture, speed, sleep timer, sound sync and the touch lock.' },
       { ic: 'spark', t: 'Make it yours', p: 'Add a profile for everyone, choose your Home rows and channel countries, and turn any feature on or off in Settings → Features.' }
@@ -4178,10 +4222,10 @@ const Tour = {
 };
 const translateHTML = h => { if (uiLang() !== 'sv') return h; const t = document.createElement('div'); t.innerHTML = h; translateTree(t); return t.innerHTML; };
 const TIPS = {
-  live: () => byDev({ tv: 'Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', pc: 'Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', touch: 'Hold a channel for Favorites, your lists and its versions.' }),
+  live: () => byDev({ lg: 'Hold OK on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', tv: 'Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', pc: 'Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', touch: 'Hold a channel for Favorites, your lists and its versions.' }),
   guide: () => 'Pick a programme to read about it, set a reminder or watch it from the start.',
-  movies: () => byDev({ tv: 'Press the Menu key on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', pc: 'Right-click a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', touch: 'Hold a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.' }),
-  series: () => byDev({ tv: 'Press the Menu key on a poster for My List and Hide. Series you follow get a New episodes badge.', pc: 'Right-click a poster for My List and Hide. Series you follow get a New episodes badge.', touch: 'Hold a poster for My List and Hide. Series you follow get a New episodes badge.' }),
+  movies: () => byDev({ lg: 'Hold OK on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', tv: 'Press the Menu key on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', pc: 'Right-click a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.', touch: 'Hold a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.' }),
+  series: () => byDev({ lg: 'Hold OK on a poster for My List and Hide. Series you follow get a New episodes badge.', tv: 'Press the Menu key on a poster for My List and Hide. Series you follow get a New episodes badge.', pc: 'Right-click a poster for My List and Hide. Series you follow get a New episodes badge.', touch: 'Hold a poster for My List and Hide. Series you follow get a New episodes badge.' }),
   mylist: () => 'Films and series you add with + are here. Channels you star go to Favorites in Live TV.',
   details: () => 'Several versions of a title? Pick one with Versions, or set your language and quality once in Settings → Films and series.'
 };
@@ -4426,13 +4470,73 @@ const TvSetup = {
   }
 };
 window.ReelboxNative.onSetup = json => TvSetup.received(json);
+/* =====================================================================
+   LG DEVELOPER MODE — StreamMe for LG is installed with LG's Developer Mode, whose session
+   runs out after 1,000 hours (and the TV then removes the app). StreamMe's small service on
+   the TV renews it once a day when you open the app: the same renewal as LG's own button.
+   ===================================================================== */
+const DevMode = {
+  _keep: new Set(),
+  luna(uri, params) {   // a call to a webOS service (the TV's own bridge)
+    return new Promise(res => {
+      let b; try { b = new window.PalmServiceBridge(); } catch { res({ returnValue: false, errorText: 'no bridge' }); return; }
+      this._keep.add(b);
+      const t = setTimeout(() => { this._keep.delete(b); res({ returnValue: false, errorText: 'timeout' }); }, 20000);
+      b.onservicecallback = m => { clearTimeout(t); this._keep.delete(b); try { res(JSON.parse(m)); } catch { res({ returnValue: false }); } };
+      try { b.call(uri, JSON.stringify(params || {})); } catch (e) { clearTimeout(t); this._keep.delete(b); res({ returnValue: false, errorText: String(e) }); }
+    });
+  },
+  get: () => store.get('devmode', {}) || {},
+  async run(renew) {
+    const d = this.get();
+    let r = await this.luna('luna://app.streamme.lg.service/session', { renew: !!renew, token: d.key || '' });
+    if (!r.returnValue && d.key && renew) r = await this.web(d.key);   // the service didn't answer: ask LG's site from the page
+    Object.assign(d, { at: Date.now(), ok: !!r.ok, left: r.left || '', why: r.ok ? '' : (r.why || r.errorText || 'unknown') });
+    if (r.ok && r.renewed) d.renewed = Date.now();
+    store.set('devmode', d);
+    $$('#devBox').forEach(b => { b.outerHTML = this.html(); });
+    return d;
+  },
+  async web(key) {   // the same address LG's own renewal uses; the answer can't always be read here, but the renewal is done
+    const u = 'https://developer.lge.com/secure/ResetDevModeSession.dev?sessionToken=' + encodeURIComponent(key);
+    try { const j = await (await fetch(u, { cache: 'no-store' })).json(); return { returnValue: true, ok: j.result === 'success', renewed: j.result === 'success', why: j.result === 'success' ? '' : 'rejected' }; }
+    catch { try { await fetch(u, { mode: 'no-cors', cache: 'no-store' }); return { returnValue: true, ok: true, renewed: true }; } catch { return { returnValue: false, why: 'network' }; } }
+  },
+  left: s => { const m = String(s || '').match(/^(\d+):(\d\d)/); return m ? `${+m[1]} h ${+m[2]} min` : String(s || ''); },
+  maybe() {   // once a day
+    if (!IS_LG || !Feat.on('devRenew')) return;
+    const d = this.get(); if (Date.now() - (d.renewed || 0) > 20 * 3600e3 && Date.now() - (d.at || 0) > 30 * 60e3) this.run(true);
+  },
+  html() {
+    const d = this.get(), when = d.renewed ? fmtDay(d.renewed) : '';
+    const left = d.left ? ` · ${esc(tr('time left:'))} ${esc(this.left(d.left))}` : '';
+    const st = !d.at ? tr('StreamMe hasn’t checked the session yet.')
+      : d.ok ? `${tr('Session OK')}${left}${when ? ` · ${tr('renewed')} ${esc(when)}` : ''}`
+      : d.why === 'noToken' ? tr('StreamMe can’t read the session key on this TV. Paste it below once, and it renews by itself from then on (see the guide on GitHub).')
+      : d.why === 'rejected' ? tr('LG didn’t accept the session key. Check it, or renew in LG’s Developer Mode app.')
+      : `${tr('Couldn’t renew the session')} (${esc(d.why)}). ${tr('Renew it in LG’s Developer Mode app for now.')}`;
+    return `<div id="devBox"><h4>${tr('LG Developer Mode')}</h4><p class="muted" style="font-size:14px;margin:0 0 10px">${st}</p>` + featBox(['devRenew'])
+      + ((d.at && !d.ok) || d.key ? `<label class="fl">${tr('Session key')}</label><div class="set-row"><input class="ta" id="devKey" value="${esc(d.key || '')}" placeholder="${esc(tr('From webOS Dev Manager'))}" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn sm" data-act="dev-key">${tr('Save')}</button></div>` : '')
+      + `<div class="acts"><button class="btn" data-act="dev-renew">${I.restart} ${tr('Renew now')}</button></div></div>`;
+  }
+};
+const fmtDay = t => new Date(t).toLocaleDateString(uiLang() === 'sv' ? 'sv-SE' : 'en-GB', { day: 'numeric', month: 'short' });
+/* LG: a new version is installed from the PC, like the first time */
+function lgInstallHelp() {
+  const u = R.update || {};
+  showModal(`<div class="m-pad"><h2>${tr('Install the new version')}</h2><ol class="ts-steps">`
+    + `<li>${tr('On your PC, download the newest StreamMe .ipk file from')} <b>github.com/Xebilon/streamme-lg/releases</b>${u.name ? ` (${esc(u.name)})` : ''}.</li>`
+    + `<li>${tr('Open webOS Dev Manager and connect to this TV, as when you installed StreamMe.')}</li>`
+    + `<li>${tr('Choose Apps → Install, and pick the file. Your sign-in, lists and settings stay.')}</li></ol>`
+    + `<div class="acts"><button class="btn primary" data-act="close-modal">OK</button></div></div>`, 'small');
+}
 /* About StreamMe */
 function aboutHTML() {
   return `<h4>About StreamMe</h4><div class="about"><span class="about-logo"><span class="lm">${logoSVG(false)}</span><span class="wm">Stream<b>Me</b></span></span><p class="muted">${tr('Your world. Your next obsession.')}</p>`
-    + `<p>${inApp() ? `StreamMe ${esc(appVersionName())}` : tr('StreamMe for the web browser')}</p>`
+    + `<p>${IS_LG ? `StreamMe ${tr('for LG')} ${esc(appVersionName())}` : inApp() ? `StreamMe ${esc(appVersionName())}` : tr('StreamMe for the web browser')}</p>`
     + `<p class="muted" style="font-size:13.5px">${tr('StreamMe has no servers of its own and collects nothing. It talks to your provider, to the picture sites your provider links to, and to GitHub to look for updates.')}</p>`
     + `<p class="muted" style="font-size:13px">${tr('Made with Media3 ExoPlayer, libVLC, FFmpeg, hls.js and mpegts.js. Source code: github.com/Xebilon/reelbox-android')}</p></div>`
-    + `<div class="acts">${inApp() ? `<button class="btn" data-act="whats-new">${I.spark} ${tr('What’s new')}</button>` : ''}<button class="btn" data-act="tour">${I.play} ${tr('Take the tour')}</button><button class="btn" data-act="tips-again">${I.info} ${tr('Show the tips again')}</button></div>`;
+    + `<div class="acts">${inApp() || IS_LG ? `<button class="btn" data-act="whats-new">${I.spark} ${tr('What’s new')}</button>` : ''}<button class="btn" data-act="tour">${I.play} ${tr('Take the tour')}</button><button class="btn" data-act="tips-again">${I.info} ${tr('Show the tips again')}</button></div>`;
 }
 
 /* ---------- trailer + "More like this" ---------- */
@@ -4830,6 +4934,7 @@ function showRecentQ() {
 /* ---------- voice search (TV remotes with a microphone, Chrome / Edge on PC) ---------- */
 const Voice = {
   available() {
+    if (IS_LG) return false;   // LG: the remote's microphone belongs to the TV (its keyboard has a microphone too)
     if (window.ReelboxApp) { try { return !!window.ReelboxApp.hasVoice(); } catch { return false; } }
     return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   },
@@ -5077,25 +5182,28 @@ async function connectionProblem() {
 
 /* ---------- text size (TV screens, sofa distance) ---------- */
 const UI_SCALE = { s: .9, m: 1, l: 1.15, xl: 1.3 };
+const uiScaleKey = () => prefs().uiScale || (IS_LG ? 'l' : 'm');   // an LG TV starts one size up
+// LG: the app runs at the TV's full 1920×1080 for sharp text; everything is drawn 1.5× so it has the same layout as at 1280×720
+const LG_BASE = IS_LG ? Math.max(1, Math.round(window.innerWidth / 1280 * 100) / 100) : 1;
 function applyUiScale() {
-  const z = UI_SCALE[prefs().uiScale] || 1;
+  const z = (UI_SCALE[uiScaleKey()] || 1) * LG_BASE;
   document.documentElement.style.zoom = z === 1 ? '' : String(z);
   document.documentElement.style.setProperty('--z', z);
-  document.documentElement.classList.toggle('zoomed', z > 1);
+  document.documentElement.classList.toggle('zoomed', z / LG_BASE > 1);
 }
 
 /* ---------- app updates (Android app only) ---------- */
-const UPDATE_REPO = 'Xebilon/reelbox-android';
+const UPDATE_REPO = IS_LG ? 'Xebilon/streamme-lg' : 'Xebilon/reelbox-android';
 /* versions: 2.0 for a new main version, 2.1 for smaller changes, 2.1a for fixes. Each build also has a number. */
-const appBuild = () => { try { const A = window.ReelboxApp; if (typeof A.appBuild === 'function') return +A.appBuild() || 0; return +String(A.appVersion() || '').split('.').pop() || 0; } catch { return 0; } };
-const appVersionName = () => { try { const v = String(window.ReelboxApp.appVersion() || ''); return /^1\.0\.\d+$/.test(v) || !v ? 'build ' + appBuild() : v + ' (build ' + appBuild() + ')'; } catch { return '?'; } };
+const appBuild = () => { if (IS_LG) return +window.STREAMME_BUILD || 0; try { const A = window.ReelboxApp; if (typeof A.appBuild === 'function') return +A.appBuild() || 0; return +String(A.appVersion() || '').split('.').pop() || 0; } catch { return 0; } };
+const appVersionName = () => { if (IS_LG) return (window.STREAMME_VERSION || '?') + ' (build ' + appBuild() + ')'; try { const v = String(window.ReelboxApp.appVersion() || ''); return /^1\.0\.\d+$/.test(v) || !v ? 'build ' + appBuild() : v + ' (build ' + appBuild() + ')'; } catch { return '?'; } };
 const relVer = name => (String(name || '').match(/StreamMe\s+(?!build\b)(\S+)/i) || [])[1] || '';
 const verLabel = (ver, n) => ver ? 'StreamMe ' + ver : 'StreamMe build ' + n;
 async function fetchReleases() {
   const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=12`, { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return (await r.json()).filter(j => !j.draft && !j.prerelease)
-    .map(j => ({ n: +(String(j.tag_name || '').match(/(\d+)/) || [])[1] || 0, ver: relVer(j.name), body: j.body || '', asset: (j.assets || []).find(a => /\.apk$/i.test(a.name)) }))
+    .map(j => ({ n: +(String(j.tag_name || '').match(/(\d+)/) || [])[1] || 0, ver: relVer(j.name), body: j.body || '', asset: (j.assets || []).find(a => (IS_LG ? /\.ipk$/i : /\.apk$/i).test(a.name)) }))
     .filter(x => x.n).sort((a, b) => b.n - a.n);
 }
 /* release text from GitHub (a small piece of Markdown) -> safe HTML */
@@ -5113,7 +5221,7 @@ function notesHTML(md) {
   return out + (list ? '</ul>' : '');
 }
 async function checkUpdate(manual) {
-  if (!window.ReelboxApp || typeof window.ReelboxApp.installUpdate !== 'function') return null;
+  if (!IS_LG && (!window.ReelboxApp || typeof window.ReelboxApp.installUpdate !== 'function')) return null;
   if (!manual && Date.now() - store.get('updcheck', 0) < 5 * 60e3) return R.update || null;   // just checked
   store.set('updcheck', Date.now());
   try {
@@ -5141,12 +5249,12 @@ function updatePrompt() {
     const one = u.notes.length === 1;
     showModal(`<div class="m-pad upd-pop"><h2>${verLabel(u.ver, u.n)} ${tr('is ready')}</h2><p class="muted" style="margin:0">${tr('You have')} StreamMe ${esc(appVersionName())}.</p>`
       + (u.notes.length ? `<div class="rn">${u.notes.map(x => `<h4>${one ? 'What’s new' : x.ver ? esc(x.ver) : 'Build ' + x.n}</h4>${x.html}`).join('')}</div>` : '<div style="height:18px"></div>')
-      + `<div class="acts"><button class="btn primary" data-act="install-update">${I.download} Install now</button><button class="btn" data-act="update-later">Later</button></div></div>`, 'small');
+      + `<div class="acts"><button class="btn primary" data-act="install-update">${I.download} ${tr(IS_LG ? 'How to install it' : 'Install now')}</button><button class="btn" data-act="update-later">Later</button></div></div>`, 'small');
   });
 }
 /* once after an update: what changed */
 async function whatsNew(asked) {
-  if (!window.ReelboxApp) return;
+  if (!window.ReelboxApp && !IS_LG) return;
   const cur = appBuild(), seen = store.get('seenBuild', 0);
   if (!asked) {
     if (!cur || seen >= cur) return;
@@ -5164,6 +5272,7 @@ function updateNoteHTML() { return R.update ? `<div class="notice upd" id="updNo
 function showUpdateNote() { if (R.view === 'home' && !R.q && !$('#updNote')) { const n = $('#notes'); if (n) n.insertAdjacentHTML('afterbegin', updateNoteHTML()); } }
 function installUpdate() {
   if (!R.update) return;
+  if (IS_LG) { lgInstallHelp(); return; }
   try { window.ReelboxApp.installUpdate(R.update.url, R.update.name); toast('Downloading the update…'); } catch { toast('Couldn’t start the update'); }
 }
 window.ReelboxNative = window.ReelboxNative || {};
@@ -5216,7 +5325,7 @@ async function openMovie(it) {
     if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
-    if (av.dolby && !IS_APP && !/Edg\//.test(navigator.userAgent)) $('.m-body .acts', m).insertAdjacentHTML('afterend', `<div class="note">${I.info}<span>This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.</span></div>`);
+    if (av.dolby && !TV_PLAYER && !/Edg\//.test(navigator.userAgent)) $('.m-body .acts', m).insertAdjacentHTML('afterend', `<div class="note">${I.info}<span>This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.</span></div>`);
     OTitles.set(it, i.o_name || i.original_name || i.original_title);
     const ot = OTitles.get(it); if (ot) $('#mKv', m).insertAdjacentHTML('afterbegin', `<div><b>Original title:</b> ${esc(ot)}</div>`);
     const pr = peopleRowsHTML(it, i); if (pr) $('.m-body', m).insertAdjacentHTML('beforeend', `<div class="m-people">${pr}</div>`);
@@ -5232,7 +5341,7 @@ function playMovie(it, from, chosen, ok4k) {
   }
   const key = 'movie:' + it.id;
   const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
-  if (!BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
+  if (!IS_LG && !BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
   Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], resume: from != null ? from : resumeOf(Hist.get(key)), hist });
 }
@@ -5337,7 +5446,7 @@ function epHist(sit, data, ep) {
 function playEpisode(sit, data, ep, from) {
   const hist = epHist(sit, data, ep);
   const title = `${sit.name} · S${ep.season}:E${ep.num}`;
-  if (!BROWSER_EXT.has(ep.ext)) return showExternal({ title, url: epUrl(ep), ext: ep.ext, hist });
+  if (!IS_LG && !BROWSER_EXT.has(ep.ext)) return showExternal({ title, url: epUrl(ep), ext: ep.ext, hist });
   const idx = data.flat.indexOf(ep), next = data.flat[idx + 1], prev = data.flat[idx - 1];
   closeModal();
   Player.open({
@@ -5399,7 +5508,7 @@ function diagText() {
   const mode = document.documentElement.classList.contains('tv') ? 'TV' : window.ReelboxApp ? (innerWidth <= 640 ? 'phone' : 'tablet/phone landscape') : 'browser';
   const L = [];
   L.push(`StreamMe diagnostics · ${new Date().toISOString().replace('T', ' ').slice(0, 16)} UTC`);
-  L.push(`App: ${window.ReelboxApp ? 'StreamMe ' + appVersionName() : nat.app || 'web page'} · library format ${LIB_V}`);
+  L.push(`App: ${IS_LG ? 'StreamMe for LG ' + appVersionName() + ' · ' + navigator.userAgent.replace(/.*(Web0S|webOS)/i, '$1').slice(0, 60) : window.ReelboxApp ? 'StreamMe ' + appVersionName() : nat.app || 'web page'} · library format ${LIB_V}`);
   if (nat.device) L.push(`Device: ${nat.device} · Android ${nat.android} (SDK ${nat.sdk}) · WebView ${nat.webview || '?'}`);
   else L.push(`Browser: ${navigator.userAgent}`);
   L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${p.uiScale || 'm'} (${z}) · language ${uiLang()}`);
@@ -5645,7 +5754,7 @@ function settingsHTML(sec) {
       + `<h4>When StreamMe starts</h4><div class="set-row">${segHTML('startWith', [['home', 'Home'], ['live', 'Last channel'], ['continue', 'Continue watching']], pf.startWith)}</div>`;
   } else if (sec === 'data') {
     h += (Feat.avail(Feat.get('downloads')) ? `<h4>Downloads</h4>` + featBox(['downloads']) + `<div class="sw-dep${Feat.on('downloads') ? '' : ' hidden'}" data-dep="downloads"><div class="set-row"><span>Over mobile data</span>${segHTML('dlMobile', [['off', 'Off'], ['on', 'On']], pf.dlMobile || 'off')}</div></div>` : '')
-      + `<h4>Mobile data</h4>` + featBox(['dataSaver'])
+      + (Feat.avail(Feat.get('dataSaver')) ? `<h4>Mobile data</h4>` + featBox(['dataSaver']) : '')
       + `<h4>Storage</h4><div id="stoBox" class="sto"><p class="muted" style="font-size:14px;margin:0">${tr('Working it out…')}</p></div>`;
   } else if (sec === 'profiles') {
     h += `<h4>Profiles</h4>` + P('Everyone gets their own My List, history and Home. A kids profile shows only kids and family categories.') + `<div class="acts"><button class="btn" data-act="profiles">${I.gear} Manage profiles</button></div>`
@@ -5659,13 +5768,14 @@ function settingsHTML(sec) {
       + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="feat-reset">${I.restart} Turn everything back to normal</button></div>`;
   } else if (sec === 'app') {
     h += `<h4>Interface language</h4><div class="set-row">${segHTML('uiLang', [['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']], pf.uiLang || 'auto')}</div>`
-      + `<h4>Text size</h4><div class="set-row">${segHTML('uiScale', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.uiScale || 'm')}</div>`
-      + (app ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
+      + `<h4>Text size</h4><div class="set-row">${segHTML('uiScale', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], uiScaleKey())}</div>`
+      + (app || IS_LG ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${IS_LG ? tr('for LG') + ' ' : ''}${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
+      + (IS_LG ? DevMode.html() : '')
       + ((secureCandidate() || store.get('secure:' + S.acct, '')) ? `<h4>Secure connection</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.</p><div class="set-row"><div class="seg"><button data-act="secure" data-on="0"${store.get('secure:' + S.acct, '') ? '' : ' class="on"'}>Normal</button><button data-act="secure" data-on="1"${store.get('secure:' + S.acct, '') ? ' class="on"' : ''}>Secure (https)</button></div></div>` : '')
       + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
       + (Feat.avail(Feat.get('tvSetup')) && Feat.on('tvSetup') ? (isTvUi() ? `<h4>From a phone</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${tr('Copy your profiles, My List and settings from StreamMe on a phone.')}</p><div class="acts"><button class="btn" data-act="tv-setup">${I.tv} ${tr('Copy from a phone')}</button></div>`
         : `<h4>Set up a TV</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${tr('Send your sign-in, profiles, My List and settings to StreamMe on a TV.')}</p><div class="acts"><button class="btn" data-act="tv-send">${I.tv} ${tr('Set up a TV')}</button></div>`) : '')
-      + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
+      + (IS_LG ? '' : `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`)
       + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only on this device.</p><div class="acts"><button class="btn" data-act="clear-hist">Clear watch history</button></div>`
       + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`
       + aboutHTML();
@@ -5755,6 +5865,7 @@ const Player = (() => {
     if (mpg) { try { mpg.pause(); mpg.unload(); mpg.detachMediaElement(); mpg.destroy(); } catch {} mpg = null; }
   }
   function pickEngine(ext, opt) {
+    if (IS_LG) return 'native';                  // LG: the TV's own player handles TS, HLS, MKV, AVI…
     if (opt.nativeHls) return 'nativehls';       // browser's own HLS player (no CORS needed)
     if (ext === 'm3u8') return 'hls';            // hls.js
     if (ext === 'ts') return 'mpegts';           // mpegts.js
@@ -5824,8 +5935,11 @@ const Player = (() => {
       media: ['This video can’t play in this browser', 'Its video or audio format isn’t supported here. Microsoft Edge on Windows plays more formats (including Dolby audio) — or open it in VLC.'],
       lib: ['Player component didn’t load', 'Streaming this format needs a small player library from the internet (cdn.jsdelivr.net). Check your connection, or open the stream in VLC.']
     }[kind] || ['Playback stopped', 'Something went wrong while playing.'];
-    q('.p-msg h3').textContent = t[0]; q('.p-msg p').textContent = t[1];
+    if (IS_LG && kind === 'network') t[1] = 'The server didn’t answer or the stream is offline. Try again, or pick another version of it.';
+    if (IS_LG && kind === 'media') { t[0] = 'This video can’t play on this TV'; t[1] = 'The TV’s player doesn’t support its video or audio format. Pick another version of it, if there is one.'; }
+    q('.p-msg h3').textContent = tr(t[0]); q('.p-msg p').textContent = tr(t[1]);
     msg.classList.remove('hidden'); showControls();
+    if (IS_LG) { const b = q('.p-msg [data-p=retry]'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 50); }
     const tk = token;
     if (kind === 'network') connectionProblem().then(why => { if (why && tk === token && !msg.classList.contains('hidden')) { q('.p-msg h3').textContent = 'Your account is busy'; q('.p-msg p').textContent = why; } });
   }
@@ -5848,7 +5962,7 @@ const Player = (() => {
     cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice() };
     const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
-    place(!!o.dock);
+    place(!!o.dock && !!$('#dockVideo'));   // no preview area (LG): full screen
     el.classList.toggle('is-live', o.kind === 'live');
     q('.p-title b').textContent = o.title || '';
     q('.p-title span').textContent = o.sub || '';
@@ -6010,12 +6124,18 @@ const Player = (() => {
     if (cur && cur.curExt) rows.push(['Stream', String(cur.curExt).toUpperCase()]);
     toast(rows.map(([k, v]) => `${tr(k)}: ${v}`).join(' · '));
   }
+  function allList() {   // LG: one menu with sound, subtitles and the options, for the remote
+    const a = audioList(), sb = subList();
+    return [...(a.length > 1 ? [{ head: 'Audio' }, ...a.map(x => ({ ...x, kind: 'audio' }))] : []),
+      ...(sb.length > 1 ? [{ head: 'Subtitles' }, ...sb.map(x => ({ ...x, kind: 'subs' }))] : []), ...optsList()];
+  }
   function toggleMenu(kind) {
+    if (IS_LG && kind === 'opts') kind = 'all';
     if (!menu.classList.contains('hidden') && menu.dataset.kind === kind) { menu.classList.add('hidden'); return; }
-    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : subList();
+    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : kind === 'all' ? allList() : subList();
     if (!menuItems.length) return;
     menu.dataset.kind = kind;
-    menu.innerHTML = (kind === 'opts' ? '' : `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>`) + menuItems.map((t, i) => t.head ? `<h5>${esc(t.head)}</h5>` :
+    menu.innerHTML = (kind === 'opts' || kind === 'all' ? '' : `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>`) + menuItems.map((t, i) => t.head ? `<h5>${esc(t.head)}</h5>` :
       `<button data-p="pick" data-i="${i}" class="${t.on ? 'on' : ''}">${t.on ? I.check : '<span style="width:18px;flex:none"></span>'} ${esc(t.label)}</button>`).join('');
     menu.classList.remove('hidden'); showControls();
   }
@@ -6032,17 +6152,18 @@ const Player = (() => {
     if (typeof m.requestPictureInPicture === 'function') { try { const p = m.requestPictureInPicture(); if (p && p.catch) p.catch(() => {}); } catch {} }
   }
   function copyLink() { if (!cur) return; copyText(cur.curUrl).then(ok => pToast(ok ? `${I.check.replace('<svg', '<svg style="width:18px;height:18px;color:var(--ok)"')} Link copied — in VLC press Ctrl+N and paste` : 'Couldn’t copy the link', 4000)); }
+  const lgFocusNext = () => { if (IS_LG) setTimeout(() => { const b = nextBox.querySelector('[data-p=next]'); if (b && !nextBox.classList.contains('hidden')) b.focus({ preventScroll: true }); }, 30); };
   function showNext() {
     if (!cur || !cur.onNext) return;
     if (!Feat.on('autoNext')) {   // no countdown: just offer the next one
       nextBox.innerHTML = `<div class="lbl">Up next<b>${esc(cur.nextLabel || '')}</b></div><div class="acts"><button class="btn primary sm" data-p="next">${I.play} Play next</button><button class="btn ghost sm" data-p="cancelnext">Close</button></div>`;
-      nextBox.classList.remove('hidden'); showControls(); return;
+      nextBox.classList.remove('hidden'); showControls(); lgFocusNext(); return;
     }
     let n = 8;
     const draw = () => { nextBox.innerHTML = `<div class="lbl">Up next<b>${esc(cur.nextLabel || '')}</b></div><div class="acts"><button class="btn primary sm" data-p="next">${I.play} Play now · ${n}</button><button class="btn ghost sm" data-p="cancelnext">Cancel</button></div>`; };
-    draw(); nextBox.classList.remove('hidden'); showControls();
+    draw(); nextBox.classList.remove('hidden'); showControls(); lgFocusNext();
     clearInterval(nextT);
-    nextT = setInterval(() => { n--; if (n <= 0) { clearInterval(nextT); cur && cur.onNext && cur.onNext(); } else draw(); }, 1000);
+    nextT = setInterval(() => { n--; if (n <= 0) { clearInterval(nextT); cur && cur.onNext && cur.onNext(); } else { draw(); lgFocusNext(); } }, 1000);
   }
 
   /* --- media events --- */
@@ -6076,7 +6197,7 @@ const Player = (() => {
       const now = Date.now();
       if (now - lastSave > 5000) { lastSave = now; save(); }
       // the browser can silently drop audio it can't decode (Dolby AC3/E-AC3 in Chrome)
-      if (!checked && x === v && engine === 'native' && v.currentTime > 4 && cur.kind !== 'live') {
+      if (!IS_LG && !checked && x === v && engine === 'native' && v.currentTime > 4 && cur.kind !== 'live') {   // LG: the TV decodes outside the page
         checked = true;
         const noAudio = ('webkitAudioDecodedByteCount' in v && v.webkitAudioDecodedByteCount === 0) || v.mozHasAudio === false;
         if ((noAudio && !v.muted) || v.videoWidth === 0) {
@@ -6137,7 +6258,7 @@ const Player = (() => {
       case 'audio': toggleMenu('audio'); break;
       case 'subs': toggleMenu('subs'); break;
       case 'pick': {
-        const it = menuItems[+b.dataset.i], kind = menu.dataset.kind;
+        const it = menuItems[+b.dataset.i], kind = (it && it.kind) || menu.dataset.kind;
         if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
         menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
       }
@@ -6158,6 +6279,12 @@ const Player = (() => {
     if (!overlay && (typing || $('.modal-wrap'))) return false;
     const k = e.key, live = cur.kind === 'live';
     let handled = true;
+    if (IS_LG && overlay) {   // LG remote: the options menu is moved through with the arrows; up/down change channel
+      if (!menu.classList.contains('hidden')) { if (k !== 'Escape') return false; }
+      else if (k === 'ArrowUp' && live && cur.onPrev) { cur.onPrev(); e.preventDefault(); showControls(); return true; }
+      else if (k === 'ArrowDown' && live && cur.onNext) { cur.onNext(); e.preventDefault(); showControls(); return true; }
+      else if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); showControls(); return true; }
+    }
     if (k === ' ' || k === 'k' || k === 'K') togglePlay();
     else if (k === 'ArrowLeft' && !live) seekBy(-10);
     else if (k === 'ArrowRight' && !live) seekBy(10);
@@ -6177,8 +6304,30 @@ const Player = (() => {
     return handled;
   }
 
+  /* the TV remote's own buttons (LG) */
+  function ctl(a) {
+    if (!cur) return false;
+    if (a === 'toggle') togglePlay();
+    else if (a === 'play') { if (m.paused) togglePlay(); }
+    else if (a === 'pause') { if (!m.paused) togglePlay(); }
+    else if (a === 'stop') close();
+    else if (a === 'back') {
+      if (!menu.classList.contains('hidden')) menu.classList.add('hidden');
+      else if (!nextBox.classList.contains('hidden')) { clearInterval(nextT); nextBox.classList.add('hidden'); el.focus({ preventScroll: true }); }
+      else close();
+      return true;
+    }
+    else if (a === 'fwd' && cur.kind !== 'live') seekBy(30);
+    else if (a === 'rew' && cur.kind !== 'live') seekBy(-30);
+    else if (a === 'next' && cur.onNext) { clearInterval(nextT); cur.onNext(); }
+    else if (a === 'prev' && cur.onPrev) cur.onPrev();
+    else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) f.focus({ preventScroll: true }); }
+    showControls();
+    return true;
+  }
   return {
-    open, close, handleKey,
+    open, close, handleKey, ctl,
+    menuOpen: () => !menu.classList.contains('hidden'),
     isActive: () => !!cur,
     isDocked: () => !!cur && el.classList.contains('docked'),
     isOverlay: () => !!cur && el.classList.contains('overlay'),
@@ -6324,6 +6473,8 @@ document.addEventListener('click', e => {
     case 'cast-movie': if (it) castMovie(it); break;
     case 'tv-setup': Panel.close(); TvSetup.open(); break;
     case 'tv-send': Panel.close(); TvSetup.send(); break;
+    case 'dev-renew': toast('Renewing…'); DevMode.run(true).then(d => toast(d.ok ? 'Developer Mode session renewed' : 'Couldn’t renew the session')); break;
+    case 'dev-key': { const d = DevMode.get(); d.key = ($('#devKey') || {}).value ? $('#devKey').value.trim() : ''; store.set('devmode', d); DevMode.run(true).then(x => toast(x.ok ? 'Developer Mode session renewed' : 'That key didn’t work')); break; }
     case 'feat-show': { const f = FEAT_SHOW[a.dataset.id]; if (f) { Panel.close(); closeModal(); f(); } break; }
     case 'tour': Panel.close(); closeModal(); Tour.open(0); break;
     case 'tips-again': Tips.reset(); toast('Tips will show again'); break;
@@ -6533,8 +6684,77 @@ $('#fileIn').addEventListener('change', async e => {
     }
   });
 
+})();
+
+/* =====================================================================
+   LG TV MODE — only in the LG webOS app (its packaging sets STREAMME_PLATFORM = 'lg')
+   ===================================================================== */
+(function lgMode() {
+  if (!IS_LG) return;
+  const html = document.documentElement;
+  html.classList.add('tv', 'kbd', 'webos');   // (not 'lg': .lg is the channel-logo style)
+  { const f = $('#openFileBtn'); if (f && f.closest('.alt-link')) f.closest('.alt-link').classList.add('hidden'); }   // no files to open on a TV
+  // the TV's own player plays these too (and every other file is tried in it, not sent to VLC)
+  ['avi', 'wmv', 'flv', 'divx', 'xvid', 'mpg', 'mpeg', 'vob', '3gp', 'asf', 'm2ts', 'mts'].forEach(e => BROWSER_EXT.add(e));
+  BROWSER_EXT.has = () => true;
+  // the Magic Remote's pointer: hover look while it's on screen, focus rings when you use the arrows
+  document.addEventListener('cursorStateChange', e => { const vis = !!(e.detail && e.detail.visibility); html.classList.toggle('kbd', !vis); });
+  const CARD = '.card, .chan, .gd-ch, .gl-ch, .ncard';
+  const menuOn = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
+  // the remote's own buttons
+  const KEYS = { 461: 'back', 415: 'play', 19: 'pause', 413: 'stop', 412: 'rew', 417: 'fwd', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue', 457: 'info', 33: 'chup', 34: 'chdown' };
+  document.addEventListener('keydown', e => {
+    const k = KEYS[e.keyCode]; if (!k) return;
+    const P = Player.isOverlay();
+    if ((k === 'chup' || k === 'chdown') && !P) return;   // outside the player CH+/CH− page through lists like Page Up/Down
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat && k === 'back') return;
+    if (k === 'back') { if (!(window.ReelboxBack && window.ReelboxBack())) try { window.PalmSystem.platformBack(); } catch {} return; }
+    if (P) {
+      const a = { play: 'play', pause: 'pause', stop: 'stop', rew: 'rew', fwd: 'fwd', red: 'menu', info: 'menu', chup: 'next', chdown: 'prev' }[k];
+      if (a) Player.ctl(a);
+      return;
+    }
+    if (k === 'red' || k === 'info') { const f = document.activeElement; if (f && f.matches && f.matches(CARD)) menuOn(f); }
+    else if (k === 'green' && Feat.on('guide')) go('guide');
+    else if (k === 'yellow') { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
+    else if (k === 'blue') go('mylist');
+    else if ((k === 'play' || k === 'stop') && Player.isActive()) Player.ctl(k === 'play' ? 'play' : 'stop');
+  }, true);
+  // hold OK: the menu on a poster or channel, the options in the player
+  let okT = 0, okEl = null, okDone = false;
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || $('.modal-wrap')) return;
+    const a = document.activeElement, inPlayer = Player.isOverlay() && !Player.menuOpen() && !(a && a.closest && a.closest('.player button'));
+    if (!inPlayer && !(a && a.matches && a.matches(CARD) && a.dataset.key)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat || okEl) return;
+    okEl = inPlayer ? 'player' : a; okDone = false;
+    okT = setTimeout(() => { okDone = true; if (okEl === 'player') Player.ctl('menu'); else if (okEl) menuOn(okEl); }, 600);
+  }, true);
+  document.addEventListener('keyup', e => {
+    if (e.key !== 'Enter' || !okEl) return;
+    clearTimeout(okT); const el = okEl; okEl = null;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (okDone) return;
+    if (el === 'player') Player.ctl('toggle'); else if (document.activeElement === el) el.click();
+  }, true);
+  // the same with the pointer: hold the wheel button on a poster or channel
+  let ptT = 0, ptSkip = false;
+  document.addEventListener('pointerdown', e => { const c = e.target.closest && e.target.closest(CARD); if (!c || !c.dataset.key) return; ptSkip = false; clearTimeout(ptT); ptT = setTimeout(() => { ptSkip = true; menuOn(c); }, 650); }, true);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => document.addEventListener(ev, () => clearTimeout(ptT), true));
+  document.addEventListener('click', e => { if (ptSkip) { ptSkip = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+})();
+
+/* =====================================================================
+   REMOTE CONTROL — the Android app and the LG app: Back, arrow keys between items, focus
+   ===================================================================== */
+(function tvNav() {
+  if (!IS_APP && !IS_LG) return;
+  const html = document.documentElement, isTv = html.classList.contains('tv');
   /* ---- Back button ---- */
   window.ReelboxBack = () => {
+    if (Player.isOverlay()) return Player.ctl('back');
     if ($('.modal-wrap')) { closeModal(); return true; }
     if (Panel.isOpen()) { Panel.back(); return true; }
     if (R.q || document.activeElement === $('#q')) { $('#q').value = ''; if (R.q) setSearch(''); $('#q').blur(); return true; }
@@ -6593,6 +6813,13 @@ $('#fileIn').addEventListener('change', async e => {
   document.addEventListener('keydown', e => {
     const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
     if (!dir) return;
+    if (Player.isOverlay()) {   // the player uses the arrows itself; in its menu they go up and down the list
+      if (!Player.menuOpen()) return;
+      e.preventDefault(); e.stopPropagation();
+      const bs = $$('.player .p-menu button'), i = bs.indexOf(document.activeElement);
+      if (dir === 'up' || dir === 'down') { const n = bs[i < 0 ? 0 : Math.max(0, Math.min(bs.length - 1, i + (dir === 'down' ? 1 : -1)))]; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } }
+      return;
+    }
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'select') return;
     if ((tag === 'input' || tag === 'textarea') && (dir === 'left' || dir === 'right') && e.target.type !== 'checkbox') return;
@@ -6602,7 +6829,7 @@ $('#fileIn').addEventListener('change', async e => {
   document.addEventListener('keydown', e => {   // OK / Enter on a checkbox label etc.
     if ((e.key === 'Enter') && e.target.matches && e.target.matches('input[type=checkbox]')) { e.preventDefault(); e.target.click(); }
   }, true);
-  if (!isTv) document.addEventListener('pointerdown', () => html.classList.remove('kbd'), true);
+  if (!isTv || IS_LG) document.addEventListener('pointerdown', () => html.classList.remove('kbd'), true);
 
   // keep focus sensible when pages and pop-ups change
   let lastFocus = null;
