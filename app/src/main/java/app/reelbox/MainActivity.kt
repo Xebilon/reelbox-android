@@ -167,9 +167,25 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val open = intent.getStringExtra("open") ?: return
+        val open = openKeyOf(intent) ?: return
         js("window.ReelboxNative && ReelboxNative.openKey && ReelboxNative.openKey(${JSONObject.quote(open)})")
     }
+
+    /** what to open: a channel or title from a notification, a page from a shortcut, or the TV's setup link (streamme://setup?h=…&c=…) */
+    private fun openKeyOf(i: Intent?): String? {
+        i ?: return null
+        i.getStringExtra("open")?.let { return it }
+        val d = i.data ?: return null
+        if (d.scheme == "streamme" && d.host == "setup") {
+            val h = d.getQueryParameter("h") ?: return null; val c = d.getQueryParameter("c") ?: ""
+            return "setup:$h|$c"
+        }
+        return null
+    }
+
+    /* ---------- set up a TV from a phone ---------- */
+    private var setup: SetupServer? = null
+    override fun onStop() { super.onStop(); if (isFinishing) { setup?.stop(); setup = null } }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
@@ -196,6 +212,8 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
         keepStartScreen()
         watchNetwork()
+        Cast.init(this)
+        Cast.onState = { json -> js("window.ReelboxNative && ReelboxNative.onCast && ReelboxNative.onCast(${JSONObject.quote(json)})") }
 
         // keep the page clear of the status bar, navigation bar and camera cut-outs
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -263,7 +281,7 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val open = intent?.getStringExtra("open")
+        val open = openKeyOf(intent)
         web.loadUrl("file:///android_asset/Reelbox.html" + if (open != null) "#open=" + Uri.encode(open) else "")
         web.requestFocus()
         PlaySession.onPlayed = onPlayed
@@ -313,6 +331,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        setup?.stop(); setup = null
+        if (Cast.onState != null) Cast.onState = null
         netCb?.let { try { (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } catch (_: Exception) {} }
         netCb = null
         if (PlaySession.onPlayed === onPlayed) PlaySession.onPlayed = null
@@ -472,6 +492,39 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun appVersion(): String = BuildConfig.VERSION_NAME
+
+        /* ---------- casting ---------- */
+        @JavascriptInterface
+        fun castAvailable(): Boolean = Cast.available(this@MainActivity)
+
+        @JavascriptInterface
+        fun cast(json: String) {
+            runOnUiThread {
+                try {
+                    val o = JSONObject(json)
+                    Cast.start(this@MainActivity, CastMedia(o.optString("url"), o.optString("ext"), o.optString("title"), o.optString("sub"), o.optString("logo"), o.optBoolean("live"), o.optLong("pos")))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun castControl(what: String) { runOnUiThread { Cast.control(this@MainActivity, what) } }
+
+        /* ---------- "Set up from your phone" (on the TV) ---------- */
+        @JavascriptInterface
+        fun setupStart(): String {
+            setup?.stop()
+            val s = SetupServer { json -> js("window.ReelboxNative && ReelboxNative.onSetup && ReelboxNative.onSetup(${JSONObject.quote(json)})") }
+            if (!s.start()) return "{}"
+            setup = s
+            val addr = SetupServer.address()
+            if (addr.isEmpty()) { s.stop(); setup = null; return "{\"noNetwork\":true}" }
+            val url = "http://$addr:${s.port}/?c=${s.code}"
+            return JSONObject().put("url", url).put("addr", "$addr:${s.port}").put("code", s.code).put("qr", try { SetupServer.qrSvg(url) } catch (_: Throwable) { "" }).toString()
+        }
+
+        @JavascriptInterface
+        fun setupStop() { setup?.stop(); setup = null }
 
         /** the page has drawn its first screen: the start screen can go */
         @JavascriptInterface

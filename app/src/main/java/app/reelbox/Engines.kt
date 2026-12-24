@@ -21,6 +21,8 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
@@ -77,6 +79,10 @@ interface Engine {
     /** what's playing: picture size, codecs, sound, bitrate */
     fun info(): List<Pair<String, String>> = emptyList()
     fun setScale(mode: Int) {}
+    /** the video's frames per second, or 0 if not known */
+    val frameRate: Float get() = 0f
+    /** frames shown so far (to measure the frame rate when the stream doesn't say), or -1 */
+    val shownFrames: Int get() = -1
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
     fun release()
@@ -111,14 +117,23 @@ private fun codecName(mime: String?): String? = when {
 /*  ExoPlayer (Media3) with FFmpeg audio decoders                      */
 /* ================================================================== */
 @OptIn(UnstableApi::class)
-class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow") : Engine {
+class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
     override val name = "ExoPlayer"
     private val player: ExoPlayer
 
     init {
         // EXTENSION_RENDERER_MODE_ON: use the device's own decoders, fall back to FFmpeg for
         // Dolby (AC-3 / E-AC-3), DTS and TrueHD audio when the device can't decode them
-        val renderers = DefaultRenderersFactory(ctx)
+        // Dolby / DTS passthrough (Settings): on = the sound goes untouched to a soundbar or receiver that says it can
+        // decode it; off = always decoded here, so TV speakers get sound too
+        val renderers = object : DefaultRenderersFactory(ctx) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                if (passthrough) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                else @Suppress("DEPRECATION") DefaultAudioSink.Builder()
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .build()
+        }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         val extractors = DefaultExtractorsFactory()
@@ -200,6 +215,8 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override val frameRate: Float get() = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: 0f
+    override val shownFrames: Int get() = player.videoDecoderCounters?.renderedOutputBufferCount ?: -1
     override fun stop() { player.stop(); player.clearMediaItems() }
     override fun info(): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
@@ -302,11 +319,11 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
 /* ================================================================== */
 /*  VLC engine (libVLC) — plays AVI, WMV, FLV and anything else        */
 /* ================================================================== */
-class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow") : Engine {
+class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
     override val name = "VLC"
     private val main = Handler(Looper.getMainLooper())
     private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch",
-        "--sub-text-scale=${(subScale * 100).toInt()}") + when (subBg) {
+        "--sub-text-scale=${(subScale * 100).toInt()}") + (if (passthrough) listOf("--spdif") else emptyList()) + when (subBg) {
             "box" -> listOf("--freetype-background-opacity=200", "--freetype-background-color=0")
             "none" -> listOf("--freetype-outline-thickness=2")
             else -> listOf("--freetype-shadow-opacity=200")
@@ -415,6 +432,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
     override fun setSpeed(f: Float) { mp.rate = f }
+    override val frameRate: Float get() = try { mp.currentVideoTrack?.let { if (it.frameRateDen > 0) it.frameRateNum.toFloat() / it.frameRateDen else 0f } ?: 0f } catch (_: Throwable) { 0f }
     override fun stop() { try { mp.stop() } catch (_: Exception) {} }
     override fun setScale(mode: Int) {
         mp.videoScale = when (mode) {

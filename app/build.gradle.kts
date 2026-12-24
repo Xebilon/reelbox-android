@@ -94,4 +94,9 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     // lock-screen and headphone controls for "Sound with the screen off"
     implementation("androidx.media:media:1.7.0")
+    // casting to a Chromecast (the versions Media3 1.9 itself uses)
+    implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
+    implementation("androidx.mediarouter:mediarouter:1.8.1")
+    // the QR code for "Set up from your phone"
+    implementation("com.google.zxing:core:3.5.3")
 }

@@ -1037,6 +1037,30 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
 #offBar .ob-ic{display:flex}
 #offBar .ob-ic svg{width:20px;height:20px}
 @media (max-width:640px){ #offBar{top:auto;bottom:76px} }
+/* casting */
+#castBar{position:fixed;left:0;right:0;margin:0 auto;bottom:20px;width:min(520px,calc(100vw - 24px));z-index:125;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+#castBar .cb-ic{color:var(--accent);display:flex}
+#castBar .cb-ic svg{width:22px;height:22px}
+#castBar .cb-t{flex:1;min-width:0;display:flex;flex-direction:column}
+#castBar .cb-t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#castBar .cb-t small{font-size:12.5px;color:var(--muted)}
+@media (max-width:640px){ #castBar{bottom:76px} }
+/* set up a TV from a phone */
+.modal.tvsetup-m{width:min(720px,94vw)}
+.ts-body{display:flex;gap:26px;align-items:center;margin:6px 0 14px}
+.ts-qr{flex:none;width:200px;height:200px;border-radius:12px;overflow:hidden;background:#fff}
+.ts-qr svg{width:100%;height:100%;display:block}
+.ts-steps{margin:0;padding-left:20px;line-height:1.55;color:var(--muted);font-size:15px}
+.ts-steps li{margin:0 0 8px}
+.ts-addr{display:block;color:var(--text);font-size:18px;margin-top:2px}
+.ts-code{display:flex;align-items:baseline;gap:12px;margin:4px 0 6px}
+.ts-code small{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.8px}
+.ts-code b{font-size:34px;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.ts-wait{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.tv-setup-btn{margin-top:14px}
+label.fl{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14px;cursor:pointer}
+@media (max-width:640px){ .ts-body{flex-direction:column} }
 /* features that are turned off */
 .no-tonight #nav a[data-v=tonight],.no-tonight .lt-tabs a[href="#tonight"],.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
 .no-startOver [data-act=start-over],.no-startOver [data-act=replay-list],.no-startOver [data-act=replay-play],.no-startOver .gl-rp{display:none!important}
@@ -1075,6 +1099,7 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
       <button class="btn primary wide" type="submit">Sign in</button>
       <p class="hint">Tip: paste your full playlist link (the one with <code>get.php?username=…</code>) into Server and the rest fills in by itself.</p>
       <p class="alt-link">Have a playlist file instead? <button type="button" id="openFileBtn">Open an M3U file</button></p>
+      <button type="button" class="btn wide tv-setup-btn hidden" id="tvSetupBtn">Set up from your phone</button>
       <input type="file" id="fileIn" accept=".m3u,.m3u8,.txt" hidden>
     </form>
 
@@ -1304,6 +1329,7 @@ const I = {
   trash: sv('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'),
   lock: sv('<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
   restart: sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  cast: sv('<path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4M2 20h.01"/>'),
   moon: sv('<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.6 6.6 0 0 0 11 11z"/>'),
   wifiOff: sv('<path d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M1.4 9a15 15 0 0 1 4.7-2.9M10.7 5.1A15 15 0 0 1 22.6 9M12 20h.01"/>')
 };
@@ -3887,6 +3913,47 @@ for (const [k, v] of Object.entries({
 "Search": "Sök",
 "Reminder set": "Påminnelse inställd"
 })) if (!(k in SV)) SV[k] = v;
+/* 2.0: casting, frame rate, passthrough, TV setup */
+for (const [k, v] of Object.entries({
+"Match the frame rate": "Matcha bildfrekvensen",
+"Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.": "Ställer om skärmen till videons egen bildfrekvens (till exempel 50 Hz för europeisk tv), så att rörelser blir mjuka. Skärmen kan bli svart en kort stund när den byter.",
+"Dolby and DTS passthrough": "Dolby och DTS orört (passthrough)",
+"Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.": "Skickar Dolby- och DTS-ljud orört till en soundbar eller förstärkare som avkodar det. Låt den vara av för tv-högtalare: då avkodar StreamMe ljudet själv.",
+"Cast to a Chromecast": "Casta till en Chromecast",
+"A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.": "En Cast-knapp i spelaren och på filmer. Chromecast spelar från din leverantör via ditt wifi; inget konto behövs. MKV- och AVI-filer går inte att casta.",
+"Set up a TV from a phone": "Ställ in en TV från en telefon",
+"The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.": "TV:n visar en kod; telefonen skickar din inloggning, och från StreamMe-appen även dina profiler, Min lista och inställningar. Bara via ditt hemnätverk.",
+"Cast": "Casta",
+"Starting…": "Startar…",
+"Stop casting": "Sluta casta",
+"Set up from your phone": "Ställ in från telefonen",
+"Connect the TV to your home network first, then try again.": "Anslut TV:n till ditt hemnätverk först och försök sedan igen.",
+"Couldn’t start the setup page on this TV.": "Kunde inte starta inställningssidan på den här TV:n.",
+"Connect your phone to the same Wi-Fi as this TV.": "Anslut telefonen till samma wifi som den här TV:n.",
+"Scan the code with the phone’s camera, or open this address in its browser:": "Skanna koden med telefonens kamera, eller öppna den här adressen i dess webbläsare:",
+"Sign in there. With StreamMe on the phone, you can send your profiles, My List and settings too.": "Logga in där. Med StreamMe på telefonen kan du skicka dina profiler, Min lista och inställningar också.",
+"Code": "Kod",
+"Waiting for your phone… This page closes in 10 minutes.": "Väntar på telefonen… Sidan stängs om 10 minuter.",
+"Settings copied from your phone": "Inställningarna kopierades från telefonen",
+"Nothing came from the phone": "Inget kom från telefonen",
+"Signing in with the details from your phone": "Loggar in med uppgifterna från telefonen",
+"Set up a TV": "Ställ in en TV",
+"On the TV, open “Set up from your phone” on the sign-in screen (or Settings → App). Then scan its code with this phone’s camera, or type the address and code it shows.": "Öppna ”Ställ in från telefonen” på TV:ns inloggningsskärm (eller Inställningar → App). Skanna sedan koden med telefonens kamera, eller skriv in adressen och koden som visas.",
+"TV address": "TV:ns adress",
+"Code on the TV": "Koden på TV:n",
+"Also send profiles, My List, history and settings": "Skicka också profiler, Min lista, historik och inställningar",
+"Send to the TV": "Skicka till TV:n",
+"Type the address and the 6-digit code from the TV.": "Skriv in adressen och den sexsiffriga koden från TV:n.",
+"Sending…": "Skickar…",
+"Sent. The TV is signing in.": "Skickat. TV:n loggar in.",
+"That code didn’t match. Check the code on the TV.": "Koden stämde inte. Kontrollera koden på TV:n.",
+"The TV didn’t accept it. Open the setup screen on the TV again.": "TV:n tog inte emot det. Öppna inställningsskärmen på TV:n igen.",
+"Couldn’t reach the TV. Check the address, and that both are on the same Wi-Fi.": "Kunde inte nå TV:n. Kontrollera adressen och att båda är på samma wifi.",
+"From a phone": "Från en telefon",
+"Copy your profiles, My List and settings from StreamMe on a phone.": "Kopiera dina profiler, Min lista och inställningar från StreamMe på en telefon.",
+"Copy from a phone": "Kopiera från en telefon",
+"Send your sign-in, profiles, My List and settings to StreamMe on a TV.": "Skicka din inloggning, dina profiler, Min lista och inställningar till StreamMe på en TV."
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -3970,6 +4037,9 @@ const FEATS = [
   { id: 'speed', sec: 'player', name: 'Playback speed', desc: 'Watch films and episodes slower or faster.' },
   { id: 'sync', sec: 'player', name: 'Sound and subtitle sync', desc: 'Move the sound or the subtitles earlier or later when they’re out of step. Remembered per channel, film and series.', avail: inApp },
   { id: 'streamInfo', sec: 'player', name: 'Stream info', desc: 'Shows the picture size, codecs, sound and bitrate of what’s playing.' },
+  { id: 'frameRate', sec: 'player', name: 'Match the frame rate', desc: 'Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.', avail: inApp, def: () => isTvUi() },
+  { id: 'passthrough', sec: 'player', name: 'Dolby and DTS passthrough', desc: 'Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.', avail: inApp, def: false },
+  { id: 'cast', sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: castOk },
   { id: 'picMemory', sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
   { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
   { id: 'bgAudio', sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
@@ -4005,6 +4075,7 @@ const FEATS = [
   // the app
   { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: inApp, show: () => checkUpdate(true) },
   { id: 'tips', sec: 'app', name: 'Tips the first time', desc: 'A short hint the first time you open a page.' },
+  { id: 'tvSetup', sec: 'app', name: 'Set up a TV from a phone', desc: 'The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.', avail: () => inApp() && (isTvUi() ? typeof window.ReelboxApp.setupStart === 'function' : true) },
   { id: 'offline', sec: 'app', name: 'Offline notice', desc: 'Says when the network is gone, and points you to your downloads.' },
   { id: 'shortcuts', sec: 'app', name: 'App shortcuts', desc: 'Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.', avail: () => touchApp() && typeof window.ReelboxApp.setShortcuts === 'function' }
 ];
@@ -4015,7 +4086,7 @@ const FEAT_SHOW = {
   moreLike: () => { const it = (LIB.movieU || []).find(x => x.logo && Genres.get(x)) || (LIB.movieU || [])[0]; if (it) openMovie(it); },
   newEps: () => go('mylist'), hero: () => go('home'), focusBg: () => go('home'), surprise: () => surprise(''),
   voice: () => { go('home'); setTimeout(() => { const q = $('#q'); q && q.focus(); }, 300); }, downloads: () => go('downloads'),
-  updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
+  tvSetup: () => isTvUi() ? TvSetup.open() : TvSetup.send(), updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
 };
 const Feat = (() => {
   const by = new Map(FEATS.map(f => [f.id, f]));
@@ -4273,6 +4344,80 @@ function openView(v) {
 }
 /* the app can show StreamMe once the page is ready (its start screen stays up until then) */
 function appReady() { try { if (window.ReelboxApp && window.ReelboxApp.ready) window.ReelboxApp.ready(); } catch {} }
+/* =====================================================================
+   CASTING — a Cast button on films and in the player (the app does the casting), and a small bar while it plays
+   ===================================================================== */
+const castOk = () => { try { return touchApp() && typeof window.ReelboxApp.castAvailable === 'function' && !!window.ReelboxApp.castAvailable(); } catch { return false; } };
+function castBtnHTML(it) { return Feat.on('cast') && castOk() ? `<button class="btn" data-act="cast-movie" data-key="${esc(it.k + ':' + it.id)}" title="${esc(tr('Cast to a Chromecast'))}">${I.cast} ${tr('Cast')}</button>` : ''; }
+function castMovie(it) {
+  const go = v => { try { window.ReelboxApp.cast(JSON.stringify({ url: movieUrl(v), ext: v.ext || 'mp4', title: v.name, sub: [v.year, catName('movie', v.cat)].filter(Boolean).join(' · '), logo: v.logo || '', live: false, pos: Math.round(resumeOf(Hist.get('movie:' + v.id)) * 1000) })); } catch {} };
+  if (it.versions && it.versions.length > 1) pickVersion(it, go, true); else go(it);
+}
+window.ReelboxNative = window.ReelboxNative || {};
+window.ReelboxNative.onCast = json => {
+  let o = {}; try { o = JSON.parse(json) || {}; } catch {}
+  let b = $('#castBar');
+  if (!['playing', 'paused', 'loading'].includes(o.state)) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'castBar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = `<span class="cb-ic">${I.cast}</span><span class="cb-t"><b>${esc(o.title || '')}</b><small>${esc(tr('On'))} ${esc(o.device || 'Chromecast')}${o.state === 'loading' ? ' · ' + esc(tr('Starting…')) : ''}</small></span>`
+    + `<button class="icon-btn" data-cast="toggle" title="${esc(tr(o.state === 'playing' ? 'Pause' : 'Play'))}">${o.state === 'playing' ? I.pause : I.play}</button><button class="icon-btn" data-cast="stop" title="${esc(tr('Stop casting'))}">${I.x}</button>`;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-cast]'); if (!b) return; try { window.ReelboxApp.castControl(b.dataset.cast); } catch {} });
+
+/* =====================================================================
+   SET UP A TV FROM A PHONE — the TV shows a code and a QR code; the phone sends the sign-in (and settings)
+   ===================================================================== */
+const TvSetup = {
+  open() {
+    const A = window.ReelboxApp; if (!A || typeof A.setupStart !== 'function') return;
+    let r = {}; try { r = JSON.parse(A.setupStart()) || {}; } catch {}
+    if (r.noNetwork || !r.url) { showModal(`<div class="m-pad"><h2>${tr('Set up from your phone')}</h2><p class="muted">${tr(r.noNetwork ? 'Connect the TV to your home network first, then try again.' : 'Couldn’t start the setup page on this TV.')}</p><div class="acts"><button class="btn primary" data-act="close-modal">OK</button></div></div>`, 'small'); return; }
+    const m = showModal(`<div class="m-pad tvsetup"><h2>${tr('Set up from your phone')}</h2><div class="ts-body"><div class="ts-qr">${r.qr || ''}</div><ol class="ts-steps">`
+      + `<li>${tr('Connect your phone to the same Wi-Fi as this TV.')}</li><li>${tr('Scan the code with the phone’s camera, or open this address in its browser:')} <b class="ts-addr">${esc(r.addr)}</b></li>`
+      + `<li>${tr('Sign in there. With StreamMe on the phone, you can send your profiles, My List and settings too.')}</li></ol></div>`
+      + `<div class="ts-code"><small>${tr('Code')}</small><b>${esc(String(r.code).replace(/(\d{3})(\d{3})/, '$1 $2'))}</b></div>`
+      + `<p class="muted ts-wait"><i class="mini-spin"></i> ${tr('Waiting for your phone… This page closes in 10 minutes.')}</p>`
+      + `<div class="acts"><button class="btn" data-act="close-modal">${tr('Cancel')}</button></div></div>`, 'small tvsetup-m');
+    m._onClose = () => { try { A.setupStop(); } catch {} };
+  },
+  /* the phone sent it */
+  received(json) {
+    let o = {}; try { o = JSON.parse(json) || {}; } catch { return; }
+    const srv = parseServerInput(o.server || '').server, user = String(o.user || '').trim(), pass = String(o.pass || '');
+    const m = $('.modal .tvsetup'); if (m) { m.closest('.modal')._onClose = null; closeModal(); }
+    const acct = srv && user ? (srv + '|' + user).toLowerCase() : S.acct;
+    if (o.backup && o.backup.app === 'StreamMe' && o.backup.data && acct) for (const [k, v] of Object.entries(o.backup.data)) store.set(k.split(':{acct}').join(':' + acct), v);
+    if (!srv || !user || !pass) { toast(o.backup ? 'Settings copied from your phone' : 'Nothing came from the phone'); if (o.backup && LIB) setTimeout(() => location.reload(), 700); return; }
+    if (LIB && acct === S.acct) { toast('Settings copied from your phone'); setTimeout(() => location.reload(), 700); return; }
+    store.set('login', { server: srv, user, pass, remember: true });
+    toast('Signing in with the details from your phone');
+    if (LIB) { setTimeout(() => location.reload(), 700); return; }
+    $('#f-server').value = srv; $('#f-user').value = user; $('#f-pass').value = pass; $('#f-remember').checked = true;
+    Object.assign(S, { server: srv, user, pass, fileMode: false, fileName: '', userInfo: null, acct });
+    runLogin();
+  },
+  /* on the phone: send this phone's sign-in (and settings) to a TV */
+  send(host, code) {
+    const m = showModal(`<div class="m-pad"><h2>${tr('Set up a TV')}</h2><p class="muted" style="margin:0 0 12px">${tr('On the TV, open “Set up from your phone” on the sign-in screen (or Settings → App). Then scan its code with this phone’s camera, or type the address and code it shows.')}</p>`
+      + `<label class="fl">${tr('TV address')}</label><input class="ta" id="tsHost" placeholder="192.168.1.20:8790" value="${esc(host || '')}" autocomplete="off" autocapitalize="off" inputmode="url">`
+      + `<label class="fl">${tr('Code on the TV')}</label><input class="ta" id="tsCode" placeholder="123 456" value="${esc(code || '')}" inputmode="numeric" maxlength="7" autocomplete="off">`
+      + `<label class="chk"><input type="checkbox" id="tsAll" checked> <span>${tr('Also send profiles, My List, history and settings')}</span></label>`
+      + `<div class="acts" style="margin-top:14px"><button class="btn primary" id="tsSend">${I.tv} ${tr('Send to the TV')}</button><button class="btn" data-act="close-modal">${tr('Cancel')}</button></div><p class="muted" id="tsMsg" style="margin:10px 0 0"></p></div>`, 'small');
+    $('#tsSend', m).addEventListener('click', async () => {
+      const h = $('#tsHost', m).value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''), c = $('#tsCode', m).value.replace(/\D/g, ''), msg = $('#tsMsg', m);
+      if (!h || c.length !== 6) { msg.textContent = tr('Type the address and the 6-digit code from the TV.'); return; }
+      msg.textContent = tr('Sending…');
+      const body = { code: c, server: S.fileMode ? '' : S.server, user: S.fileMode ? '' : S.user, pass: S.fileMode ? '' : S.pass };
+      if ($('#tsAll', m).checked) body.backup = backupData();
+      try {
+        const r = await fetch(`http://${h}/setup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (r.ok) { closeModal(); toast('Sent. The TV is signing in.'); }
+        else msg.textContent = tr(r.status === 403 ? 'That code didn’t match. Check the code on the TV.' : 'The TV didn’t accept it. Open the setup screen on the TV again.');
+      } catch { msg.textContent = tr('Couldn’t reach the TV. Check the address, and that both are on the same Wi-Fi.'); }
+    });
+  }
+};
+window.ReelboxNative.onSetup = json => TvSetup.received(json);
 /* About StreamMe */
 function aboutHTML() {
   return `<h4>About StreamMe</h4><div class="about"><span class="about-logo"><span class="lm">${logoSVG(false)}</span><span class="wm">Stream<b>Me</b></span></span><p class="muted">${tr('Your world. Your next obsession.')}</p>`
@@ -5017,7 +5162,7 @@ window.ReelboxNative.onUpdate = (state, pct) => {
   if (state === 'failed') toast('The update download failed. Try again later.');
   if (state === 'permission') toast('Allow StreamMe to install apps, then press Install again.');
 };
-window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } if (String(key).startsWith('view:')) { openView(String(key).slice(5)); return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
+window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } if (String(key).startsWith('view:')) { openView(String(key).slice(5)); return; } if (String(key).startsWith('setup:')) { const [h, c] = String(key).slice(6).split('|'); TvSetup.send(h, c); return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
 
 /* =====================================================================
    DETAILS: MOVIES & SERIES
@@ -5039,7 +5184,7 @@ async function openMovie(it) {
     : `<button class="btn primary" data-act="play-movie" data-chosen="1" data-key="${esc(key)}">${I.play} ${res ? 'Resume from ' + fmtTime(res) : 'Play'}</button>`
       + (res ? `<button class="btn" data-act="play-movie" data-key="${esc(key)}" data-from="0">${I.restart} Start over</button>` : '');
   const m = showModal(`<div class="m-hero"><div class="bg blur"></div><div class="m-inner">${it.logo ? imgTag(it.logo, 'poster') : ''}<div><span class="tag">Movie</span><h2>${esc(it.name)}</h2><div class="meta-row" id="mMeta">${metaBits(it)}</div></div></div></div>`
-    + `<div class="m-body"><div class="acts">${primary}${favBtnHTML(key)}${dlBtnHTML(it)}${ext ? '' : `<button class="btn" data-act="ext-movie" data-key="${esc(key)}" title="Copy the stream link">${I.link} Copy link</button>`}</div>`
+    + `<div class="m-body"><div class="acts">${primary}${favBtnHTML(key)}${dlBtnHTML(it)}${castBtnHTML(it)}${ext ? '' : `<button class="btn" data-act="ext-movie" data-key="${esc(key)}" title="Copy the stream link">${I.link} Copy link</button>`}</div>`
     + versionsHTML(it)
     + (ext ? `<div class="note">${I.info}<span>StreamMe can’t play <b>.${esc(it.ext)}</b> files. Copy the link, then in VLC choose <b>Media → Open Network Stream</b> (Ctrl+N) and paste.</span></div>` : '')
     + `<p class="m-plot" id="mPlot">${LIB.mode === 'api' ? '<span class="skel" style="display:block;height:66px"></span>' : ''}</p><div class="m-kv" id="mKv"></div>${moreLikeHTML(it)}</div>`, 'full');
@@ -5459,11 +5604,11 @@ function settingsHTML(sec) {
   let h = '';
   if (sec === 'player') {
     h += `<h4>Picture on screen</h4>` + P('Fit shows the whole picture, with black bars if needed. Zoom fills the screen and trims the edges. Stretch fills the screen and changes the shape. 16:9 and 4:3 force that shape, for channels that send the wrong one. You can also change it in the player.')
-      + `<div class="set-row">${segHTML('picMode', PIC_MODES, pf.picMode || 'fit').replace('class="seg"', 'class="seg pic"')}</div>` + featBox(['picMemory'])
+      + `<div class="set-row">${segHTML('picMode', PIC_MODES, pf.picMode || 'fit').replace('class="seg"', 'class="seg pic"')}</div>` + featBox(['picMemory', 'frameRate'])
       + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
-      + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo']);
+      + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo']);
   } else if (sec === 'live') {
     const f = S.settings.liveFmt;
     h += `<h4>Live TV stream format</h4>` + [['auto', 'Automatic (recommended)', 'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.'],
@@ -5507,6 +5652,8 @@ function settingsHTML(sec) {
       + (app ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
       + ((secureCandidate() || store.get('secure:' + S.acct, '')) ? `<h4>Secure connection</h4><p class="muted" style="font-size:14px;margin:0 0 10px">Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.</p><div class="set-row"><div class="seg"><button data-act="secure" data-on="0"${store.get('secure:' + S.acct, '') ? '' : ' class="on"'}>Normal</button><button data-act="secure" data-on="1"${store.get('secure:' + S.acct, '') ? ' class="on"' : ''}>Secure (https)</button></div></div>` : '')
       + (S.fileMode ? '' : `<h4>Backup server addresses</h4><p class="muted" style="font-size:14px;margin:0 0 8px">Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.</p><textarea class="ta" id="bkSrv" rows="2" placeholder="http://backup.example.com:8080" spellcheck="false">${esc((S.settings.backups || []).join('\n'))}</textarea>`)
+      + (Feat.avail(Feat.get('tvSetup')) && Feat.on('tvSetup') ? (isTvUi() ? `<h4>From a phone</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${tr('Copy your profiles, My List and settings from StreamMe on a phone.')}</p><div class="acts"><button class="btn" data-act="tv-setup">${I.tv} ${tr('Copy from a phone')}</button></div>`
+        : `<h4>Set up a TV</h4><p class="muted" style="font-size:14px;margin:0 0 12px">${tr('Send your sign-in, profiles, My List and settings to StreamMe on a TV.')}</p><div class="acts"><button class="btn" data-act="tv-send">${I.tv} ${tr('Set up a TV')}</button></div>`) : '')
       + `<h4>Backup</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.</p><div class="acts"><button class="btn" data-act="backup-save">${I.download} Save backup</button><button class="btn" data-act="backup-restore">Restore from file</button></div>`
       + `<h4>Watch history</h4><p class="muted" style="font-size:14px;margin:0 0 12px">Resume positions, Continue watching and Last played are stored only on this device.</p><div class="acts"><button class="btn" data-act="clear-hist">Clear watch history</button></div>`
       + `<h4>Help</h4><p class="muted" style="font-size:14px;margin:0 0 12px">If something doesn't work, copy a short report to send along. It has no passwords or account names.</p><div class="acts"><button class="btn" data-act="diag">Copy diagnostics</button></div>`
@@ -6163,6 +6310,9 @@ document.addEventListener('click', e => {
       break;
     }
     case 'gs-full': { const q = a.dataset.q || R.q; $('#q').value = ''; setSearch(''); go('guide'); setTimeout(() => { const g = $('#gsQ'); if (g) { g.value = q; guideSearch(q); } }, 400); break; }
+    case 'cast-movie': if (it) castMovie(it); break;
+    case 'tv-setup': Panel.close(); TvSetup.open(); break;
+    case 'tv-send': Panel.close(); TvSetup.send(); break;
     case 'feat-show': { const f = FEAT_SHOW[a.dataset.id]; if (f) { Panel.close(); closeModal(); f(); } break; }
     case 'tour': Panel.close(); closeModal(); Tour.open(0); break;
     case 'tips-again': Tips.reset(); toast('Tips will show again'); break;
@@ -6247,6 +6397,7 @@ $('#loginForm').addEventListener('submit', e => {
 });
 $('#cancelLoad').addEventListener('click', () => { if (loadAbort) loadAbort.abort(); else showLoginForm(); });
 $('#openFileBtn').addEventListener('click', () => $('#fileIn').click());
+$('#tvSetupBtn').addEventListener('click', () => TvSetup.open());
 $('#fileIn').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f) return;
@@ -6277,6 +6428,7 @@ $('#fileIn').addEventListener('change', async e => {
   html.classList.add('app');
   let isTv = false; try { isTv = !!A.isTv(); } catch {}
   if (isTv) html.classList.add('tv', 'kbd');
+  if (isTv && typeof A.setupStart === 'function' && Feat.on('tvSetup')) { const b = $('#tvSetupBtn'); if (b) b.classList.remove('hidden'); }
 
   // the app's player (ExoPlayer + VLC engine) plays practically every format
   ['avi', 'wmv', 'flv', 'divx', 'xvid', 'mpg', 'mpeg', 'vob', 'rmvb', '3gp', 'asf', 'm2ts', 'mts', 'mka', 'mpd'].forEach(e => BROWSER_EXT.add(e));

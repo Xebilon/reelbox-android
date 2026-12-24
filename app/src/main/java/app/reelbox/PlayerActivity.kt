@@ -74,7 +74,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private data class Item(
         val key: String, val title: String, val sub: String, val urls: List<Pair<String, String>>,
         val resumeMs: Long, val hist: JSONObject?, val sid: String, val num: Int, val arc: Boolean,
-        val gsid: String = ""
+        val gsid: String = "", val logo: String = ""
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
@@ -102,6 +102,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private lateinit var btnLast: ImageButton
     private lateinit var btnMore: ImageButton
     private lateinit var btnLock: ImageButton
+    private lateinit var btnCast: ImageButton
+    private val castOk by lazy { !isTv && Cast.available(this) }
     private lateinit var lockBadge: ImageButton
     private var locked = false
     private var syncA = 0L                   // sound sync, ms (later = positive)
@@ -235,6 +237,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnLast = findViewById(R.id.btnLast)
         btnMore = findViewById(R.id.btnMore)
         btnLock = findViewById(R.id.btnLock)
+        btnCast = findViewById(R.id.btnCast)
         lockBadge = findViewById(R.id.lockBadge)
         btnStartOver = findViewById(R.id.btnStartOver)
         errorPanel = findViewById(R.id.errorPanel)
@@ -310,7 +313,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             sid = it.optString("sid", ""),
             gsid = it.optString("gsid", ""),
             num = it.optInt("num", 0),
-            arc = it.optInt("arc", 0) == 1
+            arc = it.optInt("arc", 0) == 1,
+            logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
     }
 
@@ -370,6 +374,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         lockBadge.setOnClickListener { flashBanner(L.t("Hold the lock to unlock", "Håll in låset för att låsa upp")); showLockBadge() }
         lockBadge.setOnLongClickListener { setLocked(false); true }
         btnStartOver.setOnClickListener { startOver() }
+        btnCast.setOnClickListener { castNow() }
         findViewById<Button>(R.id.btnRetry).setOnClickListener { triedOther = false; urlIdx = 0; retries = 0; play(currentPos()) }
         findViewById<Button>(R.id.btnOtherEngine).setOnClickListener { switchEngine(manual = true) }
         findViewById<Button>(R.id.btnErrExternal).setOnClickListener { openExternal() }
@@ -423,6 +428,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun startItem(i: Int, resume: Boolean) {
         cancelNext()
+        fpsChecked = false; ui.removeCallbacks(fpsTask)
         saveRecord()
         if (bgAudio) ui.post { PlaybackService.update(this, bgControls) }
         replay = false; replayUrl = null
@@ -445,6 +451,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnStartOver.isVisible = isLive && it.arc && tsBase != null && Epg.api != null
         btnPip.isVisible = pipSupported && feat("pip")
         btnLock.isVisible = !isTv && feat("touchLock")
+        btnCast.isVisible = castOk && feat("cast")
         loadScale(it)
         touchRecord(it)
         engineKind = if (it.urls[0].second in VLC_FIRST) "vlc" else "exo"
@@ -473,14 +480,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (!isLive && !inPip) showControls(true)
     }
 
+    private var enginePass = false
     private fun ensureEngine() {
         val want = engineKind
         val have = when (engine) { is VlcEngine -> "vlc"; is ExoEngine -> "exo"; else -> "" }
-        if (want == have) return
+        if (want == have && enginePass == feat("passthrough", false)) return
         engine?.release(); engine = null
         exoView.isVisible = want == "exo"
         vlcView.isVisible = want == "vlc"
-        engine = if (want == "vlc") VlcEngine(this, vlcView, this, subScale, subBg) else ExoEngine(this, exoView, this, userAgent, subScale, subBg)
+        val pass = feat("passthrough", false)
+        engine = if (want == "vlc") VlcEngine(this, vlcView, this, subScale, subBg, pass) else ExoEngine(this, exoView, this, userAgent, subScale, subBg, pass)
+        enginePass = pass
         engine?.setSync(syncA, syncS)
     }
 
@@ -531,6 +541,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             wasPlaying = true; retries = 0
             hideError()
             scheduleHide()
+            if (!fpsChecked) { fpsChecked = true; ui.removeCallbacks(fpsTask); fpsTries = 0; fpsFrames = -1; ui.postDelayed(fpsTask, 1200) }
         }
         if (playing != lastPlaying) { lastPlaying = playing; updatePipParams(); if (bgAudio) PlaybackService.update(this, bgControls) }
     }
@@ -762,7 +773,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         txt(R.id.btnRetry, "Försök igen"); txt(R.id.btnOtherEngine, "Andra spelaren"); txt(R.id.btnErrExternal, "Öppna i VLC"); txt(R.id.btnClose, "Stäng")
         desc(R.id.btnPrev, "Föregående"); desc(R.id.btnRew, "Bakåt 10 sekunder"); desc(R.id.btnPlay, "Spela eller pausa"); desc(R.id.btnFf, "Framåt 10 sekunder")
         desc(R.id.btnNext, "Nästa"); desc(R.id.btnChannels, "Kanallista"); desc(R.id.btnLast, "Föregående kanal"); desc(R.id.btnStartOver, "Börja om programmet")
-        desc(R.id.btnAudio, "Ljudspår"); desc(R.id.btnSubs, "Undertexter"); desc(R.id.btnMore, "Bild, hastighet, insomningstimer och spelare"); desc(R.id.btnPip, "Bild-i-bild")
+        desc(R.id.btnCast, "Casta till en Chromecast"); desc(R.id.btnAudio, "Ljudspår"); desc(R.id.btnSubs, "Undertexter"); desc(R.id.btnMore, "Bild, hastighet, insomningstimer och spelare"); desc(R.id.btnPip, "Bild-i-bild")
     }
 
     private fun showError(message: String) {
@@ -1049,6 +1060,67 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         window.attributes = lp
         flashBanner("${L.t("Brightness", "Ljusstyrka")} ${(lp.screenBrightness * 100).toInt()}%")
     }
+
+    /* ---------------- frame rate: the screen follows the video (50 Hz for European TV, 24 Hz for films) ---------------- */
+
+    private var fpsChecked = false
+    private var fpsTries = 0
+    private var fpsFrames = -1
+    private var fpsAt = 0L
+    private val fpsTask: Runnable = Runnable { checkFrameRate() }
+
+    private fun snapFps(f: Float): Float {
+        val std = floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 50f, 59.94f, 60f)
+        val s = std.minByOrNull { abs(it - f) } ?: return 0f
+        return if (abs(s - f) / s < 0.04f) s else 0f
+    }
+
+    private fun checkFrameRate() {
+        if (!feat("frameRate", isTv) || inPip || Build.VERSION.SDK_INT < 23) return
+        val e = engine ?: return
+        var fps = e.frameRate
+        if (fps <= 0f) {
+            // the stream doesn't say: count the frames shown over three seconds
+            val n = e.shownFrames
+            if (n >= 0 && fpsFrames < 0) { fpsFrames = n; fpsAt = System.currentTimeMillis(); ui.postDelayed(fpsTask, 3000); return }
+            if (n >= 0 && fpsFrames >= 0) {
+                val dt = (System.currentTimeMillis() - fpsAt) / 1000f
+                if (dt > 1.5f) fps = snapFps((n - fpsFrames) / dt)
+            }
+            if (fps <= 0f) { if (++fpsTries < 4) { fpsFrames = -1; ui.postDelayed(fpsTask, 1500) }; return }
+        }
+        matchDisplay(fps)
+    }
+
+    private fun matchDisplay(fps: Float) {
+        try {
+            @Suppress("DEPRECATION") val d = if (Build.VERSION.SDK_INT >= 30) display ?: return else windowManager.defaultDisplay
+            val cur = d.mode
+            // same picture size, a refresh rate that's a whole multiple of the video's frame rate; the closest match, then the highest
+            val best = d.supportedModes.filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .mapNotNull { m -> val k = m.refreshRate / fps; val n = Math.round(k); val err = abs(k - n) / n.coerceAtLeast(1); if (n >= 1 && err < 0.0015f) Triple(m, (err * 10000).toInt(), m.refreshRate) else null }
+                .sortedWith(compareBy<Triple<android.view.Display.Mode, Int, Float>> { it.second }.thenByDescending { it.third })
+                .firstOrNull()?.first ?: return
+            if (best.modeId == cur.modeId) return
+            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+            flashBanner(L.t("Screen: ", "Skärm: ") + "%.2f".format(best.refreshRate).trimEnd('0').trimEnd('.', ',') + " Hz")
+        } catch (_: Exception) {}
+    }
+
+    /* ---------------- casting to a Chromecast ---------------- */
+
+    private fun castNow() {
+        val it = items.getOrNull(index) ?: return
+        // a downloaded file can't be reached by the Chromecast: use the provider's address
+        val (url, ext) = replayUrl?.let { u -> u to "ts" } ?: run {
+            val remote = it.urls.filter { u -> u.first.startsWith("http") }
+            (if (isLive) remote.firstOrNull { u -> u.second == "m3u8" } ?: remote.firstOrNull() else remote.firstOrNull()) ?: it.urls[urlIdx]
+        }
+        Cast.start(this, CastMedia(url, ext, it.title, it.sub, it.logo, isLive, if (isLive) 0 else currentPos()))
+    }
+
+    /** the Chromecast took over: stop here (the position is kept) */
+    fun castStarted() { engine?.pause(); finishSession() }
 
     /* ---------------- picture-in-picture ---------------- */
 
