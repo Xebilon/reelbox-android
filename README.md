@@ -33,6 +33,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - [Settings](#settings)
 - [Versions](#versions)
 - [Privacy](#privacy)
+- [Known bugs and beta features](#known-bugs-and-beta-features)
 - [Troubleshooting](#troubleshooting)
 - [Desktop version](#desktop-version)
 - [Building from source](#building-from-source)
@@ -233,6 +234,41 @@ StreamMe has version numbers: **2.0** is the current main version. Smaller updat
 - **Casting** needs no account: the Chromecast plays the stream straight from your provider. It uses Google's own media receiver on the Chromecast and Google Play services on the phone.
 - **Set up from your phone** runs a small page on the TV only while that screen is open. It's protected by a one-time code, only works on your home network, and stops after use, after 10 minutes, or after five wrong codes.
 - *Copy diagnostics* only copies text to your clipboard. Nothing is sent anywhere, and stream links lose their user name, password and server address.
+
+## Known bugs and beta features
+
+StreamMe is tested a lot, but not on every device. This list shows what's known to be wrong right now, what you can do until it's fixed, and which features are still new enough to count as beta. Found something else? [Open an issue](https://github.com/Xebilon/reelbox-android/issues) and add *Copy diagnostics* (Settings → App).
+
+### Known bugs
+
+| What happens | What to do for now | Fixed in |
+|---|---|---|
+| **The guide stops updating after StreamMe has been in the background.** What's on now and next, the progress bars, *On now* and *Tonight* show what was on when you left the app. New films and episodes only show up after 12 hours. | Open another page and go back (for example Home, then Live TV): the guide is redrawn with the right programmes. For new films and episodes, use *Refresh library* in the profile panel. | 2.0a: the guide keeps itself up to date, and you choose how often the library refreshes (off, or every 1, 3, 6 or 12 hours) |
+| **Phone held sideways, Live TV:** the channel's info box covers part of the channel list. | Hold the phone upright, or scroll the list. | 2.0a |
+| **Channels with several versions:** one version (for example *SVT 2 HEVC*) can say *No guide info* even though another version of the same channel has a guide. | Long-press the channel (Menu key on a TV), pick another version under *Versions*, and its guide shows. | 2.0a |
+| **Phone held sideways, TV guide:** the guide is shown as a list instead of the grid. | Everything works as usual, it just looks different. Tablets and TVs show the grid. | 2.0a |
+| **Divider "channels" from the provider** (like `##### FAVORITES #####`) show up as channels with *No programme info*. | They're harmless; skip them. Your Favourites and your own channel lists don't include them. | 2.0a |
+
+### Beta features
+
+These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. Each one can be turned off in **Settings → Features**, and the rest of StreamMe keeps working.
+
+| Feature | Where it may go wrong | If it does |
+|---|---|---|
+| **Cast to a Chromecast** | Not yet tried with a real Chromecast. Some files can't be cast (a Chromecast doesn't play AVI, and most can't play MKV), and StreamMe says so. | Turn off *Cast to a Chromecast* to hide the button. |
+| **Set up a TV from a phone** | The phone and TV must be on the same home network; some routers keep devices apart (guest networks, "AP isolation"). | Sign in on the TV with the remote instead. |
+| **Match the frame rate** (Android TV) | Depends on the TV box and the TV. The screen goes black for a second or two when it switches; on some boxes it may not switch at all. | Turn off *Match the frame rate*. |
+| **Dolby and DTS passthrough** | Off unless you turn it on. Depends on the TV or sound system understanding the format. | If there's no sound, turn it off again. |
+| **Tonight on your channels** | It reads the guide for many channels at once, which can be slow with a big provider or a thin guide. | Turn off *Tonight on your channels*; the page and the Home row go away. |
+| **TV programmes in search** | Depends on how much guide data your provider has; results can be few or slow. | Turn off *TV programmes in search*. |
+| **Picture modes 16:9 and 4:3**, and **Remember the picture per title** | New in the TV box player, so far only tested on a computer. | Pick *Fit* again in the player, or turn off *Remember the picture per title*. |
+| **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
+| **Programme reminders** and **New-episode alerts** | Battery saving on some phones (Samsung, Xiaomi, Huawei and others) can delay or block the notifications. | Let StreamMe run without battery limits in Android's settings (Apps → StreamMe → Battery), or turn the feature off. |
+| **Sound with the screen off** | The same battery saving can stop the sound after a while. | As above, or turn off *Sound with the screen off*. |
+| **Downloads** | Depends on the storage on your device, and on how many connections your provider allows at once: a download counts as one. | Stop watching while a download runs, or turn off *Downloads*. |
+| **Voice search** | TV boxes and phones without Google's voice service may not have it, or it may not understand you. | Type instead, or turn off *Voice search* to hide the microphone. |
+| **Sound and subtitle sync** | It works a little differently in the two playback engines. | Set it back to 0, or switch the player engine in the player's options. |
+| **[StreamMe for LG TVs](https://github.com/Xebilon/streamme-lg)** | A separate app, first released with 2.0 and not yet tried on a real LG TV. | See its own page for its known bugs. |
 
 ## Troubleshooting
 
