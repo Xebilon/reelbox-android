@@ -38,7 +38,10 @@ object Episodes {
             val c = it.optInt("count", 0)
             if (c > known.optInt(it.getString("id"), 0)) known.put(it.getString("id"), c)   // what you've seen in the app
         }
-        p.edit().putString("api", o.optString("api")).putString("items", items.toString()).putString("counts", known.toString()).apply()
+        val hours = o.optInt("hours", 12).coerceIn(1, 12)
+        val was = p.getInt("hours", 12)
+        p.edit().putString("api", o.optString("api")).putString("items", items.toString()).putString("counts", known.toString()).putInt("hours", hours).apply()
+        if (hours != was) (ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler)?.cancel(JOB_ID)   // a new interval: schedule again
         schedule(ctx, items.length() > 0)
     }
 
@@ -48,7 +51,7 @@ object Episodes {
         if (js.getPendingJob(JOB_ID) != null) return
         val job = JobInfo.Builder(JOB_ID, ComponentName(ctx, EpisodeJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-            .setPeriodic(12 * 60 * 60 * 1000L)
+            .setPeriodic(prefs(ctx).getInt("hours", 12) * 60 * 60 * 1000L)
             .setPersisted(true)
             .build()
         try { js.schedule(job) } catch (_: Exception) {}

@@ -370,6 +370,25 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun setLang(lang: String) { L.set(this@MainActivity, lang) }
 
+        /** a link (a trailer on YouTube, a bug report on GitHub) in the app that opens it */
+        @JavascriptInterface
+        fun openLink(url: String): Boolean {
+            if (!url.startsWith("https://")) return false
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return try { startActivity(i); true } catch (_: Exception) { false }
+        }
+
+        /** Start with the TV box: "ok", "askOverlay" or "unavailable" */
+        @JavascriptInterface
+        fun setBootStart(on: Boolean): String = BootStart.set(this@MainActivity, on)
+
+        @JavascriptInterface
+        fun askOverlay() { runOnUiThread { try { startActivity(BootStart.overlayIntent(this@MainActivity)) } catch (_: Exception) {} } }
+
+        /** what the home-screen widget shows */
+        @JavascriptInterface
+        fun setWidget(json: String) { try { WidgetData.save(this@MainActivity, json) } catch (_: Exception) {} }
+
         @JavascriptInterface
         fun isMetered(): Boolean = Diag.isMetered(this@MainActivity)
 

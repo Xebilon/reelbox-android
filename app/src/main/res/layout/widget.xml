@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_bg">
+    <LinearLayout android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingBottom="6dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+            android:text="StreamMe" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_cont_t" style="@style/WidgetHead" />
+    <TextView android:id="@+id/w_c1" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_c2" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_c3" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_chan_t" style="@style/WidgetHead" />
+    <TextView android:id="@+id/w_h1" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_h2" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_h3" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_h4" style="@style/WidgetRow" />
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="10dp" android:textColor="#B8B8C4" android:textSize="14sp" android:visibility="gone" />
+</LinearLayout>
