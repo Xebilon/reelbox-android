@@ -117,9 +117,10 @@ private fun codecName(mime: String?): String? = when {
 /*  ExoPlayer (Media3) with FFmpeg audio decoders                      */
 /* ================================================================== */
 @OptIn(UnstableApi::class)
-class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
+class ExoEngine(ctx: Context, private val view: PlayerView, private val l: EngineListener, userAgent: String, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false, private val sound: Int = 0) : Engine {
     override val name = "ExoPlayer"
     private val player: ExoPlayer
+    private var soundFx: Any? = null
 
     init {
         // EXTENSION_RENDERER_MODE_ON: use the device's own decoders, fall back to FFmpeg for
@@ -152,6 +153,8 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             true
         )
         player.setHandleAudioBecomingNoisy(true)   // headphones unplugged: pause
+        // even sound between channels (Settings → Features), on the player's own audio session
+        if (sound > 0 && !passthrough) soundFx = Sound.attach(player.audioSessionId, sound)
         view.useController = false
         view.player = player
         // subtitle look: size and background from Settings
@@ -162,6 +165,10 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             sv.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * subScale)
         }
         player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                if (sound > 0 && !passthrough) { Sound.release(soundFx); soundFx = Sound.attach(audioSessionId, sound) }
+            }
+
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) l.onEnded()
                 notifyState()
@@ -311,6 +318,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     }
 
     override fun release() {
+        Sound.release(soundFx); soundFx = null
         view.player = null
         player.release()
     }
@@ -319,11 +327,11 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
 /* ================================================================== */
 /*  VLC engine (libVLC) — plays AVI, WMV, FLV and anything else        */
 /* ================================================================== */
-class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false) : Engine {
+class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l: EngineListener, subScale: Float = 1f, subBg: String = "shadow", passthrough: Boolean = false, sound: Int = 0) : Engine {
     override val name = "VLC"
     private val main = Handler(Looper.getMainLooper())
     private val vlc = LibVLC(ctx, arrayListOf("--network-caching=2000", "--http-reconnect", "--audio-time-stretch",
-        "--sub-text-scale=${(subScale * 100).toInt()}") + (if (passthrough) listOf("--spdif") else emptyList()) + when (subBg) {
+        "--sub-text-scale=${(subScale * 100).toInt()}") + (if (passthrough) listOf("--spdif") else Sound.vlcOptions(sound)) + when (subBg) {
             "box" -> listOf("--freetype-background-opacity=200", "--freetype-background-color=0")
             "none" -> listOf("--freetype-outline-thickness=2")
             else -> listOf("--freetype-shadow-opacity=200")

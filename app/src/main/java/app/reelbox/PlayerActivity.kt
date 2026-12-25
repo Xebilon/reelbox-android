@@ -481,16 +481,20 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private var enginePass = false
+    private var engineSound = 0
+    /** even sound between channels: 0 off, 1 even, 2 night mode; never with passthrough */
+    private fun soundLevel() = if (feat("passthrough", false) || !feat("evenSound", false)) 0 else if (feat("nightSound", false)) 2 else 1
     private fun ensureEngine() {
         val want = engineKind
         val have = when (engine) { is VlcEngine -> "vlc"; is ExoEngine -> "exo"; else -> "" }
-        if (want == have && enginePass == feat("passthrough", false)) return
+        val snd = soundLevel()
+        if (want == have && enginePass == feat("passthrough", false) && engineSound == snd) return
         engine?.release(); engine = null
         exoView.isVisible = want == "exo"
         vlcView.isVisible = want == "vlc"
         val pass = feat("passthrough", false)
-        engine = if (want == "vlc") VlcEngine(this, vlcView, this, subScale, subBg, pass) else ExoEngine(this, exoView, this, userAgent, subScale, subBg, pass)
-        enginePass = pass
+        engine = if (want == "vlc") VlcEngine(this, vlcView, this, subScale, subBg, pass, snd) else ExoEngine(this, exoView, this, userAgent, subScale, subBg, pass, snd)
+        enginePass = pass; engineSound = snd
         engine?.setSync(syncA, syncS)
     }
 
