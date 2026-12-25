@@ -251,7 +251,7 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Beta features
 
-These are new in 2.0 and haven't been tried on enough real devices yet, so they may have bugs. Each one can be turned off in **Settings → Features**, and the rest of StreamMe keeps working.
+These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. Each one can be turned off in **Settings → Features**, and the rest of StreamMe keeps working.
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
@@ -259,6 +259,15 @@ These are new in 2.0 and haven't been tried on enough real devices yet, so they 
 | **Set up a TV from a phone** | The phone and TV must be on the same home network; some routers keep devices apart (guest networks, "AP isolation"). | Sign in on the TV with the remote instead. |
 | **Match the frame rate** (Android TV) | Depends on the TV box and the TV. The screen goes black for a second or two when it switches; on some boxes it may not switch at all. | Turn off *Match the frame rate*. |
 | **Dolby and DTS passthrough** | Off unless you turn it on. Depends on the TV or sound system understanding the format. | If there's no sound, turn it off again. |
+| **Tonight on your channels** | It reads the guide for many channels at once, which can be slow with a big provider or a thin guide. | Turn off *Tonight on your channels*; the page and the Home row go away. |
+| **TV programmes in search** | Depends on how much guide data your provider has; results can be few or slow. | Turn off *TV programmes in search*. |
+| **Picture modes 16:9 and 4:3**, and **Remember the picture per title** | New in the TV box player, so far only tested on a computer. | Pick *Fit* again in the player, or turn off *Remember the picture per title*. |
+| **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
+| **Programme reminders** and **New-episode alerts** | Battery saving on some phones (Samsung, Xiaomi, Huawei and others) can delay or block the notifications. | Let StreamMe run without battery limits in Android's settings (Apps → StreamMe → Battery), or turn the feature off. |
+| **Sound with the screen off** | The same battery saving can stop the sound after a while. | As above, or turn off *Sound with the screen off*. |
+| **Downloads** | Depends on the storage on your device, and on how many connections your provider allows at once: a download counts as one. | Stop watching while a download runs, or turn off *Downloads*. |
+| **Voice search** | TV boxes and phones without Google's voice service may not have it, or it may not understand you. | Type instead, or turn off *Voice search* to hide the microphone. |
+| **Sound and subtitle sync** | It works a little differently in the two playback engines. | Set it back to 0, or switch the player engine in the player's options. |
 | **[StreamMe for LG TVs](https://github.com/Xebilon/streamme-lg)** | A separate app, first released with 2.0 and not yet tried on a real LG TV. | See its own page for its known bugs. |
 
 ## Troubleshooting
