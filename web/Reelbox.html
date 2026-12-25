@@ -658,6 +658,7 @@ html.app .dock-video{display:none}
 .xm-list{max-height:calc(40vh / var(--z, 1));overflow-y:auto;margin:10px 0 4px}
 .xm-row{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:9px 12px;border-radius:8px;text-align:left}.xm-row small{color:var(--muted);font-size:12px}
 .xm-row:hover,.xm-row:focus{background:var(--surface)}.xm-row.on{background:rgba(239,45,86,.15)}
+.tip-card .tip-acts{display:flex;gap:8px;flex:none}
 .beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;background:rgba(255,184,0,.15);color:#ffc24a;vertical-align:2px}
 /* a phone held sideways: the channel's info beside the list, not over it */
 @media (max-width:920px) and (min-width:600px) and (orientation:landscape) and (max-height:620px){
@@ -2538,7 +2539,7 @@ const EPG = {
     // nothing for this version: try the other versions of the same channel, and remember the one that works
     const next = (d, i) => d.length || i >= alts.length ? d
       : this._get(alts[i], limit).then(d2 => { if (d2.length && LIB._gsrc) LIB._gsrc.set(String(sid), alts[i]); return next(d2, i + 1); });
-    return p.then(d => next(d, 0)).then(d => d.length ? d : Xmltv.short(sid, limit));
+    return p.then(d => next(d, 0)).then(d => d.length ? d : Xmltv.short(sid, limit)).then(d => { if (!d.length) NoGuideHint.note(sid); return d; });
   },
   _get(key, limit) {
     const c = this.cache.get(key);
@@ -3546,7 +3547,7 @@ async function loadEpg(it) {
   const box = $('#dockInfo');
   if (!$('#epg') || !box || box.dataset.key !== 'live:' + it.id) return;
   const { cur, next, later } = nowNext(d);
-  if (!cur && !next) { $('#epg').innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add your own guide (XMLTV) in Settings → Live TV and guide.')}` : ''}</div>`; return; }
+  if (!cur && !next) { $('#epg').innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.')}` : ''}</div>`; return; }
   const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
     + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
@@ -4224,6 +4225,15 @@ for (const [k, v] of Object.entries({
  "no guide from the provider": "ingen tablå från leverantören",
  "No programme guide for this channel.": "Ingen tablå för den här kanalen."
 })) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.": "En egen tablåadress, som används som reserv för kanaler där leverantören saknar tablå. StreamMe har ingen egen tablå: du lägger till adressen. När du slår på den öppnas inställningen.",
+ "StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.": "StreamMe har ingen egen tablå. Hämta adressen till en XMLTV-tablå från din leverantör (vissa har en) eller från en annan källa du litar på. Den slutar oftast på .xml eller .xml.gz.",
+ "None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide; StreamMe har ingen egen.",
+ "Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.": "Några av dina kanaler saknar tablå från leverantören. Du kan lägga till en egen tablå (XMLTV) som reserv. StreamMe har ingen egen: adressen kommer från din leverantör eller en annan källa du litar på.",
+ "Channels without a guide": "Kanaler utan tablå",
+ "Set it up": "Ställ in",
+ "TV guide": "TV-guide"
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -4354,7 +4364,7 @@ const FEATS = [
   { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false, beta: true },
   { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound', beta: true },
   { id: 'remSwitch', sec: 'live', name: 'Switch to the programme when it starts', desc: 'When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.', needs: 'reminders', beta: true },
-  { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
+  { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
   { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films where your provider includes a trailer. It opens in YouTube.', beta: true },
   { id: 'kids', sec: 'profiles', name: 'Choose what kids profiles show', desc: 'You pick the categories a kids profile shows (children’s categories are ticked to start with), and opening settings or profiles in it needs your PIN. Off: StreamMe picks the children’s categories by itself.', beta: true, re: true },
   { id: 'cloudSync', off: () => Sync.off(), sec: 'profiles', name: 'Sync with your own WebDAV', desc: 'My List, favourites, channel lists, history and where you stopped follow you between your devices, through your own WebDAV storage, encrypted with your passphrase. Turning it on opens the setup.', def: false, avail: () => inApp() || IS_LG, beta: true, setup: () => Sync.setup() },
@@ -4807,6 +4817,30 @@ function lgInstallHelp() {
     + `<li>${tr('Choose Apps → Install, and pick the file. Your sign-in, lists and settings stay.')}</li></ol>`
     + `<div class="acts"><button class="btn primary" data-act="close-modal">OK</button></div></div>`, 'small');
 }
+/* Once: when several of your channels have no guide from any version, say that you can add a guide of your own (StreamMe has none to give) */
+const NoGuideHint = {
+  n: new Set(),
+  note(sid) {
+    if (!LIB || Xmltv.on() || !Feat.on('guide') || !Feat.avail(Feat.get('xmltv')) || store.get('xmHint:' + S.acct, 0)) return;
+    this.n.add(String(sid)); if (this.n.size >= 5) setTimeout(() => this.show(), 1200);
+  },
+  show() {
+    if (store.get('xmHint:' + S.acct, 0) || $('.tip-card') || $('.modal-wrap') || Panel.isOpen() || Player.isActive() || !['live', 'guide', 'tonight'].includes(R.view)) return;
+    store.set('xmHint:' + S.acct, Date.now());
+    const txt = tr('Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.');
+    if (isTvUi()) {   // on a TV: a small question, so the remote's focus doesn't jump to a card
+      const m = showModal(`<div class="m-pad"><span class="tag">${tr('TV guide')}</span><h2>${tr('Channels without a guide')}</h2><p class="muted" style="margin:6px 0 0">${esc(txt)}</p><div class="acts"><button class="btn primary" data-xh="set">${tr('Set it up')}</button><button class="btn" data-xh="no">${tr('Not now')}</button></div></div>`, 'small');
+      m.addEventListener('click', e => { const b = e.target.closest('[data-xh]'); if (!b) return; closeModal(); if (b.dataset.xh === 'set') { Feat.set('xmltv', true); syncFeatRows(); } });
+      return;
+    }
+    const t = document.createElement('div'); t.className = 'tip-card'; t.setAttribute('role', 'status');
+    t.innerHTML = `<span class="tip-ic">${I.tv}</span><p>${esc(txt)}</p><span class="tip-acts"><button class="btn sm primary" data-xh="set">${tr('Set it up')}</button><button class="btn sm" data-xh="no">${tr('Not now')}</button></span>`;
+    document.body.appendChild(t);
+    const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+    t.addEventListener('click', e => { const b = e.target.closest('[data-xh]'); if (!b) return; bye(); if (b.dataset.xh === 'set') { Feat.set('xmltv', true); syncFeatRows(); } });   // turning it on opens the setup
+    setTimeout(bye, 25000);
+  }
+};
 /* Report a problem: a GitHub issue with the diagnostics filled in (no passwords). On a TV, as a QR code for the phone. */
 const linkOut = u => { const A = window.ReelboxApp; if (A && typeof A.openLink === 'function') { try { A.openLink(u); return true; } catch {} } if (IS_LG) return false; try { window.open(u, '_blank', 'noopener'); return true; } catch { return false; } };
 async function qrSvg(text) {
@@ -4984,7 +5018,7 @@ const Xmltv = {
   setup() {
     const m = showModal(`<div class="m-pad xm"><span class="tag">Beta</span><h2>${tr('Your own guide (XMLTV)')}</h2>`
       + `<p class="muted" style="margin:0 0 12px">${tr('Your provider’s guide always comes first. A guide of your own fills in channels where your provider has none, and you can choose it for single channels too.')}</p>`
-      + `<ol class="ts-steps"><li>${tr('Get the address of an XMLTV guide. It usually ends in .xml or .xml.gz. Some providers have one; otherwise use one you trust.')}</li>`
+      + `<ol class="ts-steps"><li>${tr('StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.')}</li>`
       + `<li>${tr('Paste or type it below and choose Load.')}</li>`
       + `<li>${tr('StreamMe matches it to your channels by guide id and name, keeps the next two days, and updates it once a day. To change a match, hold OK (or long-press) on a channel and choose Guide.')}</li></ol>`
       + `<label class="fl" for="xmUrl">${tr('Guide address')}</label><input class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/guide.xml.gz" value="${esc(this.url())}" style="width:100%">`
