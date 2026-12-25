@@ -60,6 +60,8 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Settings in sections:** Player, picture and sound · Live TV and guide · Films and series · Home and search · Downloads and data · Profiles and parental lock · Features · App.
 - **Picture on screen:** Fit, Zoom, Stretch, or a forced 16:9 or 4:3 shape for channels that send the wrong one. Change it in the player and it's remembered for that channel, film or series.
 - **A short tour** for new users, a **tip** the first time you open a page, and **About StreamMe** in Settings → App.
+- **Beta tags** on features that are new or not yet tried on enough devices, and *Turn off all beta features* in one go.
+- **Report a problem** (Settings → App) opens a GitHub issue with the diagnostics filled in. On a TV it shows a QR code for your phone.
 
 ### A tidy library
 - **One card per title.** The same film in several languages or qualities becomes one card. The app groups versions by their TMDB ID first and by cleaned-up title and year second, so a Swedish and an English upload of the same film end up together, and two different films with the same name stay apart.
@@ -76,16 +78,20 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
 - **Search** that tolerates typos, remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
+- **Watch trailer** opens the film's trailer in YouTube, when your provider has one.
 
 ### Live TV
 - **One row per channel:** "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version (HEVC first on devices that decode it in hardware). Pick another version from the channel's menu, and StreamMe remembers it.
-- **A guide for every version:** a version without guide info borrows the guide of a version that has it.
+- **A guide for every version:** a version without guide info uses the guide of whichever other version has one.
+- **Your own guide (XMLTV)** as a backup (off unless you turn it on): for channels where your provider has no guide, or ones you pick. A setup guide walks you through it; StreamMe matches your channels, keeps two days and updates it daily.
+- **Keeps itself up to date:** what's on now and next moves on by itself while you look, and when you come back to the app.
+- **Divider "channels"** from the provider (`##### SPORTS #####`) are shown as headings and skipped when you change channel.
 - **Your own channel lists** (Sport, News…) next to Favorites, in your own order. Inside a list, the number keys and channel up/down follow the list.
 - **Now and next** under every channel, plus a full **TV Guide** (grid or list) that you can scroll back three days and forward a day.
 - **Tonight:** what's on this evening on your favourite and recent channels, as a page next to the guide and a row on Home.
 - **Search the guide** ("football") across your favourite channels and the category you are in.
 - **Replay and Start over** on channels your provider records (timeshift).
-- **Reminders:** a notification a minute before a programme starts.
+- **Reminders:** a notification a minute before a programme starts, and (if you like) a 10-second countdown that switches to it.
 - In the player: a channel list, number keys to jump to a channel, and a button to go back to the last channel.
 - **Choose your countries:** with a big provider (tens of thousands of channels), pick the countries you watch once, and the rest stays out of Live TV, the guide and search. The app reads countries from category names such as "SWEDEN HD", "UK | News" or "|DE| Sport", and from channel names such as "SWE| TV4".
 - Categories with search, country groups, pins and hidden categories.
@@ -101,6 +107,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - Remembers your **audio and subtitle language**.
 - Sound and picture badges on details pages: *4K*, *HDR*, *HEVC*, *5.1*, *Dolby*.
 - On phones: double-tap to skip, and swipe for volume and brightness.
+- **Even sound between channels** and a **night mode** (off unless you turn them on): quiet channels come up and loud ones come down.
 - **Sound with the screen off** (off unless you turn it on): the sound keeps playing with the screen off or in another app, with lock-screen and Bluetooth headphone controls.
 
 ### Downloads (phones and tablets)
@@ -110,11 +117,15 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 
 ### Phones, tablets and TVs together
 - **Set up a TV from your phone:** on the TV, choose *Set up from your phone*. It shows a QR code and a code. Scan it with the phone, sign in there, or send your profiles, My List and settings from StreamMe on the phone. Only over your home network, and the TV stops listening when it's done.
+- **Sync through your own WebDAV** (off unless you turn it on): My List, favourites, channel lists, history and where you stopped follow you between your phone, TV box and LG TV. Encrypted with your passphrase on the device, so your storage only holds a locked file. Works with Nextcloud, ownCloud, Synology, QNAP, Koofr and other WebDAV storage.
+- **Home-screen widget** on phones and tablets: Continue watching and your channels.
+- **Start with the TV box** (off unless you turn it on) opens StreamMe, on your last channel, when the box starts.
+- **Dim the screen on menus** on TVs after a few quiet minutes, never while you watch.
 - **App shortcuts:** hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.
 - **Offline notice:** when the network is gone, StreamMe says so and points you to your downloads.
 
 ### For the whole household
-- **Profiles** with their own My List, history and categories. **Kids profiles** show children's categories only.
+- **Profiles** with their own My List, history and categories. **Kids profiles** show children's categories only; you can choose exactly which, and settings in a kids profile need your PIN.
 - **Parental PIN** for adult and other locked categories. Adult categories are found automatically.
 - **New-episode notifications** for series you follow or have watched.
 - **Backup and restore** of profiles, lists, history and settings to a file.
@@ -135,6 +146,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Secure connection (https)** when your server offers it.
 - Uses the provider's **clock**, so the guide and progress bars are right even when the server's time zone is off.
 - **Updates from inside the app:** it checks every time you open it and shows what's new before you install.
+- **The library refreshes by itself** every 1, 3 (the default), 6 or 12 hours, or only when you ask. Never while you're watching, and on mobile data only without the data saver.
 - **Copy diagnostics:** a short report for when something doesn't work, without passwords, user names or server addresses.
 
 ## Works with any provider
@@ -215,14 +227,14 @@ Settings open from the profile panel, and are in sections:
 | Live TV and guide | Stream format (automatic, HLS or MPEG-TS); channel countries; channel versions (automatic, HD first, HEVC first, or off); your channel lists; channel numbers; the TV guide, start over, reminders and Tonight |
 | Films and series | Ask or play your preferred version; preferred language and quality; one card per title; hidden titles; More like this; badges; new-episode alerts |
 | Home and search | Home rows; featured banner; follow what you're on; Surprise me; voice search; programmes in search; where StreamMe starts |
-| Downloads and data | Downloads and whether they may use mobile data; mobile data saver; storage used, and clearing the picture cache |
-| Profiles and parental lock | Manage profiles; set, change or remove the PIN |
-| Features | A switch for every feature, with *Show me*, and *Turn everything back to normal* |
-| App | Language; text size; updates; secure connection; backup server addresses; set up a TV / copy from a phone; backup and restore; watch history; diagnostics; About StreamMe |
+| Downloads and data | Downloads and whether they may use mobile data; how often the library refreshes (off, 1, 3, 6 or 12 hours); mobile data saver; storage used, and clearing the picture cache |
+| Profiles and parental lock | Sync through your own WebDAV; manage profiles; what kids profiles show; set, change or remove the PIN |
+| Features | A switch for every feature, with *Show me*, *Beta* tags, *Turn off all beta features* and *Turn everything back to normal* |
+| App | Language; text size; dim the screen on menus (TV); start with the TV box; home-screen widget; updates; report a problem; secure connection; backup server addresses; set up a TV / copy from a phone; backup and restore; watch history; diagnostics; About StreamMe |
 
 ## Versions
 
-StreamMe has version numbers: **2.0** is the current main version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
+StreamMe has version numbers: **2.1** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
 
 ## Privacy
 
@@ -233,6 +245,9 @@ StreamMe has version numbers: **2.0** is the current main version. Smaller updat
 - Downloads are stored in the app's own folder on the device and are deleted with the app.
 - **Casting** needs no account: the Chromecast plays the stream straight from your provider. It uses Google's own media receiver on the Chromecast and Google Play services on the phone.
 - **Set up from your phone** runs a small page on the TV only while that screen is open. It's protected by a one-time code, only works on your home network, and stops after use, after 10 minutes, or after five wrong codes.
+- **Sync** (off unless you turn it on) sends one file to *your own* WebDAV storage, and nowhere else. It's encrypted on the device with your passphrase (AES-256), so the storage can't read it. Your passphrase and WebDAV password are kept on the device only.
+- **Your own guide (XMLTV)** is downloaded from the address you enter, and nothing is sent to it.
+- **Report a problem** only opens a page on GitHub with the diagnostics filled in; nothing is sent until you send it yourself.
 - *Copy diagnostics* only copies text to your clipboard. Nothing is sent anywhere, and stream links lose their user name, password and server address.
 
 ## Known bugs and beta features
@@ -241,17 +256,11 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Known bugs
 
-| What happens | What to do for now | Fixed in |
-|---|---|---|
-| **The guide stops updating after StreamMe has been in the background.** What's on now and next, the progress bars, *On now* and *Tonight* show what was on when you left the app. New films and episodes only show up after 12 hours. | Open another page and go back (for example Home, then Live TV): the guide is redrawn with the right programmes. For new films and episodes, use *Refresh library* in the profile panel. | 2.0a: the guide keeps itself up to date, and you choose how often the library refreshes (off, or every 1, 3, 6 or 12 hours) |
-| **Phone held sideways, Live TV:** the channel's info box covers part of the channel list. | Hold the phone upright, or scroll the list. | 2.0a |
-| **Channels with several versions:** one version (for example *SVT 2 HEVC*) can say *No guide info* even though another version of the same channel has a guide. | Long-press the channel (Menu key on a TV), pick another version under *Versions*, and its guide shows. | 2.0a |
-| **Phone held sideways, TV guide:** the guide is shown as a list instead of the grid. | Everything works as usual, it just looks different. Tablets and TVs show the grid. | 2.0a |
-| **Divider "channels" from the provider** (like `##### FAVORITES #####`) show up as channels with *No programme info*. | They're harmless; skip them. Your Favourites and your own channel lists don't include them. | 2.0a |
+None known right now. The five bugs listed for 2.0 (the guide stopping after StreamMe had been in the background, the info box over the channel list and the list-style guide on a phone held sideways, *No guide info* on some channel versions, and provider divider "channels") are fixed in 2.1.
 
 ### Beta features
 
-These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. Each one can be turned off in **Settings → Features**, and the rest of StreamMe keeps working.
+These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. They have a **Beta** tag in **Settings → Features**, where each one can be turned off, and the rest of StreamMe keeps working. *Turn off all beta features* at the top of that page turns them all off at once.
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
@@ -268,7 +277,16 @@ These are new, or depend on your device or provider, and haven't been tried on e
 | **Downloads** | Depends on the storage on your device, and on how many connections your provider allows at once: a download counts as one. | Stop watching while a download runs, or turn off *Downloads*. |
 | **Voice search** | TV boxes and phones without Google's voice service may not have it, or it may not understand you. | Type instead, or turn off *Voice search* to hide the microphone. |
 | **Sound and subtitle sync** | It works a little differently in the two playback engines. | Set it back to 0, or switch the player engine in the player's options. |
-| **[StreamMe for LG TVs](https://github.com/Xebilon/streamme-lg)** | A separate app, first released with 2.0 and not yet tried on a real LG TV. | See its own page for its known bugs. |
+| **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
+| **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
+| **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
+| **Watch trailer** (new in 2.1) | Only on films where your provider includes a trailer, and it needs the YouTube app. | Turn off *Watch trailer*. |
+| **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
+| **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
+| **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |
+| **Start with the TV box** (new in 2.1, off unless you turn it on) | Android 10 and newer need *Display over other apps*, which some boxes (many Google TV devices) don't let you turn on. StreamMe says so. | Turn it off. |
+| **Home-screen widget** (new in 2.1, phones and tablets) | Home-screen apps show widgets a little differently; it updates when you leave StreamMe. | Remove it from the home screen, or turn off *Home-screen widget*. |
+| **[StreamMe for LG TVs](https://github.com/Xebilon/streamme-lg)** | A separate app, first released with 2.0 and not yet confirmed on a real LG TV. | See its own page for its known bugs. |
 
 ## Troubleshooting
 
