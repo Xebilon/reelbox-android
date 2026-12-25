@@ -256,11 +256,20 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Known bugs
 
-None known right now. The five bugs listed for 2.0 (the guide stopping after StreamMe had been in the background, the info box over the channel list and the list-style guide on a phone held sideways, *No guide info* on some channel versions, and provider divider "channels") are fixed in 2.1.
+Found while testing 2.1 on real devices. The fixes are ready and come with **2.1a**.
+
+| What happens | What to do for now | Fixed in |
+|---|---|---|
+| **Trailer opens the wrong video.** The trailer link that comes with a film from the provider can point at another video (for example something else with *Harry Potter* in it). | Search YouTube yourself for the title, the year and "trailer", or turn off *Watch trailer*. | 2.1a: YouTube searches for the title, the year and "trailer", and every film and series gets the button |
+| **"You're offline" shows although you're online**, usually after StreamMe has been in the background for a while. | It's only a notice; everything still works. Switch to another app and back, or turn off *Offline notice* in Settings → Features. | 2.1a: StreamMe first checks that your provider really can't be reached, and takes the notice away as soon as anything gets through |
+| **Search needs the same spaces as the name:** *tv4* doesn't find *TV 4*. Voice search often leaves the spaces out. | Type or say it with a space (*TV 4*), or fewer letters (*tv*). | 2.1a: spaces, dashes and dots don't count, so *tv4* finds both *TV4* and *TV 4* |
+| **A channel says "No guide info" on every version**, while the version list says *guide from another version*. Usually your provider simply has no guide for that channel; the label promised more than it could know. | Add your own guide (XMLTV) for such channels in Settings → Live TV and guide. | 2.1a: the version list shows which versions really have a guide, and the info box says when none has one |
 
 ### Beta features
 
 These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. They have a **Beta** tag in **Settings → Features**, where each one can be turned off, and the rest of StreamMe keeps working. *Turn off all beta features* at the top of that page turns them all off at once.
+
+Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search** and **voice search**.
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
@@ -269,18 +278,14 @@ These are new, or depend on your device or provider, and haven't been tried on e
 | **Match the frame rate** (Android TV) | Depends on the TV box and the TV. The screen goes black for a second or two when it switches; on some boxes it may not switch at all. | Turn off *Match the frame rate*. |
 | **Dolby and DTS passthrough** | Off unless you turn it on. Depends on the TV or sound system understanding the format. | If there's no sound, turn it off again. |
 | **Tonight on your channels** | It reads the guide for many channels at once, which can be slow with a big provider or a thin guide. | Turn off *Tonight on your channels*; the page and the Home row go away. |
-| **TV programmes in search** | Depends on how much guide data your provider has; results can be few or slow. | Turn off *TV programmes in search*. |
 | **Picture modes 16:9 and 4:3**, and **Remember the picture per title** | New in the TV box player, so far only tested on a computer. | Pick *Fit* again in the player, or turn off *Remember the picture per title*. |
 | **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
 | **Programme reminders** and **New-episode alerts** | Battery saving on some phones (Samsung, Xiaomi, Huawei and others) can delay or block the notifications. | Let StreamMe run without battery limits in Android's settings (Apps → StreamMe → Battery), or turn the feature off. |
-| **Sound with the screen off** | The same battery saving can stop the sound after a while. | As above, or turn off *Sound with the screen off*. |
-| **Downloads** | Depends on the storage on your device, and on how many connections your provider allows at once: a download counts as one. | Stop watching while a download runs, or turn off *Downloads*. |
-| **Voice search** | TV boxes and phones without Google's voice service may not have it, or it may not understand you. | Type instead, or turn off *Voice search* to hide the microphone. |
 | **Sound and subtitle sync** | It works a little differently in the two playback engines. | Set it back to 0, or switch the player engine in the player's options. |
 | **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
 | **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
 | **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
-| **Watch trailer** (new in 2.1) | Only on films where your provider includes a trailer, and it needs the YouTube app. | Turn off *Watch trailer*. |
+| **Watch trailer** (new in 2.1) | See *Known bugs*: in 2.1 it can open the wrong video. It needs the YouTube app. | Turn off *Watch trailer*. |
 | **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
 | **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
 | **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |
