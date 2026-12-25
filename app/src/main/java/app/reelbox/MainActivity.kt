@@ -289,7 +289,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!webGone) web.onResume()
+        if (!webGone) { web.onResume(); web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 600) }   // back in the app: tell the page how the network is now
     }
 
     override fun onPause() {
@@ -322,6 +322,8 @@ class MainActivity : ComponentActivity() {
             // wait a moment: switching from Wi-Fi to mobile data loses one network just before the other arrives
             override fun onAvailable(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
             override fun onLost(network: Network) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 1500) }
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 800) }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { web.removeCallbacks(tellNetwork); web.postDelayed(tellNetwork, 800) }
         }
         try {
             if (Build.VERSION.SDK_INT >= 24) cm.registerDefaultNetworkCallback(cb)
@@ -376,6 +378,16 @@ class MainActivity : ComponentActivity() {
             if (!url.startsWith("https://")) return false
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return try { startActivity(i); true } catch (_: Exception) { false }
+        }
+
+        /** a trailer: search for it in the YouTube app (TV or phone), else on youtube.com */
+        @JavascriptInterface
+        fun openYouTube(query: String): Boolean {
+            for (pkg in listOf("com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube", "com.amazon.firetv.youtube")) {
+                val i = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra("query", query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (i.resolveActivity(packageManager) != null) { try { startActivity(i); return true } catch (_: Exception) {} }
+            }
+            return openLink("https://www.youtube.com/results?search_query=" + Uri.encode(query))
         }
 
         /** Start with the TV box: "ok", "askOverlay" or "unavailable" */

@@ -2082,7 +2082,8 @@ function guideAlts(sid) {   // the other versions of a channel, for when this on
 const guideAlt = sid => guideAlts(sid)[0] || null;
 function chanVersionLabel(c) {
   const q = c._cq >= 4 ? '4K' : c._cq >= 3 ? 'Full HD' : c._cq >= 2 ? 'HD' : c._cq <= 1 ? 'SD' : '';
-  return [q, c._ch ? 'HEVC' : '', c.eid ? '' : tr('guide from another version')].filter(Boolean);
+  const d = EPG.cache.get(String(c.id)), own = d && d.data;   // known once its guide has been asked for
+  return [q, c._ch ? 'HEVC' : '', own && own.length ? tr('guide') : own ? tr('no guide from the provider') : c.eid ? '' : tr('guide from another version')].filter(Boolean);
 }
 function pickChanVersion(it) {
   const c = chanRep(it); if (!c || !c.versions) return;
@@ -2090,6 +2091,11 @@ function pickChanVersion(it) {
   const m = showModal(`<div class="m-pad"><span class="tag">${c.versions.length} versions</span><h2>${esc(c.name)}</h2><p class="muted" style="margin:0 0 14px">${tr('Pick the version this channel plays. StreamMe remembers it.')}</p>`
     + `<div class="ver-list">${c.versions.map((v, i) => `<button class="ver-row${v === cur ? ' cur' : ''}" data-vi="${i}"><span class="ver-main"><b>${esc(v.name)}</b><span class="ver-chips">${chanVersionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${v.num ? `<span class="chip">${tr('No.')} ${v.num}</span>` : ''}</span></span><span class="ver-side">${v === cur ? I.check : I.play}</span></button>`).join('')}</div>`
     + `<div class="acts" style="margin-top:12px"><button class="btn sm" data-vi="auto">${tr('Choose automatically')}</button></div></div>`, 'small');
+  // ask each version for its own guide, and show which ones really have one
+  if (LIB.mode === 'api' && Feat.on('guide')) Promise.all(c.versions.map(v => EPG._get(String(v.id), 4).catch(() => []))).then(() => {
+    if (!m.isConnected) return;
+    c.versions.forEach((v, i) => { const box = m.querySelector(`.ver-row[data-vi="${i}"] .ver-chips`); if (box) box.innerHTML = chanVersionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join(''); });
+  });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-vi]'); if (!b) return;
     const p = chanPick();
@@ -2859,7 +2865,7 @@ function startApp(lib) {
   if (Feat.on('countries') && Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
   setTimeout(whatsNew, 2500);
   Tour.maybe();
-  Offline.set(navigator.onLine === false);
+  if (navigator.onLine === false) Offline.report(true);
   setTimeout(syncShortcuts, 3000);
   setTimeout(() => DevMode.maybe(), 5000);
   appReady();
@@ -3478,7 +3484,7 @@ function fillChannels() {
   const st = R.state.live;
   let items = itemsFor('live', st.cat);
   const f = norm(($('#chanFilter') || {}).value || '').trim();
-  if (f) { const terms = f.split(/\s+/); items = items.filter(it => terms.every(t => it._s.includes(t))); }
+  if (f) { const terms = f.split(/\s+/).filter(Boolean), qc = compact(f); items = items.filter(it => looseHit(it, terms, qc)); }
   R.liveList = items; R.liveNumbered = isListCat(st.cat) && !f;
   R.livePos = R.liveNumbered ? new Map(items.map((c, j) => [c, j + 1])) : null;
   $('#chanCount').textContent = fmtNum(items.length);
@@ -3540,7 +3546,7 @@ async function loadEpg(it) {
   const box = $('#dockInfo');
   if (!$('#epg') || !box || box.dataset.key !== 'live:' + it.id) return;
   const { cur, next, later } = nowNext(d);
-  if (!cur && !next) { $('#epg').innerHTML = '<div class="epg-none">No programme guide for this channel.</div>'; return; }
+  if (!cur && !next) { $('#epg').innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add your own guide (XMLTV) in Settings → Live TV and guide.')}` : ''}</div>`; return; }
   const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
     + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
@@ -3660,13 +3666,16 @@ function renderMyList(m) {
 }
 
 /* ---------- Search ---------- */
+/* spaces and dashes don't count: "tv4" finds TV4 and TV 4, "spiderman" finds Spider-Man */
+const compact = t => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+const looseHit = (it, terms, qc) => { for (const t of terms) if (!it._s.includes(t)) return qc.length >= 2 && (it._sc || (it._sc = compact(it._s))).includes(qc); return true; };
 function renderSearch(m) {
-  const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '';
+  const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '', qc = compact(terms.join(''));
   const res = { movie: [], series: [], live: [] };
   for (const k in res) {
-    for (const it of (LIB[k + 'U'] || LIB[k])) { let ok = true; for (const t of terms) if (!it._s.includes(t)) { ok = false; break; } if (ok) res[k].push(it); }
+    for (const it of (LIB[k + 'U'] || LIB[k])) if (looseHit(it, terms, qc)) res[k].push(it);
     const qn = terms.join(' ');
-    const rank = it => { const nm = norm(it.name); return (nm === qn ? 8 : 0) + (nm.startsWith(qn) ? 4 : 0) + (it._s.startsWith(qn) ? 2 : 0) + (it._s.startsWith(t0) ? 1 : 0); };
+    const rank = it => { const nm = norm(it.name); return (nm === qn || compact(nm) === qc ? 8 : 0) + (nm.startsWith(qn) || compact(nm).startsWith(qc) ? 4 : 0) + (it._s.startsWith(qn) ? 2 : 0) + (it._s.startsWith(t0) ? 1 : 0); };
     res[k] = res[k].map(it => [rank(it), it]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   }
   let fuzzy = false;
@@ -4209,6 +4218,12 @@ for (const [k, v] of Object.entries({
  "Channels (L)": "Kanaler (L)",
  "Trailer": "Trailer"
 })) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "None of its versions has one from your provider. You can add your own guide (XMLTV) in Settings → Live TV and guide.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide.",
+ "guide": "tablå",
+ "no guide from the provider": "ingen tablå från leverantören",
+ "No programme guide for this channel.": "Ingen tablå för den här kanalen."
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -4297,7 +4312,7 @@ const FEATS = [
   { id: 'cast', beta: true, sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: () => castOk() },
   { id: 'picMemory', beta: true, sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
   { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
-  { id: 'bgAudio', beta: true, sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
+  { id: 'bgAudio', sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
     get: () => (prefs().bgAudio || 'off') === 'on', set: v => setPref('bgAudio', v ? 'on' : 'off') },
   // live TV and the guide
   { id: 'guide', sec: 'live', name: 'TV guide and programme info', desc: 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.' },
@@ -4321,10 +4336,10 @@ const FEATS = [
     get: () => !S.acct || HomeRows.get().banner, set: v => { const h = HomeRows.get(); h.banner = v; HomeRows.set(h); } },
   { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
   { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
-  { id: 'voice', beta: true, sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
-  { id: 'guideSearch', beta: true, sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
+  { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
+  { id: 'guideSearch', sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
   // downloads and data
-  { id: 'downloads', beta: true, sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
+  { id: 'downloads', sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
   { id: 'dataSaver', sec: 'data', name: 'Mobile data saver', desc: 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.',
     avail: () => !IS_LG, get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
   // the app
@@ -4580,7 +4595,8 @@ async function searchGuide(q) {
     await Promise.all(list.slice(i, i + 20).map(it => EPG.get(it.id, 24)));
     if (tok !== _qgTok || !box.isConnected) return;
   }
-  for (const it of list) progList(it.id).forEach((x, i) => { if ((x.end > now || it.arc) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x, i }); });
+  const qc = compact(terms.join(''));
+  for (const it of list) progList(it.id).forEach((x, i) => { const nt = norm(x.title); if ((x.end > now || it.arc) && (terms.every(t => nt.includes(t)) || (qc.length > 2 && compact(nt).includes(qc)))) hits.push({ it, x, i }); });
   hits.sort((a, b) => (a.x.end <= now) - (b.x.end <= now) || a.x.start - b.x.start);
   if (!hits.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')} <span class="muted">${fmtNum(hits.length)}</span></h3>${Feat.on('guide') ? `<button class="more" data-act="gs-full" data-q="${esc(q)}">${tr('Search the whole TV guide')} ›</button>` : ''}</div>`
@@ -4606,10 +4622,24 @@ const Offline = {
     b.innerHTML = `<span class="ob-ic">${I.wifiOff}</span><span>${tr('You’re offline.')} ${tr(dl ? 'Your downloads still play.' : 'StreamMe reconnects by itself when the network is back.')}</span>${dl ? `<button class="btn sm primary" data-act="dl-page">${I.download} ${tr('Downloads')}</button>` : ''}`;
   }
 };
-addEventListener('online', () => Offline.set(false));
-addEventListener('offline', () => Offline.set(true));
+Object.assign(Offline, {
+  async probe() {   // can we reach anything? (the provider, else the update server)
+    const tryUrl = u => fetch(u, { method: 'GET', cache: 'no-store', mode: 'no-cors', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(() => true, () => false);
+    if (S.server && await tryUrl(S.server.replace(/\/+$/, '') + '/player_api.php?username=' + eu(S.user || '') + '&password=' + eu(S.pass || ''))) return true;
+    return tryUrl('https://api.github.com/');
+  },
+  async report(off) {   // what Android or the browser says, checked before the bar shows
+    if (!off) { this.set(false); return; }
+    if (await this.probe()) { this.set(false); return; }
+    this.set(true); this.watch();
+  },
+  watch() { clearInterval(this._w); this._w = setInterval(async () => { if (!this.on) { clearInterval(this._w); return; } if (document.visibilityState !== 'hidden' && await this.probe()) this.set(false); }, 15000); }
+});
+addEventListener('online', () => Offline.report(false));
+addEventListener('offline', () => Offline.report(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Offline.on) Offline.probe().then(ok => { if (ok) Offline.set(false); }); });
 window.ReelboxNative = window.ReelboxNative || {};
-window.ReelboxNative.onNetwork = up => Offline.set(!up);
+window.ReelboxNative.onNetwork = up => Offline.report(!up);
 
 /* =====================================================================
    APP SHORTCUTS — hold the StreamMe icon for Search, Live TV, TV Guide and your last channel
@@ -5195,20 +5225,24 @@ function trailerUrl(v) {
   if (/^https?:\/\//i.test(v)) return v;
   return /^[\w-]{6,20}$/.test(v) ? 'https://www.youtube.com/watch?v=' + v : '';
 }
-function trailerBtn(url) {
-  if (!url || !Feat.on('trailer')) return '';
-  if (!inApp() && !IS_LG) return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
-  return `<button class="btn" data-act="trailer" data-url="${esc(url)}">${I.film} ${tr('Trailer')}</button>`;
+const trailerQuery = (it, year) => { const y = String(year || it.year || '').slice(0, 4); return `${(it.name || '').replace(/\s*\((19|20)\d\d\)\s*$/, '')}${/^(19|20)\d\d$/.test(y) ? ' ' + y : ''} ${it.k === 'series' ? 'official trailer' : 'trailer'}`; };
+const ytSearchUrl = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+function trailerBtn(it, year) {
+  if (!it || !it.name || !Feat.on('trailer')) return '';
+  const q = trailerQuery(it, year);
+  if (!inApp() && !IS_LG) return `<a class="btn" data-trailer href="${esc(ytSearchUrl(q))}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
+  return `<button class="btn" data-act="trailer" data-trailer data-q="${esc(q)}">${I.film} ${tr('Trailer')}</button>`;
 }
 /* the trailer opens in YouTube: the YouTube app on Android and on an LG TV */
-async function playTrailer(url) {
-  const id = (String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,20})/) || [])[1];
-  if (IS_LG) {
-    const r = id ? await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv?v=' + id } }) : { returnValue: false };
+async function playTrailer(q) {
+  if (IS_LG) {   // the TV's YouTube app, searching for it
+    const r = await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv#/search?q=' + encodeURIComponent(q) } });
     if (!r.returnValue) toast(tr('Couldn’t open YouTube on this TV'));
     return;
   }
-  if (!linkOut(url)) toast(tr('Couldn’t open the trailer'));
+  const A = window.ReelboxApp;
+  if (A && typeof A.openYouTube === 'function') { try { if (A.openYouTube(q)) return; } catch {} }   // the YouTube app's own search
+  if (!linkOut(ytSearchUrl(q))) toast(tr('Couldn’t open the trailer'));
 }
 
 /* ---------- genres: from the series list, from each movie's details, learned as you browse ---------- */
@@ -6034,7 +6068,7 @@ async function openMovie(it) {
     $('#mMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(i.rating) || 0 }, [fmtDur(i.duration, i.duration_secs), (i.genre || '').split(',').slice(0, 3).join(', ')]);
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
-    const tr = trailerUrl(i.youtube_trailer || i.trailer); if (tr) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(tr));
+    if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, year));
     if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
@@ -6104,7 +6138,6 @@ async function openSeries(it) {
   if (gen0 || cast0) {
     $('#sMeta', m).innerHTML = metaBits(it, [gen0 ? gen0.split(', ').slice(0, 3).join(', ') : '']);
     $('#sKv', m).innerHTML = (cast0 ? `<div><b>Cast:</b> ${esc(cast0.split(',').slice(0, 6).join(', '))}</div>` : '') + (dir0 ? `<div><b>Created by:</b> ${esc(dir0)}</div>` : '');
-    const tr0 = trailerUrl(vf(it, 'trailer')); if (tr0) $('#sActs', m).insertAdjacentHTML('beforeend', trailerBtn(tr0));
   }
   let data;
   try { data = await getSeriesData(it); }
@@ -6134,7 +6167,7 @@ async function openSeries(it) {
     else { const nx = data.flat[data.flat.indexOf(lastEp) + 1]; if (nx) { actEp = nx; label = `Play S${nx.season}:E${nx.num}`; } }
   }
   const actExt = !BROWSER_EXT.has(actEp.ext);
-  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(trailerUrl(inf.youtube_trailer || inf.trailer))}`;
+  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(it)}`;
   m._series = { it, data };
   drawSeasons(m, actEp.season);
 }
@@ -7193,7 +7226,7 @@ document.addEventListener('click', e => {
     }
     case 'diag': showDiag(); break;
     case 'report': Report.open(); break;
-    case 'trailer': playTrailer(a.dataset.url); break;
+    case 'trailer': playTrailer(a.dataset.q); break;
     case 'xm-setup': Xmltv.setup(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
