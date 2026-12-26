@@ -281,6 +281,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         sizePanels()
 
         if (!loadPayload()) { finish(); return }
+        Accent.apply(root, whole = true)
 
         wireControls()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -311,6 +312,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         records.clear()
         closeChannels(); cancelNext()
         if (!loadPayload()) return
+        Accent.apply(root, whole = true)
         startItem(index.coerceIn(0, items.lastIndex), resume = true)
     }
 
@@ -364,6 +366,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         subScale = newScale; subBg = newBg
         webAudioLang = pr?.optString("audioLang") ?: ""; webSubLang = pr?.optString("subLang") ?: ""
         verWait = pr?.optString("verWait")?.ifEmpty { null } ?: "normal"
+        o.optJSONObject("accent").let { a -> Accent.set(a?.optString("c"), a?.optString("ink"), a == null || a.optInt("def", 0) == 1) }
         feat = o.optJSONObject("feat")
         bgAudio = feat?.optBoolean("bgAudio", pr?.optString("bgAudio") == "on") ?: (pr?.optString("bgAudio") == "on")
         if (!bgAudio) PlaybackService.stop(this)
@@ -774,7 +777,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         override fun getItem(position: Int): Any = items[position]
         override fun getItemId(position: Int) = position.toLong()
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val v = convertView ?: LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false)
+            val v = convertView ?: LayoutInflater.from(parent.context).inflate(R.layout.item_channel, parent, false).also { n -> Accent.apply(n) }
             val it = items[position]
             v.findViewById<TextView>(R.id.chNum).text = (if (it.num > 0) it.num else position + 1).toString()
             v.findViewById<TextView>(R.id.chName).text = it.title
