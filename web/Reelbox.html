@@ -75,6 +75,10 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 .terms-step ul,.terms-pop ul{margin:0 0 18px;padding:0 0 0 20px;line-height:1.55;font-size:14.5px}
 .terms-step li,.terms-pop li{margin:0 0 8px}
 .terms-step .btn.wide{width:100%;margin-top:10px}
+.login-card.terms-on .login-logo .lm{width:72px;height:72px;margin-bottom:2px}
+.login-card.terms-on .login-logo .wm{font-size:30px}
+.login-card.terms-on .login-logo .tagline{display:none}
+.login-card.terms-on h1{margin-top:18px}
 .legal{color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;margin:14px 0 0}
 .legal button{color:var(--accent);font-weight:600;font-size:inherit}
 .legal button:hover{text-decoration:underline}
@@ -1175,7 +1179,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14p
       <p class="alt-link">Have a playlist file instead? <button type="button" id="openFileBtn">Open an M3U file</button></p>
       <button type="button" class="btn wide tv-setup-btn hidden" id="tvSetupBtn">Set up from your phone</button>
       <input type="file" id="fileIn" accept=".m3u,.m3u8,.txt" hidden>
-      <p class="legal">StreamMe is a player only and brings no content of its own. By signing in you accept the <button type="button" data-act="terms" data-t="terms">Terms of use</button>.</p>
+      <p class="legal">StreamMe is a player only and brings no content of its own. By signing in you accept the <button type="button" data-act="terms" data-t="terms">terms of use</button>.</p>
     </form>
 
     <div id="loading" class="hidden">
@@ -2865,12 +2869,12 @@ function showLoginForm() {
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#loading').classList.add('hidden');
   const first = !Terms.ok();   // a new device: what StreamMe is, before the sign-in form
-  $('#termsStep').classList.toggle('hidden', !first); $('#loginForm').classList.toggle('hidden', first);
+  $('#termsStep').classList.toggle('hidden', !first); $('#loginForm').classList.toggle('hidden', first); $('.login-card').classList.toggle('terms-on', first);
   if (first) setTimeout(() => { const b = $('#termsOk'); if (b && !$('#termsStep').classList.contains('hidden')) b.focus(); }, 80);
 }
 function showLoading() {
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
-  $('#loginErr').classList.add('hidden'); $('#termsStep').classList.add('hidden');
+  $('#loginErr').classList.add('hidden'); $('#termsStep').classList.add('hidden'); $('.login-card').classList.remove('terms-on');
   $('#loginForm').classList.add('hidden'); $('#loading').classList.remove('hidden');
 }
 
@@ -4310,6 +4314,7 @@ for (const [k, v] of Object.entries({
  "By continuing you accept the Terms of use.": "Genom att fortsätta godkänner du användarvillkoren.",
  "StreamMe is a player only and brings no content of its own. By signing in you accept the": "StreamMe är bara en spelare och har inget eget innehåll. Genom att logga in godkänner du",
  "Terms of use": "Användarvillkor",
+ "terms of use": "användarvillkoren",
  "Privacy": "Integritet",
  "Open-source licences": "Licenser för öppen källkod",
  "It has no servers of its own and collects nothing.": "Den har inga egna servrar och samlar inte in något.",
@@ -5413,7 +5418,7 @@ const Terms = {
   }
 };
 $('#termsOk').addEventListener('click', () => {
-  Terms.accept(); $('#termsStep').classList.add('hidden'); $('#loginForm').classList.remove('hidden');
+  Terms.accept(); $('#termsStep').classList.add('hidden'); $('#loginForm').classList.remove('hidden'); $('.login-card').classList.remove('terms-on');
   setTimeout(() => ($('#f-user').value ? $('#f-pass') : $('#f-user')).focus(), 30);
 });
 $('#termsRead').addEventListener('click', () => {
