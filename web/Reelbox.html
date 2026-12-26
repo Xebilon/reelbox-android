@@ -72,6 +72,25 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 .alt-link{color:var(--muted);font-size:13.5px;text-align:center;margin:18px 0 0}
 .alt-link button{color:var(--accent);font-weight:600}
 .alt-link button:hover{text-decoration:underline}
+.terms-step ul,.terms-pop ul{margin:0 0 18px;padding:0 0 0 20px;line-height:1.55;font-size:14.5px}
+.terms-step li,.terms-pop li{margin:0 0 8px}
+.terms-step .btn.wide{width:100%;margin-top:10px}
+.login-card.terms-on .login-logo .lm{width:72px;height:72px;margin-bottom:2px}
+.login-card.terms-on .login-logo .wm{font-size:30px}
+.login-card.terms-on .login-logo .tagline{display:none}
+.login-card.terms-on h1{margin-top:18px}
+.legal{color:var(--muted);font-size:12.5px;line-height:1.5;text-align:center;margin:14px 0 0}
+.legal button{color:var(--accent);font-weight:600;font-size:inherit}
+.legal button:hover{text-decoration:underline}
+.terms-box{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 14px 10px;margin:0 0 6px;font-size:13.5px;line-height:1.55;background:rgba(255,255,255,.03)}
+.terms-box h5{font-size:14px;margin:14px 0 4px}
+.terms-box p{margin:0 0 6px;color:var(--muted)}
+.terms-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.modal.locked > .close{display:none}
+.lic-list{margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.5}
+.lic-list li{padding:7px 0;border-bottom:1px solid var(--line)}
+.lic-list li b{display:block}
+.lic-list li span{color:var(--muted)}
 .err{background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.35);color:#ffc2c8;padding:12px 14px;border-radius:8px;font-size:14px;margin-bottom:16px;line-height:1.5}
 .steps{list-style:none;padding:0;margin:18px 0 0}
 .step{display:flex;align-items:center;gap:12px;padding:11px 0;color:var(--dim);font-size:15px;border-bottom:1px solid rgba(255,255,255,.05)}
@@ -658,6 +677,7 @@ html.app .dock-video{display:none}
 .xm-list{max-height:calc(40vh / var(--z, 1));overflow-y:auto;margin:10px 0 4px}
 .xm-row{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:9px 12px;border-radius:8px;text-align:left}.xm-row small{color:var(--muted);font-size:12px}
 .xm-row:hover,.xm-row:focus{background:var(--surface)}.xm-row.on{background:rgba(239,45,86,.15)}
+.tip-card .tip-acts{display:flex;gap:8px;flex:none}
 .beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:750;letter-spacing:.5px;text-transform:uppercase;background:rgba(255,184,0,.15);color:#ffc24a;vertical-align:2px}
 /* a phone held sideways: the channel's info beside the list, not over it */
 @media (max-width:920px) and (min-width:600px) and (orientation:landscape) and (max-height:620px){
@@ -1123,6 +1143,19 @@ label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14p
   <div class="login-card">
     <div class="login-logo"><span class="lm" data-logo="full"></span><span class="wm">Stream<b>Me</b></span><span class="tagline">Your world. Your next obsession.</span></div>
 
+    <div id="termsStep" class="terms-step hidden">
+      <h1>Before you start</h1>
+      <ul>
+        <li>StreamMe is a player only. It has no channels, films or series of its own, and it isn’t linked to any provider.</li>
+        <li>You sign in with a subscription or playlist you already have.</li>
+        <li>Only play content you have the right to watch, and follow the law where you live.</li>
+      </ul>
+      <div class="terms-box scrolly hidden" id="termsFull" tabindex="0"></div>
+      <button class="btn primary wide" type="button" id="termsOk">I understand</button>
+      <button class="btn wide" type="button" id="termsRead">Read the terms</button>
+      <p class="legal">By continuing you accept the Terms of use.</p>
+    </div>
+
     <form id="loginForm" autocomplete="on" novalidate>
       <h1>Sign in</h1>
       <p class="sub">Use the details from your IPTV provider.</p>
@@ -1146,6 +1179,7 @@ label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14p
       <p class="alt-link">Have a playlist file instead? <button type="button" id="openFileBtn">Open an M3U file</button></p>
       <button type="button" class="btn wide tv-setup-btn hidden" id="tvSetupBtn">Set up from your phone</button>
       <input type="file" id="fileIn" accept=".m3u,.m3u8,.txt" hidden>
+      <p class="legal">StreamMe is a player only and brings no content of its own. By signing in you accept the <button type="button" data-act="terms" data-t="terms">terms of use</button>.</p>
     </form>
 
     <div id="loading" class="hidden">
@@ -2073,16 +2107,42 @@ function groupChannels(lib) {
   lib.liveU = lib.live.filter(c => !c.dup);
 }
 const chanRep = c => c && c.k === 'live' && c.dup && c.versions ? c.versions[0] : c;
-const guideSid = sid => { const k = String(sid); return (LIB && LIB._gsrc && LIB._gsrc.get(k)) || k; };
+// the version whose guide a channel shows: the one that really had listings last time (remembered), else one with a guide id
+const GuideSrc = {
+  map() { if (!this._m || this._a !== S.acct) { this._a = S.acct; this._m = store.get('gsrcOk:' + S.acct, {}) || {}; } return this._m; },
+  get(sid) { const v = this.map()[String(sid)]; return v && LIB && LIB.byKey.has('live:' + v) ? v : null; },
+  _save() { clearTimeout(this._t); this._t = setTimeout(() => store.set('gsrcOk:' + this._a, this._m), 1500); },
+  found(sid, src) {
+    const m = this.map(), k = String(sid), def = (LIB && LIB._gsrc && LIB._gsrc.get(k)) || k;
+    if (src === def) { if (k in m) { delete m[k]; this._save(); } } else if (m[k] !== src) { m[k] = src; this._save(); }
+  },
+  lost(sid) { const m = this.map(), k = String(sid); if (k in m) { delete m[k]; this._save(); } }
+};
+const guideSid = sid => { const k = String(sid); return GuideSrc.get(k) || (LIB && LIB._gsrc && LIB._gsrc.get(k)) || k; };
 function guideAlts(sid) {   // the other versions of a channel, for when this one's guide comes back empty (those with a guide id first)
   const c = LIB && LIB.byKey.get('live:' + sid); if (!c || !c._cb || !LIB._gfam) return [];
   const g = guideSid(sid), a = (LIB._gfam.get(c._cb) || []).filter(x => x !== c && String(x.id) !== g);
   return a.sort((x, y) => (y.eid ? 1 : 0) - (x.eid ? 1 : 0)).slice(0, 8).map(x => String(x.id));
 }
 const guideAlt = sid => guideAlts(sid)[0] || null;
+// every version worth asking for a channel's guide, best first: the one that worked last time, this one if it has a guide id,
+// the other versions with a guide id, then this one anyway (versions without a guide id are asked only when none has one)
+function guideChain(sid) {
+  const k = String(sid), out = [], add = x => { x = x == null ? '' : String(x); if (x && !out.includes(x)) out.push(x); };
+  const c = LIB && LIB.byKey.get('live:' + k); if (!c) return [k];
+  const fam = (c._cb && LIB._gfam && LIB._gfam.get(c._cb)) || [], others = fam.filter(x => x !== c);
+  const withId = others.filter(x => x.eid).map(x => String(x.id)), noId = others.filter(x => !x.eid).map(x => String(x.id));
+  add(GuideSrc.get(k)); if (c.eid) add(k);
+  add(LIB._gsrc && LIB._gsrc.get(k)); withId.slice(0, 6).forEach(add); add(k);
+  if (!withId.length && !c.eid) noId.slice(0, 3).forEach(add);
+  return out;
+}
 function chanVersionLabel(c) {
   const q = c._cq >= 4 ? '4K' : c._cq >= 3 ? 'Full HD' : c._cq >= 2 ? 'HD' : c._cq <= 1 ? 'SD' : '';
-  return [q, c._ch ? 'HEVC' : '', c.eid ? '' : tr('guide from another version')].filter(Boolean);
+  const d = EPG.cache.get(String(c.id)), own = d && d.data;   // known once its guide has been asked for
+  if (own && own.length) return [q, c._ch ? 'HEVC' : '', tr('guide')].filter(Boolean);
+  const src = guideSid(c.id), sd = src !== String(c.id) && EPG.cache.get(src), borrowed = sd && sd.data && sd.data.length;
+  return [q, c._ch ? 'HEVC' : '', borrowed ? tr('guide from another version') : own || (sd && sd.data) ? tr('no guide from the provider') : ''].filter(Boolean);
 }
 function pickChanVersion(it) {
   const c = chanRep(it); if (!c || !c.versions) return;
@@ -2090,6 +2150,11 @@ function pickChanVersion(it) {
   const m = showModal(`<div class="m-pad"><span class="tag">${c.versions.length} versions</span><h2>${esc(c.name)}</h2><p class="muted" style="margin:0 0 14px">${tr('Pick the version this channel plays. StreamMe remembers it.')}</p>`
     + `<div class="ver-list">${c.versions.map((v, i) => `<button class="ver-row${v === cur ? ' cur' : ''}" data-vi="${i}"><span class="ver-main"><b>${esc(v.name)}</b><span class="ver-chips">${chanVersionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join('')}${v.num ? `<span class="chip">${tr('No.')} ${v.num}</span>` : ''}</span></span><span class="ver-side">${v === cur ? I.check : I.play}</span></button>`).join('')}</div>`
     + `<div class="acts" style="margin-top:12px"><button class="btn sm" data-vi="auto">${tr('Choose automatically')}</button></div></div>`, 'small');
+  // ask each version for its own guide, and show which ones really have one
+  if (LIB.mode === 'api' && Feat.on('guide')) Promise.all(c.versions.map(v => EPG._get(String(v.id), 4).catch(() => []))).then(() => {
+    if (!m.isConnected) return;
+    c.versions.forEach((v, i) => { const box = m.querySelector(`.ver-row[data-vi="${i}"] .ver-chips`); if (box) box.innerHTML = chanVersionLabel(v).map(x => `<span class="chip">${esc(x)}</span>`).join(''); });
+  });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-vi]'); if (!b) return;
     const p = chanPick();
@@ -2528,11 +2593,14 @@ const EPG = {
   get(sid, limit = 4) {
     if (!LIB || LIB.mode !== 'api' || sid == null || !Feat.on('guide')) return Promise.resolve([]);
     if (Xmltv.forced(sid)) return Xmltv.short(sid, limit);
-    const g = guideSid(sid), p = this._get(g, limit), alts = g === String(sid) ? guideAlts(sid) : [];
-    // nothing for this version: try the other versions of the same channel, and remember the one that works
-    const next = (d, i) => d.length || i >= alts.length ? d
-      : this._get(alts[i], limit).then(d2 => { if (d2.length && LIB._gsrc) LIB._gsrc.set(String(sid), alts[i]); return next(d2, i + 1); });
-    return p.then(d => next(d, 0)).then(d => d.length ? d : Xmltv.short(sid, limit));
+    // ask the versions of this channel in turn until one has listings, and remember that one for next time
+    const k = String(sid), chain = guideChain(k);
+    const step = i => i >= chain.length ? Promise.resolve([]) : this._get(chain[i], limit).then(d => {
+      if (d.length) { GuideSrc.found(k, chain[i]); return d; }
+      return step(i + 1);
+    });
+    return step(0).then(d => { if (!d.length && chain.every(x => { const c = this.cache.get(x); return c && c.data; })) GuideSrc.lost(k); return d; })
+      .then(d => d.length ? d : Xmltv.short(sid, limit)).then(d => { if (!d.length) NoGuideHint.note(sid); return d; });
   },
   _get(key, limit) {
     const c = this.cache.get(key);
@@ -2558,7 +2626,11 @@ const EPG = {
   full(sid) {
     if (!Feat.on('guide')) return Promise.resolve([]);
     if (Xmltv.forced(sid)) return Xmltv.full(sid);
-    return api(`action=get_simple_data_table&stream_id=${eu(guideSid(sid))}`).then(normEpg).catch(() => []).then(d => d.length ? d : Xmltv.full(sid));
+    // the version the short guide came from first, then up to two more versions
+    const chain = [guideSid(sid), ...guideChain(sid)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+    const step = i => i >= chain.length ? Promise.resolve([]) : api(`action=get_simple_data_table&stream_id=${eu(chain[i])}`).then(normEpg).catch(() => [])
+      .then(d => d.length ? d : step(i + 1));
+    return step(0).then(d => d.length ? d : Xmltv.full(sid));
   }
 };
 function normEpg(r) {
@@ -2795,11 +2867,14 @@ function showLoginErr(msg) { const e = $('#loginErr'); e.textContent = msg; e.cl
 function showLoginForm() {
   setTimeout(appReady, 50);
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
-  $('#loading').classList.add('hidden'); $('#loginForm').classList.remove('hidden');
+  $('#loading').classList.add('hidden');
+  const first = !Terms.ok();   // a new device: what StreamMe is, before the sign-in form
+  $('#termsStep').classList.toggle('hidden', !first); $('#loginForm').classList.toggle('hidden', first); $('.login-card').classList.toggle('terms-on', first);
+  if (first) setTimeout(() => { const b = $('#termsOk'); if (b && !$('#termsStep').classList.contains('hidden')) b.focus(); }, 80);
 }
 function showLoading() {
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
-  $('#loginErr').classList.add('hidden');
+  $('#loginErr').classList.add('hidden'); $('#termsStep').classList.add('hidden'); $('.login-card').classList.remove('terms-on');
   $('#loginForm').classList.add('hidden'); $('#loading').classList.remove('hidden');
 }
 
@@ -2857,9 +2932,10 @@ function startApp(lib) {
   Reminders.sync();
   EpWatch.sync();
   if (Feat.on('countries') && Countries.worthAsking() && !Countries.asked()) setTimeout(() => whenFree(() => { if (!Countries.asked()) Countries.pick(true); }), 1200);
+  if (!Terms.ok()) Terms.ask();
   setTimeout(whatsNew, 2500);
   Tour.maybe();
-  Offline.set(navigator.onLine === false);
+  if (navigator.onLine === false) Offline.report(true);
   setTimeout(syncShortcuts, 3000);
   setTimeout(() => DevMode.maybe(), 5000);
   appReady();
@@ -2957,7 +3033,7 @@ function showModal(html, cls = '') {
   closeModal();
   const w = document.createElement('div'); w.className = 'modal-wrap';
   w.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true"><button class="icon-btn close" data-act="close-modal" title="Close (Esc)">${I.x}</button>${html}</div>`;
-  w.addEventListener('mousedown', e => { if (e.target === w && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press
+  w.addEventListener('mousedown', e => { if (e.target === w && !/\blocked\b/.test(cls) && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press
   document.body.appendChild(w);
   document.body.classList.add('noscroll');
   return w.firstElementChild;
@@ -3478,7 +3554,7 @@ function fillChannels() {
   const st = R.state.live;
   let items = itemsFor('live', st.cat);
   const f = norm(($('#chanFilter') || {}).value || '').trim();
-  if (f) { const terms = f.split(/\s+/); items = items.filter(it => terms.every(t => it._s.includes(t))); }
+  if (f) { const terms = f.split(/\s+/).filter(Boolean), qc = compact(f); items = items.filter(it => looseHit(it, terms, qc)); }
   R.liveList = items; R.liveNumbered = isListCat(st.cat) && !f;
   R.livePos = R.liveNumbered ? new Map(items.map((c, j) => [c, j + 1])) : null;
   $('#chanCount').textContent = fmtNum(items.length);
@@ -3540,7 +3616,7 @@ async function loadEpg(it) {
   const box = $('#dockInfo');
   if (!$('#epg') || !box || box.dataset.key !== 'live:' + it.id) return;
   const { cur, next, later } = nowNext(d);
-  if (!cur && !next) { $('#epg').innerHTML = '<div class="epg-none">No programme guide for this channel.</div>'; return; }
+  if (!cur && !next) { $('#epg').innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.')}` : ''}</div>`; return; }
   const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
     + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
@@ -3660,13 +3736,16 @@ function renderMyList(m) {
 }
 
 /* ---------- Search ---------- */
+/* spaces and dashes don't count: "tv4" finds TV4 and TV 4, "spiderman" finds Spider-Man */
+const compact = t => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+const looseHit = (it, terms, qc) => { for (const t of terms) if (!it._s.includes(t)) return qc.length >= 2 && (it._sc || (it._sc = compact(it._s))).includes(qc); return true; };
 function renderSearch(m) {
-  const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '';
+  const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '', qc = compact(terms.join(''));
   const res = { movie: [], series: [], live: [] };
   for (const k in res) {
-    for (const it of (LIB[k + 'U'] || LIB[k])) { let ok = true; for (const t of terms) if (!it._s.includes(t)) { ok = false; break; } if (ok) res[k].push(it); }
+    for (const it of (LIB[k + 'U'] || LIB[k])) if (looseHit(it, terms, qc)) res[k].push(it);
     const qn = terms.join(' ');
-    const rank = it => { const nm = norm(it.name); return (nm === qn ? 8 : 0) + (nm.startsWith(qn) ? 4 : 0) + (it._s.startsWith(qn) ? 2 : 0) + (it._s.startsWith(t0) ? 1 : 0); };
+    const rank = it => { const nm = norm(it.name); return (nm === qn || compact(nm) === qc ? 8 : 0) + (nm.startsWith(qn) || compact(nm).startsWith(qc) ? 4 : 0) + (it._s.startsWith(qn) ? 2 : 0) + (it._s.startsWith(t0) ? 1 : 0); };
     res[k] = res[k].map(it => [rank(it), it]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   }
   let fuzzy = false;
@@ -4209,6 +4288,66 @@ for (const [k, v] of Object.entries({
  "Channels (L)": "Kanaler (L)",
  "Trailer": "Trailer"
 })) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "None of its versions has one from your provider. You can add your own guide (XMLTV) in Settings → Live TV and guide.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide.",
+ "guide": "tablå",
+ "no guide from the provider": "ingen tablå från leverantören",
+ "No programme guide for this channel.": "Ingen tablå för den här kanalen."
+})) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.": "En egen tablåadress, som används som reserv för kanaler där leverantören saknar tablå. StreamMe har ingen egen tablå: du lägger till adressen. När du slår på den öppnas inställningen.",
+ "StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.": "StreamMe har ingen egen tablå. Hämta adressen till en XMLTV-tablå från din leverantör (vissa har en) eller från en annan källa du litar på. Den slutar oftast på .xml eller .xml.gz.",
+ "None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide; StreamMe har ingen egen.",
+ "Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.": "Några av dina kanaler saknar tablå från leverantören. Du kan lägga till en egen tablå (XMLTV) som reserv. StreamMe har ingen egen: adressen kommer från din leverantör eller en annan källa du litar på.",
+ "Channels without a guide": "Kanaler utan tablå",
+ "Set it up": "Ställ in",
+ "TV guide": "TV-guide"
+})) if (!(k in SV)) SV[k] = v;
+for (const [k, v] of Object.entries({
+ "Before you start": "Innan du börjar",
+ "Before you go on": "Innan du fortsätter",
+ "StreamMe is a player only. It has no channels, films or series of its own, and it isn’t linked to any provider.": "StreamMe är bara en spelare. Den har inga egna kanaler, filmer eller serier och har ingen koppling till någon leverantör.",
+ "You sign in with a subscription or playlist you already have.": "Du loggar in med ett abonnemang eller en spellista som du redan har.",
+ "Only play content you have the right to watch, and follow the law where you live.": "Spela bara upp innehåll som du har rätt att titta på, och följ lagen där du bor.",
+ "I understand": "Jag förstår",
+ "Read the terms": "Läs villkoren",
+ "By continuing you accept the Terms of use.": "Genom att fortsätta godkänner du användarvillkoren.",
+ "StreamMe is a player only and brings no content of its own. By signing in you accept the": "StreamMe är bara en spelare och har inget eget innehåll. Genom att logga in godkänner du",
+ "Terms of use": "Användarvillkor",
+ "terms of use": "användarvillkoren",
+ "Privacy": "Integritet",
+ "Open-source licences": "Licenser för öppen källkod",
+ "It has no servers of its own and collects nothing.": "Den har inga egna servrar och samlar inte in något.",
+ "Free software under the GNU GPL version 3, without any warranty.": "Fri programvara under GNU GPL version 3, utan några garantier.",
+ "Source code:": "Källkod:",
+ "What StreamMe is": "Vad StreamMe är",
+ "StreamMe is a media player. It has no channels, films, series, playlists or guides of its own, and it doesn’t host, sell, link to or recommend any. Nothing to watch comes with it.": "StreamMe är en mediaspelare. Den har inga egna kanaler, filmer, serier, spellistor eller tablåer, och den varken lagrar, säljer, länkar till eller rekommenderar några. Inget att titta på följer med.",
+ "Your own sources": "Dina egna källor",
+ "You sign in with an account or a playlist you already have, from a provider you chose yourself. StreamMe isn’t made, approved or paid by any provider, and it isn’t responsible for what a provider offers, how well it works or whether it keeps working.": "Du loggar in med ett konto eller en spellista som du redan har, från en leverantör som du själv har valt. StreamMe är inte gjord, godkänd eller betald av någon leverantör, och ansvarar inte för vad en leverantör erbjuder, hur bra det fungerar eller om det fortsätter att fungera.",
+ "Your responsibility": "Ditt ansvar",
+ "Only play content you have the right to watch, and follow the law where you live. Using StreamMe with sources that break copyright is not allowed under these terms.": "Spela bara upp innehåll som du har rätt att titta på, och följ lagen där du bor. Enligt de här villkoren får StreamMe inte användas med källor som bryter mot upphovsrätten.",
+ "Names and pictures": "Namn och bilder",
+ "Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe. Trailers open on YouTube.": "Titlar, affischer, beskrivningar och tablåer kommer från din leverantör, eller från en tablåadress som du själv lägger till. Namn på kanaler och streamingtjänster visas bara för att de finns i din leverantörs listor. De tillhör sina ägare, som inte har något med StreamMe att göra. Trailers öppnas på YouTube.",
+ "Free, and as it is": "Gratis, och i befintligt skick",
+ "StreamMe is free, open-source software under the GNU General Public License version 3. It comes as it is, without any warranty. As far as the law allows, its authors aren’t liable for any loss or damage from using it.": "StreamMe är gratis programvara med öppen källkod under GNU General Public License version 3. Den levereras i befintligt skick, utan några garantier. I den mån lagen tillåter ansvarar upphovspersonerna inte för förluster eller skador av att den används.",
+ "StreamMe has no servers of its own and collects nothing. See Privacy for what it connects to.": "StreamMe har inga egna servrar och samlar inte in något. Under Integritet står vad den ansluter till.",
+ "Rights holders": "Rättighetshavare",
+ "StreamMe hosts nothing, so there is nothing in it to take down. If you think StreamMe’s own code, texts or pictures infringe your rights, open an issue on GitHub.": "StreamMe lagrar inget, så det finns inget i den att ta bort. Om du anser att StreamMes egen kod, texter eller bilder gör intrång i dina rättigheter kan du öppna ett ärende på GitHub.",
+ "Changes": "Ändringar",
+ "If these terms change, StreamMe shows them again before you go on. The latest version is in the GitHub repository.": "Om villkoren ändras visar StreamMe dem igen innan du fortsätter. Den senaste versionen finns i GitHub-arkivet.",
+ "Nothing is collected": "Inget samlas in",
+ "StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.": "StreamMe har inga egna servrar, inga konton, ingen reklam och ingen spårning. Dina inställningar, listor och din historik stannar på enheten.",
+ "What it connects to": "Vad den ansluter till",
+ "Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer.": "Din leverantörs server, och bildadresserna i din leverantörs listor. GitHub, för att leta efter en ny version. jsDelivr, för sidans spelar- och QR-koddelar. YouTube, när du öppnar en trailer.",
+ "Only if you turn them on": "Bara om du slår på dem",
+ "Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone.": "Din egen tablåadress (XMLTV). Din egen WebDAV-mapp för synk: det som skickas dit krypteras med din lösenfras innan det lämnar enheten. En Chromecast spelar strömmen direkt från din leverantör över ditt nätverk, med Google Play-tjänster på telefonen.",
+ "Your sign-in": "Din inloggning",
+ "Your provider address, username and password are kept on this device only, and sent only to your provider.": "Leverantörens adress, ditt användarnamn och lösenord sparas bara på den här enheten och skickas bara till din leverantör.",
+ "Version": "Version",
+ "Google’s own terms": "Googles egna villkor",
+ "The full licence texts are on each project’s website, and StreamMe’s own in its GitHub repository.": "De fullständiga licenstexterna finns på respektive projekts webbplats, och StreamMes egen i dess GitHub-arkiv.",
+ "Close": "Stäng"
+})) if (!(k in SV)) SV[k] = v;
 const SV_RE = [
   [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
   [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
@@ -4297,7 +4436,7 @@ const FEATS = [
   { id: 'cast', beta: true, sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: () => castOk() },
   { id: 'picMemory', beta: true, sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
   { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
-  { id: 'bgAudio', beta: true, sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
+  { id: 'bgAudio', sec: 'player', name: 'Sound with the screen off', desc: 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.', avail: touchApp,
     get: () => (prefs().bgAudio || 'off') === 'on', set: v => setPref('bgAudio', v ? 'on' : 'off') },
   // live TV and the guide
   { id: 'guide', sec: 'live', name: 'TV guide and programme info', desc: 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.' },
@@ -4321,10 +4460,10 @@ const FEATS = [
     get: () => !S.acct || HomeRows.get().banner, set: v => { const h = HomeRows.get(); h.banner = v; HomeRows.set(h); } },
   { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
   { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
-  { id: 'voice', beta: true, sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
-  { id: 'guideSearch', beta: true, sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
+  { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
+  { id: 'guideSearch', sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
   // downloads and data
-  { id: 'downloads', beta: true, sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
+  { id: 'downloads', sec: 'data', name: 'Downloads', desc: 'Save films and episodes on this device to watch without a connection.', avail: () => touchApp() && typeof window.ReelboxApp.download === 'function' },
   { id: 'dataSaver', sec: 'data', name: 'Mobile data saver', desc: 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.',
     avail: () => !IS_LG, get: () => (prefs().dataSaver || 'on') === 'on', set: v => setPref('dataSaver', v ? 'on' : 'off') },
   // the app
@@ -4339,7 +4478,7 @@ const FEATS = [
   { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false, beta: true },
   { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound', beta: true },
   { id: 'remSwitch', sec: 'live', name: 'Switch to the programme when it starts', desc: 'When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.', needs: 'reminders', beta: true },
-  { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
+  { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
   { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films where your provider includes a trailer. It opens in YouTube.', beta: true },
   { id: 'kids', sec: 'profiles', name: 'Choose what kids profiles show', desc: 'You pick the categories a kids profile shows (children’s categories are ticked to start with), and opening settings or profiles in it needs your PIN. Off: StreamMe picks the children’s categories by itself.', beta: true, re: true },
   { id: 'cloudSync', off: () => Sync.off(), sec: 'profiles', name: 'Sync with your own WebDAV', desc: 'My List, favourites, channel lists, history and where you stopped follow you between your devices, through your own WebDAV storage, encrypted with your passphrase. Turning it on opens the setup.', def: false, avail: () => inApp() || IS_LG, beta: true, setup: () => Sync.setup() },
@@ -4580,7 +4719,8 @@ async function searchGuide(q) {
     await Promise.all(list.slice(i, i + 20).map(it => EPG.get(it.id, 24)));
     if (tok !== _qgTok || !box.isConnected) return;
   }
-  for (const it of list) progList(it.id).forEach((x, i) => { if ((x.end > now || it.arc) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x, i }); });
+  const qc = compact(terms.join(''));
+  for (const it of list) progList(it.id).forEach((x, i) => { const nt = norm(x.title); if ((x.end > now || it.arc) && (terms.every(t => nt.includes(t)) || (qc.length > 2 && compact(nt).includes(qc)))) hits.push({ it, x, i }); });
   hits.sort((a, b) => (a.x.end <= now) - (b.x.end <= now) || a.x.start - b.x.start);
   if (!hits.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')} <span class="muted">${fmtNum(hits.length)}</span></h3>${Feat.on('guide') ? `<button class="more" data-act="gs-full" data-q="${esc(q)}">${tr('Search the whole TV guide')} ›</button>` : ''}</div>`
@@ -4606,10 +4746,24 @@ const Offline = {
     b.innerHTML = `<span class="ob-ic">${I.wifiOff}</span><span>${tr('You’re offline.')} ${tr(dl ? 'Your downloads still play.' : 'StreamMe reconnects by itself when the network is back.')}</span>${dl ? `<button class="btn sm primary" data-act="dl-page">${I.download} ${tr('Downloads')}</button>` : ''}`;
   }
 };
-addEventListener('online', () => Offline.set(false));
-addEventListener('offline', () => Offline.set(true));
+Object.assign(Offline, {
+  async probe() {   // can we reach anything? (the provider, else the update server)
+    const tryUrl = u => fetch(u, { method: 'GET', cache: 'no-store', mode: 'no-cors', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined }).then(() => true, () => false);
+    if (S.server && await tryUrl(S.server.replace(/\/+$/, '') + '/player_api.php?username=' + eu(S.user || '') + '&password=' + eu(S.pass || ''))) return true;
+    return tryUrl('https://api.github.com/');
+  },
+  async report(off) {   // what Android or the browser says, checked before the bar shows
+    if (!off) { this.set(false); return; }
+    if (await this.probe()) { this.set(false); return; }
+    this.set(true); this.watch();
+  },
+  watch() { clearInterval(this._w); this._w = setInterval(async () => { if (!this.on) { clearInterval(this._w); return; } if (document.visibilityState !== 'hidden' && await this.probe()) this.set(false); }, 15000); }
+});
+addEventListener('online', () => Offline.report(false));
+addEventListener('offline', () => Offline.report(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Offline.on) Offline.probe().then(ok => { if (ok) Offline.set(false); }); });
 window.ReelboxNative = window.ReelboxNative || {};
-window.ReelboxNative.onNetwork = up => Offline.set(!up);
+window.ReelboxNative.onNetwork = up => Offline.report(!up);
 
 /* =====================================================================
    APP SHORTCUTS — hold the StreamMe icon for Search, Live TV, TV Guide and your last channel
@@ -4777,6 +4931,30 @@ function lgInstallHelp() {
     + `<li>${tr('Choose Apps → Install, and pick the file. Your sign-in, lists and settings stay.')}</li></ol>`
     + `<div class="acts"><button class="btn primary" data-act="close-modal">OK</button></div></div>`, 'small');
 }
+/* Once: when several of your channels have no guide from any version, say that you can add a guide of your own (StreamMe has none to give) */
+const NoGuideHint = {
+  n: new Set(),
+  note(sid) {
+    if (!LIB || Xmltv.on() || !Feat.on('guide') || !Feat.avail(Feat.get('xmltv')) || store.get('xmHint:' + S.acct, 0)) return;
+    this.n.add(String(sid)); if (this.n.size >= 5) setTimeout(() => this.show(), 1200);
+  },
+  show() {
+    if (store.get('xmHint:' + S.acct, 0) || $('.tip-card') || $('.modal-wrap') || Panel.isOpen() || Player.isActive() || !['live', 'guide', 'tonight'].includes(R.view)) return;
+    store.set('xmHint:' + S.acct, Date.now());
+    const txt = tr('Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.');
+    if (isTvUi()) {   // on a TV: a small question, so the remote's focus doesn't jump to a card
+      const m = showModal(`<div class="m-pad"><span class="tag">${tr('TV guide')}</span><h2>${tr('Channels without a guide')}</h2><p class="muted" style="margin:6px 0 0">${esc(txt)}</p><div class="acts"><button class="btn primary" data-xh="set">${tr('Set it up')}</button><button class="btn" data-xh="no">${tr('Not now')}</button></div></div>`, 'small');
+      m.addEventListener('click', e => { const b = e.target.closest('[data-xh]'); if (!b) return; closeModal(); if (b.dataset.xh === 'set') { Feat.set('xmltv', true); syncFeatRows(); } });
+      return;
+    }
+    const t = document.createElement('div'); t.className = 'tip-card'; t.setAttribute('role', 'status');
+    t.innerHTML = `<span class="tip-ic">${I.tv}</span><p>${esc(txt)}</p><span class="tip-acts"><button class="btn sm primary" data-xh="set">${tr('Set it up')}</button><button class="btn sm" data-xh="no">${tr('Not now')}</button></span>`;
+    document.body.appendChild(t);
+    const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+    t.addEventListener('click', e => { const b = e.target.closest('[data-xh]'); if (!b) return; bye(); if (b.dataset.xh === 'set') { Feat.set('xmltv', true); syncFeatRows(); } });   // turning it on opens the setup
+    setTimeout(bye, 25000);
+  }
+};
 /* Report a problem: a GitHub issue with the diagnostics filled in (no passwords). On a TV, as a QR code for the phone. */
 const linkOut = u => { const A = window.ReelboxApp; if (A && typeof A.openLink === 'function') { try { A.openLink(u); return true; } catch {} } if (IS_LG) return false; try { window.open(u, '_blank', 'noopener'); return true; } catch { return false; } };
 async function qrSvg(text) {
@@ -4954,7 +5132,7 @@ const Xmltv = {
   setup() {
     const m = showModal(`<div class="m-pad xm"><span class="tag">Beta</span><h2>${tr('Your own guide (XMLTV)')}</h2>`
       + `<p class="muted" style="margin:0 0 12px">${tr('Your provider’s guide always comes first. A guide of your own fills in channels where your provider has none, and you can choose it for single channels too.')}</p>`
-      + `<ol class="ts-steps"><li>${tr('Get the address of an XMLTV guide. It usually ends in .xml or .xml.gz. Some providers have one; otherwise use one you trust.')}</li>`
+      + `<ol class="ts-steps"><li>${tr('StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.')}</li>`
       + `<li>${tr('Paste or type it below and choose Load.')}</li>`
       + `<li>${tr('StreamMe matches it to your channels by guide id and name, keeps the next two days, and updates it once a day. To change a match, hold OK (or long-press) on a channel and choose Guide.')}</li></ol>`
       + `<label class="fl" for="xmUrl">${tr('Guide address')}</label><input class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/guide.xml.gz" value="${esc(this.url())}" style="width:100%">`
@@ -5009,7 +5187,7 @@ const Xmltv = {
    SYNC THROUGH YOUR OWN WEBDAV — off unless you turn it on. Encrypted on the device with your passphrase
    (AES-GCM, key from PBKDF2), so the storage only ever holds a locked file.
    ===================================================================== */
-const SYNC_SKIP = /^(lib|login|profile:|secure:|sync|feat|prefs|settings|verpref|tourDone|tips|devmode|vol|muted|picmem|widget|xmltv:)/;
+const SYNC_SKIP = /^(lib|login|profile:|secure:|sync|feat|prefs|settings|verpref|tourDone|tips|devmode|vol|muted|picmem|widget|xmltv:|gsrcOk:|terms)/;
 const Sync = {
   m: null, busy: false, dirty: false, keys: new Map(),
   cfg: () => store.get('sync', null),
@@ -5180,12 +5358,80 @@ const BootStart = {
   },
   off() { try { window.ReelboxApp.setBootStart(false); } catch {} }
 };
+/* ---------- terms of use: what StreamMe is, shown once per device (again if they change) ---------- */
+const Terms = {
+  V: 1, DATE: '26 December 2026',
+  ok() { return +store.get('terms', 0) >= this.V; },
+  accept() { store.set('terms', this.V); },
+  points() {
+    return ['StreamMe is a player only. It has no channels, films or series of its own, and it isn’t linked to any provider.',
+      'You sign in with a subscription or playlist you already have.',
+      'Only play content you have the right to watch, and follow the law where you live.'].map(x => `<li>${esc(tr(x))}</li>`).join('');
+  },
+  sections: {
+    terms: [
+      ['What StreamMe is', 'StreamMe is a media player. It has no channels, films, series, playlists or guides of its own, and it doesn’t host, sell, link to or recommend any. Nothing to watch comes with it.'],
+      ['Your own sources', 'You sign in with an account or a playlist you already have, from a provider you chose yourself. StreamMe isn’t made, approved or paid by any provider, and it isn’t responsible for what a provider offers, how well it works or whether it keeps working.'],
+      ['Your responsibility', 'Only play content you have the right to watch, and follow the law where you live. Using StreamMe with sources that break copyright is not allowed under these terms.'],
+      ['Names and pictures', 'Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe. Trailers open on YouTube.'],
+      ['Free, and as it is', 'StreamMe is free, open-source software under the GNU General Public License version 3. It comes as it is, without any warranty. As far as the law allows, its authors aren’t liable for any loss or damage from using it.'],
+      ['Privacy', 'StreamMe has no servers of its own and collects nothing. See Privacy for what it connects to.'],
+      ['Rights holders', 'StreamMe hosts nothing, so there is nothing in it to take down. If you think StreamMe’s own code, texts or pictures infringe your rights, open an issue on GitHub.'],
+      ['Changes', 'If these terms change, StreamMe shows them again before you go on. The latest version is in the GitHub repository.']],
+    privacy: [
+      ['Nothing is collected', 'StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.'],
+      ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer.'],
+      ['Only if you turn them on', 'Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone.'],
+      ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider.']]
+  },
+  textHTML(kind) {
+    return (this.sections[kind] || []).map(([h, p]) => `<h5>${esc(tr(h))}</h5><p>${esc(tr(p))}</p>`).join('')
+      + (kind === 'terms' ? `<p style="margin-top:12px">${esc(tr('Version'))} ${this.V} · ${esc(this.DATE)}</p>` : '');
+  },
+  licencesHTML() {
+    const L = [['StreamMe', 'GNU GPL 3.0 · github.com/Xebilon/' + (IS_LG ? 'streamme-lg' : 'reelbox-android')]];
+    if (IS_APP) L.push(['AndroidX Media3 (ExoPlayer)', 'Apache 2.0'], ['Jellyfin Media3 FFmpeg decoder, with FFmpeg', 'GNU GPL 3.0 · FFmpeg: GNU LGPL 2.1 or later'],
+      ['libVLC (VideoLAN)', 'GNU LGPL 2.1 or later'], ['AndroidX libraries', 'Apache 2.0'], ['ZXing', 'Apache 2.0'], ['Google Play services (Cast)', tr('Google’s own terms')]);
+    L.push(['hls.js', 'Apache 2.0'], ['mpegts.js', 'Apache 2.0'], ['qrcode-generator', 'MIT']);
+    return `<ul class="lic-list">${L.map(([n, l]) => `<li><b>${esc(n)}</b><span>${esc(l)}</span></li>`).join('')}</ul>`
+      + `<p class="muted" style="font-size:12.5px;margin:10px 0 0">${esc(tr('The full licence texts are on each project’s website, and StreamMe’s own in its GitHub repository.'))}</p>`;
+  },
+  show(kind) {
+    const title = { terms: 'Terms of use', privacy: 'Privacy', licences: 'Open-source licences' }[kind] || 'Terms of use';
+    const back = !$('#login').classList.contains('hidden') && !this.ok();
+    showModal(`<div class="m-pad"><h2>${esc(tr(title))}</h2><div class="terms-box scrolly" tabindex="0" style="max-height:56vh">${kind === 'licences' ? this.licencesHTML() : this.textHTML(kind)}</div>`
+      + `<div class="acts"><button class="btn${back ? '' : ' primary'}" data-act="close-modal">${esc(tr('Close'))}</button></div></div>`, 'small');
+  },
+  // for someone already signed in when this arrives: once, and it can't be waved away
+  ask() {
+    if ($('.modal.locked')) return;
+    const m = showModal(`<div class="m-pad terms-pop"><h2>${esc(tr('Before you go on'))}</h2><ul>${this.points()}</ul>`
+      + `<div class="terms-box scrolly hidden" tabindex="0"></div>`
+      + `<div class="acts"><button class="btn primary" data-tm="ok">${esc(tr('I understand'))}</button><button class="btn" data-tm="read">${esc(tr('Read the terms'))}</button></div>`
+      + `<p class="legal" style="text-align:left">${esc(tr('By continuing you accept the Terms of use.'))}</p></div>`, 'small locked');
+    m._onClose = () => { if (!this.ok()) whenFree(() => this.ask()); };   // pushed aside by something else: back when things are quiet
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-tm]'); if (!b) return;
+      if (b.dataset.tm === 'ok') { this.accept(); m._onClose = null; closeModal(); return; }
+      const box = $('.terms-box', m); box.innerHTML = this.textHTML('terms'); box.classList.remove('hidden'); b.remove(); box.focus();
+    });
+  }
+};
+$('#termsOk').addEventListener('click', () => {
+  Terms.accept(); $('#termsStep').classList.add('hidden'); $('#loginForm').classList.remove('hidden'); $('.login-card').classList.remove('terms-on');
+  setTimeout(() => ($('#f-user').value ? $('#f-pass') : $('#f-user')).focus(), 30);
+});
+$('#termsRead').addEventListener('click', () => {
+  const box = $('#termsFull'); box.innerHTML = Terms.textHTML('terms'); box.classList.remove('hidden');
+  $('#termsRead').classList.add('hidden'); box.focus();
+});
 /* About StreamMe */
 function aboutHTML() {
   return `<h4>About StreamMe</h4><div class="about"><span class="about-logo"><span class="lm">${logoSVG(false)}</span><span class="wm">Stream<b>Me</b></span></span><p class="muted">${tr('Your world. Your next obsession.')}</p>`
     + `<p>${IS_LG ? `StreamMe ${tr('for LG')} ${esc(appVersionName())}` : inApp() ? `StreamMe ${esc(appVersionName())}` : tr('StreamMe for the web browser')}</p>`
-    + `<p class="muted" style="font-size:13.5px">${tr('StreamMe has no servers of its own and collects nothing. It talks to your provider, to the picture sites your provider links to, and to GitHub to look for updates.')}</p>`
-    + `<p class="muted" style="font-size:13px">${tr('Made with Media3 ExoPlayer, libVLC, FFmpeg, hls.js and mpegts.js. Source code: github.com/Xebilon/reelbox-android')}</p></div>`
+    + `<p class="muted" style="font-size:13.5px">${tr('StreamMe is a player only. It has no channels, films or series of its own, and it isn’t linked to any provider.')} ${tr('It has no servers of its own and collects nothing.')}</p>`
+    + `<p class="muted" style="font-size:13px">${tr('Free software under the GNU GPL version 3, without any warranty.')} ${tr('Source code:')} ${IS_LG ? 'github.com/Xebilon/streamme-lg' : 'github.com/Xebilon/reelbox-android'}</p></div>`
+    + `<div class="acts"><button class="btn" data-act="terms" data-t="terms">${tr('Terms of use')}</button><button class="btn" data-act="terms" data-t="privacy">${tr('Privacy')}</button><button class="btn" data-act="terms" data-t="licences">${tr('Open-source licences')}</button></div>`
     + `<div class="acts">${inApp() || IS_LG ? `<button class="btn" data-act="whats-new">${I.spark} ${tr('What’s new')}</button>` : ''}<button class="btn" data-act="tour">${I.play} ${tr('Take the tour')}</button><button class="btn" data-act="tips-again">${I.info} ${tr('Show the tips again')}</button></div>`;
 }
 
@@ -5195,20 +5441,24 @@ function trailerUrl(v) {
   if (/^https?:\/\//i.test(v)) return v;
   return /^[\w-]{6,20}$/.test(v) ? 'https://www.youtube.com/watch?v=' + v : '';
 }
-function trailerBtn(url) {
-  if (!url || !Feat.on('trailer')) return '';
-  if (!inApp() && !IS_LG) return `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
-  return `<button class="btn" data-act="trailer" data-url="${esc(url)}">${I.film} ${tr('Trailer')}</button>`;
+const trailerQuery = (it, year) => { const y = String(year || it.year || '').slice(0, 4); return `${(it.name || '').replace(/\s*\((19|20)\d\d\)\s*$/, '')}${/^(19|20)\d\d$/.test(y) ? ' ' + y : ''} ${it.k === 'series' ? 'official trailer' : 'trailer'}`; };
+const ytSearchUrl = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+function trailerBtn(it, year) {
+  if (!it || !it.name || !Feat.on('trailer')) return '';
+  const q = trailerQuery(it, year);
+  if (!inApp() && !IS_LG) return `<a class="btn" data-trailer href="${esc(ytSearchUrl(q))}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
+  return `<button class="btn" data-act="trailer" data-trailer data-q="${esc(q)}">${I.film} ${tr('Trailer')}</button>`;
 }
 /* the trailer opens in YouTube: the YouTube app on Android and on an LG TV */
-async function playTrailer(url) {
-  const id = (String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,20})/) || [])[1];
-  if (IS_LG) {
-    const r = id ? await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv?v=' + id } }) : { returnValue: false };
+async function playTrailer(q) {
+  if (IS_LG) {   // the TV's YouTube app, searching for it
+    const r = await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv#/search?q=' + encodeURIComponent(q) } });
     if (!r.returnValue) toast(tr('Couldn’t open YouTube on this TV'));
     return;
   }
-  if (!linkOut(url)) toast(tr('Couldn’t open the trailer'));
+  const A = window.ReelboxApp;
+  if (A && typeof A.openYouTube === 'function') { try { if (A.openYouTube(q)) return; } catch {} }   // the YouTube app's own search
+  if (!linkOut(ytSearchUrl(q))) toast(tr('Couldn’t open the trailer'));
 }
 
 /* ---------- genres: from the series list, from each movie's details, learned as you browse ---------- */
@@ -6034,7 +6284,7 @@ async function openMovie(it) {
     $('#mMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(i.rating) || 0 }, [fmtDur(i.duration, i.duration_secs), (i.genre || '').split(',').slice(0, 3).join(', ')]);
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
-    const tr = trailerUrl(i.youtube_trailer || i.trailer); if (tr) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(tr));
+    if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, year));
     if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
@@ -6104,7 +6354,6 @@ async function openSeries(it) {
   if (gen0 || cast0) {
     $('#sMeta', m).innerHTML = metaBits(it, [gen0 ? gen0.split(', ').slice(0, 3).join(', ') : '']);
     $('#sKv', m).innerHTML = (cast0 ? `<div><b>Cast:</b> ${esc(cast0.split(',').slice(0, 6).join(', '))}</div>` : '') + (dir0 ? `<div><b>Created by:</b> ${esc(dir0)}</div>` : '');
-    const tr0 = trailerUrl(vf(it, 'trailer')); if (tr0) $('#sActs', m).insertAdjacentHTML('beforeend', trailerBtn(tr0));
   }
   let data;
   try { data = await getSeriesData(it); }
@@ -6134,7 +6383,7 @@ async function openSeries(it) {
     else { const nx = data.flat[data.flat.indexOf(lastEp) + 1]; if (nx) { actEp = nx; label = `Play S${nx.season}:E${nx.num}`; } }
   }
   const actExt = !BROWSER_EXT.has(actEp.ext);
-  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(trailerUrl(inf.youtube_trailer || inf.trailer))}`;
+  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(it)}`;
   m._series = { it, data };
   drawSeasons(m, actEp.season);
 }
@@ -7112,7 +7361,7 @@ const Player = (() => {
    EVENTS
    ===================================================================== */
 document.addEventListener('click', e => {
-  const a = e.target.closest('[data-act]'); if (!a || !LIB && !['close-modal'].includes(a.dataset.act)) return;
+  const a = e.target.closest('[data-act]'); if (!a || !LIB && !['close-modal', 'terms'].includes(a.dataset.act)) return;
   const act = a.dataset.act, key = a.dataset.key, it = key && LIB ? LIB.byKey.get(key) : null;
   switch (act) {
     case 'open':
@@ -7155,6 +7404,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'close-modal': closeModal(); break;
+    case 'terms': e.preventDefault(); Terms.show(a.dataset.t || 'terms'); break;
     case 'qfilter': R.qFilter = a.dataset.f; render(); break;
     case 'guide-shift': guideShift(+a.dataset.h); break;
     case 'gs-close': $('#gsRes').classList.add('hidden'); $('#gsQ').value = ''; break;
@@ -7193,7 +7443,7 @@ document.addEventListener('click', e => {
     }
     case 'diag': showDiag(); break;
     case 'report': Report.open(); break;
-    case 'trailer': playTrailer(a.dataset.url); break;
+    case 'trailer': playTrailer(a.dataset.q); break;
     case 'xm-setup': Xmltv.setup(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
@@ -7276,6 +7526,7 @@ document.addEventListener('keydown', e => {
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
   if (Player.handleKey(e, typing)) return;
   if (e.key === 'Escape') {
+    if ($('.modal.locked')) return;
     if ($('.modal-wrap')) { closeModal(); return; }
     if (Panel.isOpen()) { Panel.back(); return; }
     if (t.id === 'q') { t.value = ''; setSearch(''); t.blur(); }
@@ -7398,7 +7649,7 @@ $('#fileIn').addEventListener('change', async e => {
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), resume: 0,
     urls: liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // another version if this one won't start
-    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
+    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id) : [], num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
   Player.open = o => {
@@ -7562,6 +7813,7 @@ const Dim = {
   const html = document.documentElement, isTv = html.classList.contains('tv');
   /* ---- Back button ---- */
   window.ReelboxBack = () => {
+    if ($('.modal.locked')) return false;   // the first-start notice: Back leaves StreamMe
     if ($('.modal-wrap.top')) { closeModal(); return true; }
     if (Player.isOverlay()) return Player.ctl('back');
     if ($('.modal-wrap')) { closeModal(); return true; }
@@ -7633,6 +7885,11 @@ const Dim = {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'select') return;
     if ((tag === 'input' || tag === 'textarea') && (dir === 'left' || dir === 'right') && e.target.type !== 'checkbox') return;
+    const sc = e.target.classList && e.target.classList.contains('scrolly') ? e.target : null;
+    if (sc && (dir === 'up' || dir === 'down')) {
+      const can = dir === 'down' ? sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2 : sc.scrollTop > 0;
+      if (can) { e.preventDefault(); e.stopImmediatePropagation(); html.classList.add('kbd'); sc.scrollBy({ top: (dir === 'down' ? 1 : -1) * Math.round(sc.clientHeight * .6) }); return; }
+    }
     html.classList.add('kbd');
     if (move(dir)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
@@ -7701,7 +7958,7 @@ function fitSearchHint() {
     return runLogin();
   }
   showLoginForm();
-  setTimeout(() => ($('#f-user').value ? $('#f-pass') : $('#f-user')).focus(), 50);
+  setTimeout(() => { if (!$('#loginForm').classList.contains('hidden')) ($('#f-user').value ? $('#f-pass') : $('#f-user')).focus(); }, 50);
 })();
 </script>
 </body>

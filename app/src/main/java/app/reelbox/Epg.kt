@@ -48,6 +48,33 @@ object Epg {
         return if (System.currentTimeMillis() - e.at < TTL) e.list else null
     }
 
+    /** For each channel: the version whose guide really had listings, so the next look goes straight there. */
+    private val picked = HashMap<String, String>()
+
+    /**
+     * The guide of a channel that comes in several versions: [ids] are the versions to ask, best first.
+     * Returns what is already known, or null when some version still has to be asked.
+     */
+    fun peekAny(ch: String, ids: List<String>): List<Prog>? {
+        synchronized(picked) { picked[ch] }?.let { p -> peek(p)?.let { if (it.isNotEmpty()) return it } }
+        var all = ids.isNotEmpty()
+        for (id in ids) { val l = peek(id); if (l == null) all = false else if (l.isNotEmpty()) return l }
+        return if (all) emptyList() else null
+    }
+
+    /** Asks the versions in turn until one has listings, and remembers it. Calls [cb] once (empty if none has a guide). */
+    fun getAny(ch: String, ids: List<String>, cb: (List<Prog>) -> Unit) {
+        val list = (listOfNotNull(synchronized(picked) { picked[ch] }) + ids).distinct()
+        if (list.isEmpty()) return
+        fun step(i: Int) {
+            if (i >= list.size) { cb(emptyList()); return }
+            get(list[i]) { l ->
+                if (l.isNotEmpty()) { synchronized(picked) { picked[ch] = list[i] }; cb(l) } else step(i + 1)
+            }
+        }
+        step(0)
+    }
+
     /** Calls [cb] on the main thread with the channel's programmes (empty if there's no guide). */
     fun get(sid: String, cb: (List<Prog>) -> Unit) {
         val base = api ?: return
