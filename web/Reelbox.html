@@ -3565,6 +3565,26 @@ function fillChannels() {
   fillChunked(box, $('#chanSent'), items, chanHTML, 120, $('#chanList'),
     () => watchEpg(box, $('#chanList'), '.chan', 3, (el, it) => { const t = el.querySelector('.cn-epg'); if (t) t.innerHTML = chanEpgHTML(it); }));
 }
+/* ---------- switch version by itself: the versions to try, best first, and the ones that failed lately ---------- */
+const VER_WAIT = [['quick', 'Quick', 5000, 4000], ['normal', 'Normal', 8000, 6000], ['patient', 'Patient', 15000, 10000]];
+const verWait = () => { const w = VER_WAIT.find(x => x[0] === prefs().verWait) || VER_WAIT[1]; return { start: w[2], freeze: w[3] }; };
+const VerFail = {   // a version that failed is skipped for 10 minutes, then gets another chance
+  m: new Map(),
+  mark(id) { this.m.set(String(id), Date.now()); },
+  bad(id) { const t = this.m.get(String(id)); return !!t && Date.now() - t < 600000; }
+};
+function versionsOf(it, kind) {
+  if (!it) return [];
+  let all;
+  if (kind === 'live') { const r = chanRep(it); all = (r && r.versions || [it]).filter(v => !isSepChannel(v)); }
+  else { const g = it.versions ? it : (LIB.movieU || []).find(x => x.versions && x.versions.includes(it)) || it; all = g.versions || [it]; }
+  return [it, ...all.filter(v => v !== it)];
+}
+// the version to start with: this one, unless it failed in the last 10 minutes and another one didn't
+const verStart = (it, kind) => !Feat.on('verSwitch') || !VerFail.bad(it.id) ? it : versionsOf(it, kind).find(v => !VerFail.bad(v.id)) || it;
+const verList = (it, kind) => Feat.on('verSwitch') ? versionsOf(it, kind).map(v => ({ id: String(v.id), name: v.name,
+  urls: kind === 'live' ? liveUrls(v) : [{ url: movieUrl(v), ext: v.ext }].concat(v.ds ? [{ url: v.ds, ext: extOf(v.ds) || v.ext }] : []), arc: !!v.arc }))
+  .filter(v => kind === 'live' || TV_PLAYER || BROWSER_EXT.has(v.urls[0].ext)) : null;
 function playLive(it) {
   const st = R.state.live;
   if (!itemsFor('live', st.cat).includes(chanRep(it))) st.cat = (it.cat && LIB.byCat.live.has(it.cat) && catVisible('live', it.cat)) ? it.cat : '__all';
@@ -3579,10 +3599,10 @@ function selectChannel(it) {
   $$('#chanItems .chan.active').forEach(b => b.classList.remove('active'));
   const btn = $$('#chanItems .chan').find(b => b.dataset.key === key);
   if (btn) { btn.classList.add('active'); btn.scrollIntoView({ block: 'nearest' }); }
-  const urls = liveUrls(it);
+  const pv = verStart(it, 'live'), urls = liveUrls(pv);
   Player.open({
-    kind: 'live', dock: true, title: it.name, sub: catName('live', it.cat),
-    url: urls[0].url, ext: urls[0].ext, alts: urls.slice(1),
+    kind: 'live', dock: true, title: pv.name, sub: catName('live', it.cat),
+    url: urls[0].url, ext: urls[0].ext, alts: urls.slice(1), vers: verList(pv, 'live'),
     hist: { key, k: 'live', id: it.id, name: it.name, logo: it.logo },
     onNext: () => stepChannel(1), onPrev: () => stepChannel(-1)
   });
@@ -3804,6 +3824,7 @@ const isTvUi = () => document.documentElement.classList.contains('tv');
 const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
+  { id: 'verSwitch', sec: 'player', name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.', beta: true },
   { id: 'autoNext', sec: 'player', name: 'Next episode by itself', desc: 'When an episode ends, the next one starts after a short countdown.' },
   { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || (!IS_LG && !!document.pictureInPictureEnabled) },
   { id: 'gestures', sec: 'player', name: 'Swipe and double-tap', desc: 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.', avail: touchApp },
@@ -5687,7 +5708,7 @@ function playMovie(it, from, chosen, ok4k) {
   const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
   if (!IS_LG && !BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
-  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], resume: from != null ? from : resumeOf(Hist.get(key)), hist });
+  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], vers: verList(it, 'movie'), resume: from != null ? from : resumeOf(Hist.get(key)), hist });
 }
 
 const seriesCache = new Map();
@@ -6072,7 +6093,9 @@ function settingsHTML(sec) {
       + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo']);
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
+      + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
   } else if (sec === 'live') {
     const f = S.settings.liveFmt;
     h += `<h4>Live TV stream format</h4>` + [['auto', 'Automatic (recommended)', 'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.'],
@@ -6116,7 +6139,7 @@ function settingsHTML(sec) {
       + SET_SECS.filter(([id]) => FEATS.some(f => f.sec === id && Feat.avail(f))).map(([id, name]) => `<h4>${name}</h4><div class="sw-box">` + FEATS.filter(f => f.sec === id && Feat.avail(f)).map(f => featRow(f.id) + (FEAT_SHOW[f.id] ? `<button class="sw-show" data-act="feat-show" data-id="${f.id}"${Feat.on(f.id) ? '' : ' hidden'}>${tr('Show me')} ${I.chevR}</button>` : '')).join('') + '</div>').join('')
       + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="feat-reset">${I.restart} Turn everything back to normal</button></div>`;
   } else if (sec === 'app') {
-      + (Feat.avail(Feat.get('dim')) ? `<h4>${tr('Dim the screen on menus')}</h4>` + featBox(['dim']) + `<div class="set-row">${segHTML('dimAfter', [['2', '2 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min']], prefs().dimAfter || '5')}</div>` : '')
+    h += (Feat.avail(Feat.get('dim')) ? `<h4>${tr('Dim the screen on menus')}</h4>` + featBox(['dim']) + `<div class="set-row">${segHTML('dimAfter', [['2', '2 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min']], prefs().dimAfter || '5')}</div>` : '')
       + `<h4>Text size</h4><div class="set-row">${segHTML('uiScale', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], uiScaleKey())}</div>`
       + (app || IS_LG ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${IS_LG ? tr('for LG') + ' ' : ''}${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
       + (IS_LG ? DevMode.html() : '')
@@ -6200,6 +6223,7 @@ const Player = (() => {
   const ptoast = q('.p-toast'), nextBox = q('.p-next'), menu = q('.p-menu'), zap = q('.p-zap'), chans = q('.p-chans');
   const m = v;   // the browser's own video player does all decoding
   let engine = '', menuItems = [];
+  let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0;   // switch version by itself: this attempt, picture yet, last movement
   let cur = null, hls = null, mpg = null, token = 0, retries = 0, idleT = 0, lastSave = 0, nextT = 0, toastT = 0, drag = false, checked = false, hovering = false;
 
   v.volume = store.get('vol', 1); v.muted = store.get('muted', false);
@@ -6228,6 +6252,7 @@ const Player = (() => {
   }
   async function load(url, ext, opt = {}) {
     const tok = ++token;
+    tryAt = Date.now(); got = false; lastCT = -1; lastMove = tryAt;
     destroyEngines(); clearSrc(v);
     hideMsg(); spin.classList.remove('hidden'); big.classList.add('hidden'); checked = false;
     menu.classList.add('hidden'); q('[data-p=audio]').classList.add('hidden'); q('[data-p=subs]').classList.add('hidden');
@@ -6265,10 +6290,49 @@ const Player = (() => {
       }
     } catch (e) { if (tok === token) fail('media', e.message); }
   }
+  const canSwitch = () => !!cur && Feat.on('verSwitch') && !!cur.vers && cur.vers.length > 1;
+  // try the next version: not tried yet in this go, and not failed in the last 10 minutes if there's a choice
+  function switchVer(why) {
+    if (!canSwitch()) return false;
+    const vs = cur.vers, from = vs[cur.verIdx];
+    VerFail.mark(from.id);
+    let nx = vs.findIndex((x, i) => !cur.verTried.has(i) && !VerFail.bad(x.id));
+    if (nx < 0) nx = vs.findIndex((x, i) => !cur.verTried.has(i));
+    if (nx < 0) return false;
+    const x = vs[nx], pos = cur.kind === 'live' ? 0 : (m.currentTime > 5 ? m.currentTime : cur.resume || 0);
+    console.warn('[player] switching version:', why, from.name, '->', x.name);
+    cur.verIdx = nx; cur.verTried.add(nx); cur.reconnected = false; cur.triedNative = false; cur.triedSw = false; retries = 0;
+    cur.curUrl = x.urls[0].url; cur.curExt = x.urls[0].ext; cur.alts = x.urls.slice(1);
+    if (cur.kind !== 'live') cur.resume = pos;
+    q('.p-title b').textContent = x.name;
+    pToast(`${from.name} isn’t working — switched to ${x.name}`, 5000);
+    load(cur.curUrl, cur.curExt);
+    return true;
+  }
+  // every second: no picture in time, or a picture that stopped moving
+  setInterval(() => {
+    if (!cur || !tryAt || !canSwitch() || !msg.classList.contains('hidden')) return;
+    const w = verWait(), now = Date.now(), ct = m.currentTime || 0;
+    if (ct !== lastCT) { lastCT = ct; lastMove = now; }
+    if (!got) {
+      if (!big.classList.contains('hidden')) { tryAt = now; return; }   // waiting for a press on Play (autoplay blocked)
+      if (now - tryAt > w.start) { tryAt = 0; switchVer('no picture'); }
+      return;
+    }
+    if (m.paused || m.seeking) { lastMove = now; return; }
+    if (now - lastMove > w.freeze) {
+      lastMove = now;
+      if (!cur.reconnected) {   // a freeze is often a short network drop: the same version once more, then the next one
+        cur.reconnected = true; pToast('Reconnecting…', 2500);
+        if (cur.kind !== 'live') cur.resume = ct;
+        load(cur.curUrl, cur.curExt);
+      } else switchVer('freeze');
+    } else if (cur.reconnected && now - goodSince > 30000) cur.reconnected = false;
+  }, 1000);
   function fail(kind, detail) {
     if (!cur) return;
     console.warn('[player]', engine, kind, detail || '');
-    if (kind === 'network' && cur.kind === 'live' && retries < 2 && m.currentTime > 0) {
+    if (kind === 'network' && cur.kind === 'live' && retries < (canSwitch() ? 1 : 2) && m.currentTime > 0) {
       retries++; pToast(`Connection dropped — reconnecting (${retries}/2)…`, 3000);
       const u = cur.curUrl, e = cur.curExt; setTimeout(() => cur && cur.curUrl === u && load(u, e), 1500 * retries); return;
     }
@@ -6276,6 +6340,8 @@ const Player = (() => {
     if (kind === 'network' && engine === 'hls' && cur.curExt === 'm3u8' && !cur.triedNative && v.canPlayType('application/vnd.apple.mpegurl')) {
       cur.triedNative = true; load(cur.curUrl, cur.curExt, { nativeHls: true }); return;
     }
+    // a clear error: the next version at once (a quick refusal first tries this version's other format)
+    if (kind !== 'lib' && canSwitch() && !(kind === 'network' && Date.now() - tryAt < 2500 && cur.alts && cur.alts.length) && switchVer(kind)) return;
     if (kind !== 'lib' && cur.alts && cur.alts.length) {
       const a = cur.alts.shift(); cur.curUrl = a.url; cur.curExt = a.ext; retries = 0; cur.triedNative = false; cur.triedSw = false;
       pToast(`Trying ${a.ext === 'ts' ? 'MPEG-TS' : 'HLS'} instead…`, 2500); load(a.url, a.ext); return;
@@ -6288,6 +6354,7 @@ const Player = (() => {
     }[kind] || ['Playback stopped', 'Something went wrong while playing.'];
     if (IS_LG && kind === 'network') t[1] = 'The server didn’t answer or the stream is offline. Try again, or pick another version of it.';
     if (IS_LG && kind === 'media') { t[0] = 'This video can’t play on this TV'; t[1] = 'The TV’s player doesn’t support its video or audio format. Pick another version of it, if there is one.'; }
+    if (cur.vers && cur.verTried && cur.verTried.size > 1) t[1] += ' ' + `Tried: ${[...cur.verTried].map(i => cur.vers[i].name).join(', ')}.`;
     q('.p-msg h3').textContent = tr(t[0]); q('.p-msg p').textContent = tr(t[1]);
     msg.classList.remove('hidden'); showControls();
     if (IS_LG) { const b = q('.p-msg [data-p=retry]'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 50); }
@@ -6344,7 +6411,7 @@ const Player = (() => {
   function open(o) {
     if (cur) { save(); clearInterval(nextT); }
     chans.classList.add('hidden');
-    cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice() };
+    cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice(), verIdx: 0, verTried: new Set([0]) };
     const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
     place(!!o.dock && !!$('#dockVideo'));   // no preview area (LG): full screen
@@ -6560,7 +6627,7 @@ const Player = (() => {
     on('seeking', () => cur && spin.classList.remove('hidden'));
     on('seeked', () => { if (m.readyState >= 3) spin.classList.add('hidden'); });
     on('canplaythrough', () => spin.classList.add('hidden'));
-    on('playing', () => { spin.classList.add('hidden'); big.classList.add('hidden'); hideMsg(); if (cur && cur.kind !== 'live') retries = 0; });
+    on('playing', () => { spin.classList.add('hidden'); big.classList.add('hidden'); hideMsg(); got = true; goodSince = Date.now(); if (cur && cur.kind !== 'live') retries = 0; });
     on('canplay', () => { if (m.paused) spin.classList.add('hidden'); });
     on('play', () => { updatePlayUI(); showControls(); });
     on('pause', () => { updatePlayUI(); el.classList.remove('idle'); save(); });
@@ -7024,9 +7091,11 @@ $('#fileIn').addEventListener('change', async e => {
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
+  const nativeVers = vs => (vs || []).map(v => ({ name: v.name, sid: v.id, urls: v.urls, arc: v.arc ? 1 : 0 }));
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), resume: 0,
-    urls: liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // another version if this one won't start
+    urls: Feat.on('verSwitch') ? liveUrls(ch) : liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // switch off: another version if this one won't start, as before 2.2
+    vers: nativeVers(verList(ch, 'live')),
     sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id) : [], num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
@@ -7043,7 +7112,7 @@ $('#fileIn').addEventListener('change', async e => {
       return;
     }
     const loc = o.hist && o.url && !o.url.startsWith('file:') ? Downloads.local(o.hist.key) : null;
-    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null }] });
+    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null, vers: nativeVers(o.vers) }] });
   };
   // a series plays as a queue, so the app can go to the next episode by itself
   playEpisode = (sit, data, ep, from) => {

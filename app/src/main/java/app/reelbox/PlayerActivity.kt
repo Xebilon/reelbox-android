@@ -19,6 +19,7 @@ import kotlin.math.abs
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
@@ -59,6 +60,13 @@ import java.util.Date
  * Starts with ExoPlayer, or VLC for AVI & co, and switches engine by itself if one can't play the stream.
  * Can shrink to picture-in-picture and keep playing while you use the app or other apps.
  */
+/** Versions that failed lately: skipped for 10 minutes when a channel or film starts, then they get another chance. */
+private object VerFail {
+    private val at = HashMap<String, Long>()
+    @Synchronized fun mark(sid: String) { at[sid] = SystemClock.elapsedRealtime() }
+    @Synchronized fun bad(sid: String) = at[sid]?.let { SystemClock.elapsedRealtime() - it < 600_000 } ?: false
+}
+
 class PlayerActivity : ComponentActivity(), EngineListener {
 
     companion object {
@@ -74,13 +82,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private data class Item(
         val key: String, val title: String, val sub: String, val urls: List<Pair<String, String>>,
         val resumeMs: Long, val hist: JSONObject?, val sid: String, val num: Int, val arc: Boolean,
-        val gsid: String = "", val logo: String = "", val galt: List<String> = emptyList()
+        val gsid: String = "", val logo: String = "", val galt: List<String> = emptyList(),
+        /** the versions to switch between when this one won't play: this one first (it plays [urls]), then the others */
+        val vers: List<Ver> = emptyList()
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
         /** every version worth asking for the guide, best first */
         val eids get() = (listOf(esid) + galt).filter { it.isNotEmpty() }.distinct()
     }
+
+    private data class Ver(val name: String, val sid: String, val urls: List<Pair<String, String>>, val arc: Boolean)
 
     private lateinit var root: View
     private lateinit var exoView: PlayerView
@@ -135,6 +147,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private var kind = "movie"              // "movie", "ep" or "live"
     private var urlIdx = 0
     private var triedOther = false
+    /* switch version by itself */
+    private var verIdx = 0                  // the version playing now (0 = the item itself)
+    private var verTried = mutableSetOf(0)
+    private var verWait = "normal"          // Settings: quick 5 s, normal 8 s, patient 15 s for a picture
+    private var attemptAt = 0L              // when this try started (0 = not watching)
+    private var gotPicture = false
+    private var buffering = false
+    private var freezeSince = 0L
+    private var goodSince = 0L
+    private var reconnected = false         // a freeze gets one reconnect of the same version before switching
+    private var lastStartMs = 0L
     private var retries = 0
     private var wasPlaying = false
     private var lastPlaying = false
@@ -277,6 +300,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         registerPipReceiver()
         startItem(index.coerceIn(0, items.lastIndex), resume = true)
         ui.post(tick)
+        ui.post(verWatch)
     }
 
     /** A new title was chosen in the app while this player is open (for example in picture-in-picture). */
@@ -314,6 +338,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             gsid = it.optString("gsid", ""),
             galt = it.optJSONArray("galt")?.let { a -> (0 until a.length()).map { j -> a.optString(j) }.filter { x -> x.isNotEmpty() } } ?: emptyList(),
             num = it.optInt("num", 0),
+            vers = it.optJSONArray("vers")?.let { a -> (0 until a.length()).mapNotNull { j -> a.optJSONObject(j) }.map { v ->
+                val vu = v.optJSONArray("urls")
+                Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1)
+            }.filter { v -> v.urls.isNotEmpty() || v.sid.isNotEmpty() } } ?: emptyList(),
             arc = it.optInt("arc", 0) == 1,
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
@@ -335,6 +363,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (newScale != subScale || newBg != subBg) { engine?.release(); engine = null }   // subtitle look is set when an engine starts
         subScale = newScale; subBg = newBg
         webAudioLang = pr?.optString("audioLang") ?: ""; webSubLang = pr?.optString("subLang") ?: ""
+        verWait = pr?.optString("verWait")?.ifEmpty { null } ?: "normal"
         feat = o.optJSONObject("feat")
         bgAudio = feat?.optBoolean("bgAudio", pr?.optString("bgAudio") == "on") ?: (pr?.optString("bgAudio") == "on")
         if (!bgAudio) PlaybackService.stop(this)
@@ -375,7 +404,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         lockBadge.setOnLongClickListener { setLocked(false); true }
         btnStartOver.setOnClickListener { startOver() }
         btnCast.setOnClickListener { castNow() }
-        findViewById<Button>(R.id.btnRetry).setOnClickListener { triedOther = false; urlIdx = 0; retries = 0; play(currentPos()) }
+        findViewById<Button>(R.id.btnRetry).setOnClickListener { triedOther = false; urlIdx = 0; retries = 0; verTried = mutableSetOf(verIdx); play(currentPos()) }
         findViewById<Button>(R.id.btnOtherEngine).setOnClickListener { switchEngine(manual = true) }
         findViewById<Button>(R.id.btnErrExternal).setOnClickListener { openExternal() }
         findViewById<Button>(R.id.btnClose).setOnClickListener { finishSession() }
@@ -436,9 +465,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         index = i
         if (isLive) speed = 1f
         started = true
-        urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
+        urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false; reconnected = false
         val it = items[i]
-        title.text = if (isLive && it.num > 0) "${it.num}  ${it.title}" else it.title
+        // a version that failed in the last 10 minutes: start with one that didn't
+        verIdx = if (canSwitch(it) && VerFail.bad(it.vers[0].sid)) it.vers.indices.firstOrNull { j -> !VerFail.bad(it.vers[j].sid) } ?: 0 else 0
+        verTried = mutableSetOf(verIdx)
+        val name = if (verIdx > 0) it.vers[verIdx].name else it.title
+        title.text = if (isLive && it.num > 0) "${it.num}  $name" else name
         subtitle.text = it.sub
         subtitle.isVisible = it.sub.isNotEmpty()
         liveBadge.isVisible = isLive
@@ -454,7 +487,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         btnCast.isVisible = castOk && feat("cast")
         loadScale(it)
         touchRecord(it)
-        engineKind = if (it.urls[0].second in VLC_FIRST) "vlc" else "exo"
+        engineKind = if (curUrls()[0].second in VLC_FIRST) "vlc" else "exo"
         loadSync(it)
         if (syncA != 0L || syncS != 0L) engineKind = "vlc"   // only VLC can shift sound and subtitles
         play(if (resume) it.resumeMs else 0L)
@@ -465,7 +498,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun play(startMs: Long) {
         hideError()
         spinner.isVisible = true
-        val (url, ext) = replayUrl?.let { it to "ts" } ?: items[index].urls[urlIdx]
+        val (url, ext) = replayUrl?.let { it to "ts" } ?: curUrls()[urlIdx.coerceAtMost(curUrls().lastIndex)]
+        attemptAt = SystemClock.elapsedRealtime(); gotPicture = false; freezeSince = 0; goodSince = 0; lastStartMs = startMs
         ensureEngine()
         langApplied = false
         engine?.preferLanguages(audioPref(), subPref())
@@ -478,6 +512,56 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         // one connection allowed: close the old stream first and give the server a moment, so zapping doesn't hit the limit
         if (maxCons == 1 && lastLoad > 0) { engine?.stop(); ui.removeCallbacks(loadTask); loadTask = Runnable { go() }; ui.postDelayed(loadTask, 400) } else go()
         if (!isLive && !inPip) showControls(true)
+    }
+
+    /** the stream links of the version playing now */
+    private fun curUrls(): List<Pair<String, String>> {
+        val it = items[index]
+        return if (verIdx > 0 && verIdx in it.vers.indices && it.vers[verIdx].urls.isNotEmpty()) it.vers[verIdx].urls else it.urls
+    }
+    private fun canSwitch(it: Item) = feat("verSwitch") && it.vers.size > 1
+    /** how long to wait for a picture, and how long a frozen picture is allowed */
+    private fun verWaits(): Pair<Long, Long> = when (verWait) { "quick" -> 5000L to 4000L; "patient" -> 15000L to 10000L; else -> 8000L to 6000L }
+
+    /** the next version: not tried in this go, and not failed lately if there's a choice; false when none is left */
+    private fun switchVersion(why: String): Boolean {
+        val it = items.getOrNull(index) ?: return false
+        if (!canSwitch(it)) return false
+        val from = it.vers.getOrNull(verIdx) ?: return false
+        VerFail.mark(from.sid)
+        val left = it.vers.indices.filter { j -> j !in verTried && (!replay || it.vers[j].arc) }
+        val nx = left.firstOrNull { j -> !VerFail.bad(it.vers[j].sid) } ?: left.firstOrNull() ?: return false
+        val v = it.vers[nx]
+        Diag.log(this, "switch version ($why): ${from.name} -> ${v.name}")
+        val pos = if (isLive) 0L else currentPos().takeIf { p -> p > 5000 } ?: lastStartMs
+        verIdx = nx; verTried.add(nx); urlIdx = 0; retries = 0; reconnected = false; triedOther = false
+        if (replay) replayUrl = replayUrl?.replace(Regex("/[^/]+\\.ts$"), "/${v.sid}.ts")
+        engineKind = if (curUrls().firstOrNull()?.second in VLC_FIRST || syncA != 0L || syncS != 0L) "vlc" else "exo"
+        title.text = if (isLive && it.num > 0) "${it.num}  ${v.name}" else v.name
+        flashBanner("${from.name} isn't working — switched to ${v.name}")
+        play(pos)
+        return true
+    }
+
+    /** every second: no picture in time, or a picture that froze */
+    private val verWatch = object : Runnable {
+        override fun run() {
+            ui.postDelayed(this, 1000)
+            val it = items.getOrNull(index) ?: return
+            if (!started || attemptAt == 0L || !canSwitch(it) || errorPanel.isVisible) return
+            val now = SystemClock.elapsedRealtime()
+            val (startW, frzW) = verWaits()
+            if (!gotPicture) {
+                if (now - attemptAt > startW) { attemptAt = 0; switchVersion("no picture") }
+                return
+            }
+            if (buffering && freezeSince == 0L) freezeSince = now
+            if (freezeSince > 0 && now - freezeSince > frzW) {
+                freezeSince = 0
+                if (!reconnected) { reconnected = true; flashBanner("Reconnecting…"); play(if (isLive) 0L else currentPos()) }
+                else switchVersion("freeze")
+            } else if (reconnected && goodSince > 0 && now - goodSince > 30_000) reconnected = false
+        }
     }
 
     private var enginePass = false
@@ -540,6 +624,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     override fun onState(buffering: Boolean, playing: Boolean) {
         spinner.isVisible = buffering
+        this.buffering = buffering
+        if (!buffering) freezeSince = 0
+        if (playing) { gotPicture = true; if (goodSince == 0L) goodSince = SystemClock.elapsedRealtime() }
         btnPlay.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
         if (playing) {
             wasPlaying = true; retries = 0
@@ -566,14 +653,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val pos = if (isLive) 0L else currentPos()
         val it = items.getOrNull(index) ?: return
         // live channel dropped after playing: reconnect a couple of times
-        if (!decode && isLive && wasPlaying && retries < 2) {
+        if (!decode && isLive && wasPlaying && retries < (if (canSwitch(it)) 1 else 2)) {
             retries++; wasPlaying = false
             flashBanner("Reconnecting…" + " ($retries/2)")
             ui.postDelayed({ play(0) }, 1500L * retries)
             return
         }
         // the other stream format (.m3u8 / .ts) for live channels
-        if (!decode && !replay && urlIdx < it.urls.lastIndex) { urlIdx++; play(pos); return }
+        // a clear error: the next version at once (a quick refusal first tries this version's other format)
+        val quickAlt = !decode && !replay && attemptAt > 0 && SystemClock.elapsedRealtime() - attemptAt < 2500 && urlIdx < curUrls().lastIndex
+        if (canSwitch(it) && !quickAlt && switchVersion(if (decode) "format" else "error")) return
+        if (!decode && !replay && urlIdx < curUrls().lastIndex) { urlIdx++; play(pos); return }
         // the other engine
         if (!triedOther) {
             triedOther = true
@@ -582,7 +672,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             play(pos)
             return
         }
-        showError(message)
+        showError(if (verTried.size > 1) "$message\n\nTried: " + verTried.mapNotNull { j -> it.vers.getOrNull(j)?.name }.joinToString(", ") else message)
     }
 
     override fun onTracksChanged() {
@@ -834,7 +924,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun openExternal() {
         val it = items.getOrNull(index) ?: return
         engine?.pause()
-        openInExternalPlayer(it.urls[urlIdx].first, it.title + if (it.sub.isNotEmpty()) " · ${it.sub}" else "")
+        openInExternalPlayer(curUrls()[urlIdx.coerceAtMost(curUrls().lastIndex)].first, it.title + if (it.sub.isNotEmpty()) " · ${it.sub}" else "")
     }
 
     /* ---------------- more: picture fit, speed, sleep timer, engine ---------------- */
@@ -929,7 +1019,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val rows = mutableListOf<Pair<String, String>>()
         rows += "Engine" to (engine?.name ?: "?")
         rows += engine?.info().orEmpty()
-        val ext = replayUrl?.let { "ts" } ?: it?.urls?.getOrNull(urlIdx)?.second
+        val ext = replayUrl?.let { "ts" } ?: it?.let { _ -> curUrls().getOrNull(urlIdx)?.second }
         if (!ext.isNullOrEmpty()) rows += "Stream" to ext.uppercase() + if (replay) " · " + "replay" else ""
         if (syncA != 0L || syncS != 0L) rows += "Sync" to "sound ${syncName(syncA)} · subtitles ${syncName(syncS)}"
         try { rows += "Network estimate" to "${androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this).bitrateEstimate / 1000} kbit/s" } catch (_: Exception) {}
@@ -1108,8 +1198,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val it = items.getOrNull(index) ?: return
         // a downloaded file can't be reached by the Chromecast: use the provider's address
         val (url, ext) = replayUrl?.let { u -> u to "ts" } ?: run {
-            val remote = it.urls.filter { u -> u.first.startsWith("http") }
-            (if (isLive) remote.firstOrNull { u -> u.second == "m3u8" } ?: remote.firstOrNull() else remote.firstOrNull()) ?: it.urls[urlIdx]
+            val remote = curUrls().filter { u -> u.first.startsWith("http") }
+            (if (isLive) remote.firstOrNull { u -> u.second == "m3u8" } ?: remote.firstOrNull() else remote.firstOrNull()) ?: curUrls()[urlIdx.coerceAtMost(curUrls().lastIndex)]
         }
         Cast.start(this, CastMedia(url, ext, it.title, it.sub, it.logo, isLive, if (isLive) 0 else currentPos()))
     }
