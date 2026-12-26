@@ -74,10 +74,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private data class Item(
         val key: String, val title: String, val sub: String, val urls: List<Pair<String, String>>,
         val resumeMs: Long, val hist: JSONObject?, val sid: String, val num: Int, val arc: Boolean,
-        val gsid: String = "", val logo: String = ""
+        val gsid: String = "", val logo: String = "", val galt: List<String> = emptyList()
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
+        /** every version worth asking for the guide, best first */
+        val eids get() = (listOf(esid) + galt).filter { it.isNotEmpty() }.distinct()
     }
 
     private lateinit var root: View
@@ -312,6 +314,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             hist = it.optJSONObject("hist"),
             sid = it.optString("sid", ""),
             gsid = it.optString("gsid", ""),
+            galt = it.optJSONArray("galt")?.let { a -> (0 until a.length()).map { j -> a.optString(j) }.filter { x -> x.isNotEmpty() } } ?: emptyList(),
             num = it.optInt("num", 0),
             arc = it.optInt("arc", 0) == 1,
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
@@ -656,10 +659,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val guide = Epg.api != null && it.esid.isNotEmpty()
         icNow.isVisible = guide; icBar.isVisible = false; icNext.isVisible = false
         if (guide) {
-            val cached = Epg.peek(it.esid)
+            val cached = Epg.peekAny(it.sid, it.eids)
             if (cached != null) fillInfo(cached) else {
                 icNow.text = L.t("Loading the programme guide…", "Läser in tablån…")
-                Epg.get(it.esid) { list -> if (items.getOrNull(index)?.sid == it.sid) fillInfo(list) }
+                Epg.getAny(it.sid, it.eids) { list -> if (items.getOrNull(index)?.sid == it.sid) fillInfo(list) }
             }
         }
         if (!controls.isVisible && !chanPanel.isVisible) infoCard.isVisible = true
@@ -691,7 +694,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             v.findViewById<View>(R.id.chArc).isVisible = it.arc
             val now = v.findViewById<TextView>(R.id.chNow)
             val bar = v.findViewById<ProgressBar>(R.id.chBar)
-            val guide = if (Epg.api != null && it.esid.isNotEmpty()) Epg.peek(it.esid) else null
+            val guide = if (Epg.api != null && it.esid.isNotEmpty()) Epg.peekAny(it.sid, it.eids) else null
             if (guide != null) {
                 val (cur, next, _) = Epg.nowNext(guide)
                 now.text = cur?.title?.ifEmpty { L.t("Untitled", "Utan titel") } ?: next?.let { n -> "${clock(n.start)}  ${n.title}" } ?: L.t("No guide info", "Ingen tablå")
@@ -700,7 +703,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             } else {
                 now.text = if (position == index) L.t("Playing now", "Spelas nu") else ""
                 bar.isVisible = false
-                if (Epg.api != null && it.esid.isNotEmpty()) Epg.get(it.esid) { _ -> ui.removeCallbacks(refreshListTask); ui.postDelayed(refreshListTask, 200) }
+                if (Epg.api != null && it.esid.isNotEmpty()) Epg.getAny(it.sid, it.eids) { _ -> ui.removeCallbacks(refreshListTask); ui.postDelayed(refreshListTask, 200) }
             }
             now.isVisible = now.text.isNotEmpty()
             v.isActivated = position == index
@@ -992,8 +995,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun startOver() {
         val it = items.getOrNull(index) ?: return
         val base = tsBase ?: return
-        val list = Epg.peek(it.esid)
-        if (list == null) { Epg.get(it.esid) { _ -> startOver() }; return }
+        val list = Epg.peekAny(it.sid, it.eids)
+        if (list == null) { Epg.getAny(it.sid, it.eids) { l -> if (l.isNotEmpty()) startOver() else Toast.makeText(this, L.t("No programme info for this channel right now", "Ingen programinfo för kanalen just nu"), Toast.LENGTH_SHORT).show() }; return }
         val cur = Epg.nowNext(list).first ?: run { Toast.makeText(this, L.t("No programme info for this channel right now", "Ingen programinfo för kanalen just nu"), Toast.LENGTH_SHORT).show(); return }
         val m = Regex("^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}):(\\d{2})").find(cur.raw)
         val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }

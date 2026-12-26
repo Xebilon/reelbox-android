@@ -17,8 +17,8 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 </div>
 
 > [!IMPORTANT]
-> StreamMe is a player only. It contains no channels, films or series, and it is not linked to any provider.
-> You sign in with a subscription you already have. Only use it with content you have the right to watch.
+> **StreamMe is a player only.** It has no channels, films, series, playlists or guides of its own. It doesn't host, sell, link to or recommend any content or provider, and it isn't linked to any provider.
+> You sign in with a subscription or playlist you already have. Only play content you have the right to watch, and follow the law where you live. See the [Terms of use](TERMS.md).
 
 ---
 
@@ -33,6 +33,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - [Settings](#settings)
 - [Versions](#versions)
 - [Privacy](#privacy)
+- [Terms of use and licence](#terms-of-use-and-licence)
 - [Known bugs and beta features](#known-bugs-and-beta-features)
 - [Troubleshooting](#troubleshooting)
 - [Desktop version](#desktop-version)
@@ -76,13 +77,13 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - Home with a rotating banner, **Continue watching** (including the next episode), **On now**, **Because you watched…**, **New episodes**, **Top rated**, **From Netflix / Disney+ / Apple TV+…** and genre rows.
 - **Filters** on Movies and Series: language (Swedish speech, Swedish subtitles, Nordic, English), quality, decade, rating, streaming service and *not watched yet*.
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
-- **Search** that tolerates typos, remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
+- **Search** that tolerates typos and spaces (*tv4* finds both *TV4* and *TV 4*), remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
-- **Watch trailer** opens the film's trailer in YouTube, when your provider has one.
+- **Watch trailer** on every film and series: YouTube searches for the title, the year and "trailer".
 
 ### Live TV
 - **One row per channel:** "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version (HEVC first on devices that decode it in hardware). Pick another version from the channel's menu, and StreamMe remembers it.
-- **A guide for every version:** a version without guide info uses the guide of whichever other version has one.
+- **A guide for every version:** a version without guide info uses the guide of whichever other version really has listings, in the channel list, the TV guide and the player. StreamMe remembers which version worked, and the version list shows which ones have their own guide.
 - **Your own guide (XMLTV)** as a backup (off unless you turn it on): for channels where your provider has no guide, or ones you pick. A setup guide walks you through it; StreamMe matches your channels, keeps two days and updates it daily.
 - **Keeps itself up to date:** what's on now and next moves on by itself while you look, and when you come back to the app.
 - **Divider "channels"** from the provider (`##### SPORTS #####`) are shown as headings and skipped when you change channel.
@@ -186,12 +187,13 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 
 ## First start
 
-1. Enter the **server address**, **username** and **password** from your provider.<br>
+1. The first time, StreamMe says what it is: a player only, with no content of its own. Press *I understand* (or *Read the terms* first).
+2. Enter the **server address**, **username** and **password** from your provider.<br>
    Tip: you can paste your full playlist link (the one with `get.php?username=…`) into *Server*, and the rest fills in by itself.
-2. The first sign-in builds your library. Big libraries (50,000+ titles) take a few seconds. After that the app opens straight away and refreshes in the background.
-3. With a very big channel list, the app asks once which countries you watch.
-4. A short tour shows where things are. You can take it again from Settings → App.
-5. Optional: in **Settings → Films and series**, choose your preferred language and quality, and whether the app should ask or just play.
+3. The first sign-in builds your library. Big libraries (50,000+ titles) take a few seconds. After that the app opens straight away and refreshes in the background.
+4. With a very big channel list, the app asks once which countries you watch.
+5. A short tour shows where things are. You can take it again from Settings → App.
+6. Optional: in **Settings → Films and series**, choose your preferred language and quality, and whether the app should ask or just play.
 
 **On a TV box:** instead of typing with the remote, choose *Set up from your phone* on the sign-in screen and sign in on your phone.
 
@@ -239,7 +241,7 @@ StreamMe has version numbers: **2.1** is the current version. Smaller updates ar
 ## Privacy
 
 - Your sign-in, lists, history and settings are stored **only on your device**.
-- The app talks to **your provider's server**, loads the poster and backdrop images that the provider's data points to, and asks **GitHub** whether there's a new version. Nothing else.
+- The app talks to **your provider's server**, loads the poster and backdrop images that the provider's data points to, asks **GitHub** whether there's a new version, and loads the player and QR code parts of the page from **jsDelivr**. Trailers open in **YouTube**. Nothing else.
 - No accounts, no analytics, no ads, no tracking.
 - *Backup* writes a file that you control. It contains your sign-in details, so keep it private.
 - Downloads are stored in the app's own folder on the device and are deleted with the app.
@@ -250,20 +252,48 @@ StreamMe has version numbers: **2.1** is the current version. Smaller updates ar
 - **Report a problem** only opens a page on GitHub with the diagnostics filled in; nothing is sent until you send it yourself.
 - *Copy diagnostics* only copies text to your clipboard. Nothing is sent anywhere, and stream links lose their user name, password and server address.
 
+## Terms of use and licence
+
+Using StreamMe means accepting its **[Terms of use](TERMS.md)** (in English and Swedish). In short:
+
+- StreamMe is a player only. It has no content of its own, and it doesn't host, sell, link to or recommend any content or provider.
+- You bring your own subscription or playlist, and you're responsible for having the right to watch what you play.
+- It's free and comes as it is, without any warranty.
+
+The app shows a short notice once on each device before you sign in (and once to everyone who updates to 2.1a). *Terms of use*, *Privacy* and *Open-source licences* are in **Settings → App → About**.
+
+**Licence.** StreamMe is free software under the [GNU General Public License version 3](LICENSE). You may use, study, share and change it. If you share a changed version, it has to stay under the same licence, with its source code. The FFmpeg decoder StreamMe uses is under the same licence.
+
+**Additional permission (GPL section 7).** You may combine StreamMe with the Google Play services libraries it uses for casting (`com.google.android.gms`) and share the result, even though those libraries are not under the GPL.
+
+**Open-source parts**
+
+| Part | Licence |
+|---|---|
+| AndroidX Media3 (ExoPlayer) and other AndroidX libraries | Apache 2.0 |
+| Jellyfin Media3 FFmpeg decoder, with FFmpeg | GPL 3.0 (FFmpeg: LGPL 2.1 or later) |
+| libVLC (VideoLAN) | LGPL 2.1 or later |
+| ZXing | Apache 2.0 |
+| hls.js, mpegts.js | Apache 2.0 |
+| qrcode-generator | MIT |
+| Google Play services (Cast) | Google's own terms |
+
+**In this repository**, issues, pull requests and discussions that name, link to or recommend providers, playlists or other sources are closed. Screenshots and examples only use made-up titles.
+
 ## Known bugs and beta features
 
 StreamMe is tested a lot, but not on every device. This list shows what's known to be wrong right now, what you can do until it's fixed, and which features are still new enough to count as beta. Found something else? [Open an issue](https://github.com/Xebilon/reelbox-android/issues) and add *Copy diagnostics* (Settings → App).
 
 ### Known bugs
 
-Found while testing 2.1 on real devices. The fixes are ready and come with **2.1a**.
+None known right now. These were found while testing 2.1 on real devices, and are fixed in **2.1a**:
 
-| What happens | What to do for now | Fixed in |
-|---|---|---|
-| **Trailer opens the wrong video.** The trailer link that comes with a film from the provider can point at another video (for example something else with *Harry Potter* in it). | Search YouTube yourself for the title, the year and "trailer", or turn off *Watch trailer*. | 2.1a: YouTube searches for the title, the year and "trailer", and every film and series gets the button |
-| **"You're offline" shows although you're online**, usually after StreamMe has been in the background for a while. | It's only a notice; everything still works. Switch to another app and back, or turn off *Offline notice* in Settings → Features. | 2.1a: StreamMe first checks that your provider really can't be reached, and takes the notice away as soon as anything gets through |
-| **Search needs the same spaces as the name:** *tv4* doesn't find *TV 4*. Voice search often leaves the spaces out. | Type or say it with a space (*TV 4*), or fewer letters (*tv*). | 2.1a: spaces, dashes and dots don't count, so *tv4* finds both *TV4* and *TV 4* |
-| **A channel says "No guide info" on every version**, while the version list says *guide from another version*. Usually your provider simply has no guide for that channel; the label promised more than it could know. | Add your own guide (XMLTV) for such channels in Settings → Live TV and guide. | 2.1a: the version list shows which versions really have a guide, and the info box says when none has one |
+| What happened | Fixed in 2.1a |
+|---|---|
+| **Trailer opened the wrong video.** The trailer link that came with a film from the provider could point at another video. | YouTube searches for the title, the year and "trailer", and every film and series has the button. |
+| **"You're offline" showed although you were online**, usually after StreamMe had been in the background. | StreamMe first checks that your provider really can't be reached, and takes the notice away as soon as anything gets through. |
+| **Search needed the same spaces as the name:** *tv4* didn't find *TV 4*. Voice search often leaves the spaces out. | Spaces, dashes and dots don't count, so *tv4* finds both *TV4* and *TV 4*. |
+| **A channel version said "No guide info"** while another version of it had a guide. | Each version asks the others in turn until one has listings, in the list, the TV guide and the player, and remembers which one worked. The version list shows which versions really have a guide, and StreamMe tells you once when channels have none: you can add a guide of your own (XMLTV). |
 
 ### Beta features
 
@@ -285,7 +315,7 @@ Confirmed on real devices, and no longer beta: **sound with the screen off**, **
 | **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
 | **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
 | **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
-| **Watch trailer** (new in 2.1) | See *Known bugs*: in 2.1 it can open the wrong video. It needs the YouTube app. | Turn off *Watch trailer*. |
+| **Watch trailer** (new in 2.1, a YouTube search since 2.1a) | YouTube picks the results, so a film with a common name can show other trailers too. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
 | **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
 | **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
 | **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |

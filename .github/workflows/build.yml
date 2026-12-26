@@ -3,10 +3,12 @@ name: Build StreamMe APK
 on:
   push:
     branches: [main]
-    # a change to the README, the docs or the screenshots alone doesn't make a new release
+    # a change to the README, the docs, the terms, the licence or the screenshots alone doesn't make a new release
     paths-ignore:
       - 'README.md'
       - 'docs/**'
+      - 'TERMS.md'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:
