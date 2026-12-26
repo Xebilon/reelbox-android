@@ -1277,7 +1277,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const fmtNum = n => Number(n || 0).toLocaleString();
+// dates, times and numbers in English, the way the device's region writes them (a 24-hour clock in Sweden)
+const LOC = (() => { const r = (String(navigator.language || '').split('-')[1] || '').toUpperCase(); try { return r ? new Intl.DateTimeFormat('en-' + r).resolvedOptions().locale : 'en-GB'; } catch { return 'en-GB'; } })();
+const fmtNum = n => Number(n || 0).toLocaleString(LOC);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const eu = encodeURIComponent;
 const arr = x => Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []);
@@ -1286,8 +1288,8 @@ const hue = s => hashStr(String(s)) % 360;
 const extOf = url => { const m = String(url).split(/[?#]/)[0].match(/\.([a-z0-9]{2,5})$/i); return m ? m[1].toLowerCase() : ''; };
 const fmtTime = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const fmtBytes = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(1) + ' GB';
-const fmtDate = ts => { const n = +ts; if (!n) return 'Never'; return new Date(n * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
-const fmtClock = ms => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const fmtDate = ts => { const n = +ts; if (!n) return 'Never'; return new Date(n * 1000).toLocaleDateString(LOC, { year: 'numeric', month: 'short', day: 'numeric' }); };
+const fmtClock = ms => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 48) return h + ' h ago'; return Math.round(h / 24) + ' days ago'; };
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const idle = fn => (window.requestIdleCallback || (f => setTimeout(f, 800)))(fn);
@@ -2320,7 +2322,7 @@ const Countries = (() => {
   const save = v => { store.set(key(), v); memoKey = ''; };
   function label(code) {
     if (GROUP[code]) return tr(GROUP[code]);
-    try { return new Intl.DisplayNames([uiLang() === 'sv' ? 'sv' : 'en'], { type: 'region' }).of(code) || code; } catch { return code; }
+    try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code; } catch { return code; }
   }
   function allows(catId, lib) { const c = get(); if (!c || !Feat.on('countries')) return true; const code = codeOf(catId, lib || LIB); return code === 'OTHER' ? !!c.other : c.on.includes(code); }
   function stats(lib = LIB) {
@@ -2335,7 +2337,7 @@ const Countries = (() => {
   }
   const worthAsking = () => !S.fileMode && LIB && LIB.allItems && LIB.allItems.live.length >= 1500;
   function guess(st) {
-    const region = (String(navigator.language || '').split('-')[1] || (uiLang() === 'sv' ? 'SE' : '')).toUpperCase();
+    const region = (String(navigator.language || '').split('-')[1] || (/^sv\b/i.test(navigator.language || '') ? 'SE' : '')).toUpperCase();
     const out = st.filter(x => x.code === region || (x.code === 'NORDIC' && ['SE', 'NO', 'DK', 'FI', 'IS'].includes(region))).map(x => x.code);
     return out;
   }
@@ -2775,7 +2777,7 @@ const EpWatch = {
 
 function dayLabel(ms) {
   const d = new Date(ms), diff = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400e3);
-  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : diff === -1 ? 'Tomorrow' : d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'short' });
 }
 // fetch EPG for rows as they scroll into view, then redraw just that row's guide part
 function watchEpg(box, root, rowSel, limit, draw) {
@@ -3642,7 +3644,7 @@ function fillGuide() {
   const list = itemsFor('live', R.state.guide.cat);
   R.guidePos = isListCat(R.state.guide.cat) ? new Map(list.map((c, j) => [c, j + 1])) : null;
   R.guideList = list; R.guideMode = guideMode();
-  $('#gdDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#gdDate').textContent = new Date().toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
   if (!list.length) { body.innerHTML = '<div class="empty small">No channels in this category.</div>'; return; }
   if (R.guideMode === 'grid') {
     const T0 = Math.floor(nowMs() / 1800e3) * 1800e3 + (R.guideOff || 0) * 3600e3, T1 = T0 + GUIDE.HOURS * 3600e3, W = GUIDE.HOURS * 60 * GUIDE.PX;
@@ -3786,631 +3788,10 @@ function setSearch(q) {
    ===================================================================== */
 const prefs = () => Object.assign({ subSize: 'm', subBg: 'shadow', startWith: 'home', audioLang: '', subLang: '' }, store.get('prefs', {}));
 
-/* =====================================================================
-   SWEDISH INTERFACE — interface text is translated as it appears; titles, channels and categories are left alone
-   ===================================================================== */
-const SV = {
-  'Storage': 'Lagring', 'Working it out…': 'Räknar…', 'Pictures': 'Bilder', 'Manage': 'Hantera', 'Free space': 'Ledigt utrymme', 'Clearing pictures frees space; they load again as you browse.': 'Att rensa bilder frigör utrymme; de laddas igen när du bläddrar.',
-  'This browser keeps': 'Webbläsaren sparar', 'for StreamMe (your library, so it opens quickly).': 'för StreamMe (ditt bibliotek, så att det öppnas snabbt).', 'Pictures cleared': 'Bilderna är rensade',
-  'Stream info': 'Strömninfo', 'Show stream info': 'Visa strömninfo', 'Player': 'Spelare', 'Browser': 'Webbläsare', 'Picture': 'Bild', 'Bitrate': 'Bithastighet', 'Codecs': 'Kodekar', 'Dropped frames': 'Tappade bildrutor', 'Buffered': 'Buffrat',
-  'Add to a list…': 'Lägg till i en lista…', 'Add to a list': 'Lägg till i en lista', 'New list, e.g. Sport': 'Ny lista, t.ex. Sport', 'Create': 'Skapa', 'Added to': 'Tillagd i', 'Removed from': 'Borttagen från', 'My channels': 'Mina kanaler',
-  'Edit list': 'Redigera lista', 'Move channels up or down. Number keys and channel up/down follow this order.': 'Flytta kanaler upp eller ner. Sifferknappar och kanal upp/ner följer den här ordningen.', 'Delete list': 'Ta bort lista', 'List deleted': 'Listan är borttagen',
-  'No channels in this list yet.': 'Inga kanaler i listan än.', 'New channel list': 'Ny kanallista', 'Give it a name, then add channels from their menu (hold a channel, right-click it or press Menu).': 'Ge den ett namn och lägg sedan till kanaler från deras meny (håll in en kanal, högerklicka eller tryck på Meny).',
-  'e.g. Sport': 't.ex. Sport', 'List created': 'Listan är skapad', 'New list': 'Ny lista',
-  'Channel versions': 'Kanalversioner', 'When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.': 'När en kanal finns i flera versioner (HD, HEVC, SD…) visas den som en rad och den bästa spelas.',
-  'HD first': 'HD först', 'HEVC first': 'HEVC först', 'guide from another version': 'tablå från en annan version', 'Pick the version this channel plays. StreamMe remembers it.': 'Välj vilken version kanalen spelar. StreamMe kommer ihåg det.',
-  'No.': 'Nr', 'Choose automatically': 'Välj automatiskt', 'Add to Favorites': 'Lägg till i Favoriter', 'Remove from Favorites': 'Ta bort från Favoriter', 'Added to Favorites': 'Tillagd i Favoriter', 'Removed from Favorites': 'Borttagen från Favoriter',
-  'Download': 'Ladda ner', 'Downloads': 'Nedladdningar', 'Downloaded': 'Nedladdad', 'Downloading': 'Laddar ner', 'Waiting to download': 'Väntar på att laddas ner', 'Waiting for the network…': 'Väntar på nätverket…', 'Download failed': 'Nedladdningen misslyckades', 'The file is gone': 'Filen finns inte längre',
-  'Couldn’t start the download': 'Kunde inte starta nedladdningen', 'Saved for later: it downloads when you’re on Wi-Fi': 'Sparad till senare: den laddas ner när du är på wifi', 'Downloading. Your account allows one stream, so streaming waits until it’s done.': 'Laddar ner. Ditt konto tillåter en ström, så streaming får vänta tills den är klar.',
-  'Your account allows one stream at a time, so streaming waits while something downloads.': 'Ditt konto tillåter en ström åt gången, så streaming får vänta medan något laddas ner.', 'Nothing downloaded yet.': 'Inget nedladdat än.', 'Use Download on a film or an episode to watch it without a connection.': 'Tryck på Ladda ner på en film eller ett avsnitt för att se den utan uppkoppling.',
-  'Delete this download?': 'Ta bort nedladdningen?', 'Stop this download?': 'Stoppa nedladdningen?', 'Stop': 'Stoppa', 'Deleted': 'Borttagen', 'title': 'titel', 'titles': 'titlar', 'free': 'ledigt', 'of': 'av',
-  'Sound with the screen off': 'Ljud med skärmen av', 'Keeps the sound playing when the screen turns off or you switch apps, with play and pause on the lock screen and from Bluetooth headphones. Good for news, radio and music channels.': 'Ljudet fortsätter när skärmen släcks eller du byter app, med spela och paus på låsskärmen och från Bluetooth-hörlurar. Bra för nyheter, radio och musikkanaler.',
-  'Over mobile data': 'Via mobildata',
-  'Mobile data saver': 'Mobildatasparare', 'On mobile data: Full HD before 4K, a question before a 4K film, and smaller pictures.': 'På mobildata: Full HD före 4K, en fråga före en 4K-film och mindre bilder.', 'On': 'På',
-  'Help': 'Hjälp', "If something doesn't work, copy a short report to send along. It has no passwords or account names.": 'Om något inte fungerar kan du kopiera en kort rapport och skicka med. Den innehåller inga lösenord eller kontonamn.',
-  'Copy diagnostics': 'Kopiera felsökningsinfo', 'Diagnostics': 'Felsökningsinfo', "Send this along when something doesn't work. It has no passwords, user names or server addresses.": 'Skicka med det här när något inte fungerar. Det innehåller inga lösenord, användarnamn eller serveradresser.',
-  'Copy': 'Kopiera', 'Copied': 'Kopierat', 'Diagnostics copied': 'Felsökningsinfo kopierad', 'Select the text and copy it': 'Markera texten och kopiera den',
-  'Which countries do you watch?': 'Vilka länders kanaler tittar du på?', 'Channel countries': 'Kanalländer', 'Find a country': 'Hitta ett land', 'Show all channels': 'Visa alla kanaler', 'All channels are shown': 'Alla kanaler visas',
-  'All countries': 'Alla länder', 'other channels': 'övriga kanaler', 'Other channels (no country found)': 'Övriga kanaler (inget land hittades)', 'Nordic': 'Norden', 'Arabic': 'Arabiska', 'Latin America': 'Latinamerika', 'Ex-Yugoslavia': 'Före detta Jugoslavien', 'Africa': 'Afrika', 'Asia': 'Asien', 'Kurdish': 'Kurdiska', 'Caribbean': 'Karibien', 'Other channels': 'Övriga kanaler',
-  'Customize Home': 'Anpassa Hem', 'Customize': 'Anpassa', 'Home screen': 'Hemskärmen', 'Show, hide and order the rows on Home.': 'Visa, dölj och ordna raderna på Hem.', 'Show or hide rows, and move them up or down. Each profile has its own Home.': 'Visa eller dölj rader och flytta dem upp eller ner. Varje profil har sitt eget Hem.',
-  'Featured banner': 'Utvald banner', 'Shown': 'Visas', 'Move up': 'Flytta upp', 'Move down': 'Flytta ner', 'Done': 'Klar', 'Reset': 'Återställ',
-  'On now and your channels': 'Sänds nu och dina kanaler', 'Collections': 'Samlingar', 'From Netflix, Disney+ and more': 'Från Netflix, Disney+ med flera', 'Genres and categories': 'Genrer och kategorier', 'Because you watched': 'Eftersom du såg',
-  "You're on mobile data": 'Du använder mobildata', 'Play Full HD': 'Spela i Full HD', 'Play 4K anyway': 'Spela 4K ändå', 'This is a 4K version. 4K uses about 7 GB an hour, Full HD about 3 GB.': 'Det här är en 4K-version. 4K använder cirka 7 GB i timmen, Full HD cirka 3 GB.',
-  'Search…': 'Sök…', 'Profile': 'Profil', 'Profile and settings': 'Profil och inställningar', 'What’s new': 'Nyheter', 'Install now': 'Installera nu', 'Later': 'Senare',
-  "Allow StreamMe to install apps, then press Install again.": "Tillåt StreamMe att installera appar och tryck sedan på Installera igen.",
-  "Backup saved to your downloads": "Säkerhetskopian sparades i Hämtade filer",
-  "Couldn’t load this episode": "Kunde inte läsa in avsnittet",
-  "Couldn’t start the player": "Kunde inte starta spelaren",
-  "Couldn’t start the update": "Kunde inte starta uppdateringen",
-  "Filled in from your playlist link": "Ifyllt från din spellistelänk",
-  "Hidden. Show hidden titles again in Settings.": "Dold. Visa dolda titlar igen i Inställningar.",
-  "Joined. They’re one card now.": "Sammanslagna. De är ett kort nu.",
-  "Library updated": "Biblioteket är uppdaterat",
-  "Link copied — paste it into VLC": "Länken är kopierad – klistra in den i VLC",
-  "PIN changed": "PIN-koden är ändrad",
-  "PIN removed — locked categories are visible again": "PIN-koden är borttagen – låsta kategorier syns igen",
-  "Saved — applies to the next channel you open": "Sparat – gäller nästa kanal du öppnar",
-  "Split. This version has its own card now.": "Uppdelad. Den här versionen har ett eget kort nu.",
-  "That file isn’t a StreamMe backup": "Filen är ingen StreamMe-säkerhetskopia",
-  "The PINs didn’t match — try again": "PIN-koderna stämde inte – försök igen",
-  "The secure address didn’t answer, so the normal one stays": "Den säkra adressen svarade inte, så den vanliga används",
-  "The update download failed. Try again later.": "Nedladdningen av uppdateringen misslyckades. Försök igen senare.",
-  "This channel is no longer available": "Kanalen finns inte längre",
-  "This movie is no longer available": "Filmen finns inte längre",
-  "This series is no longer available": "Serien finns inte längre",
-  "This title is no longer available": "Titeln finns inte längre",
-  "Use 4 to 8 digits": "Använd 4 till 8 siffror",
-  "Watch history cleared": "Tittarhistoriken är rensad",
-  "Backup addresses saved": "Reservadresserna sparades",
-  "Backup addresses removed": "Reservadresserna togs bort",
-  "Add movies and series with the": "Lägg till filmer och serier med",
-  "on any poster and they’ll show up here.": "på valfri affisch så visas de här.",
-  "Copy the stream link": "Kopiera strömlänken",
-  "Couldn’t load the episodes.": "Kunde inte läsa in avsnitten.",
-  "Favorite": "Favorit",
-  "Find a category": "Hitta en kategori",
-  "In VLC choose": "I VLC väljer du",
-  "It isn’t available when you open a playlist file.": "Det finns inte när du öppnar en spellistefil.",
-  "Name from your provider": "Namn från din leverantör",
-  "No channels in this category.": "Inga kanaler i den här kategorin.",
-  "No episodes available.": "Inga avsnitt finns.",
-  "No matching titles.": "Inga matchande titlar.",
-  "No programme info · select to watch": "Ingen programinfo · välj för att titta",
-  "Nothing found. The guide only covers the next day or so.": "Inget hittades. Guiden täcker bara ungefär det närmaste dygnet.",
-  "Nothing played yet.": "Inget spelat än.",
-  "Open in VLC": "Öppna i VLC",
-  "Opens straight in VLC if it’s your default player. Also works in mpv, PotPlayer, IINA and Kodi.": "Öppnas direkt i VLC om det är din standardspelare. Fungerar även i mpv, PotPlayer, IINA och Kodi.",
-  "Paste the link and press": "Klistra in länken och tryck på",
-  "Replay available": "Repris finns",
-  "Search titles": "Sök titlar",
-  "Stream link": "Strömlänk",
-  "StreamMe can’t play": "StreamMe kan inte spela",
-  "StreamMe home": "StreamMe start",
-  "The link is already copied to your clipboard.": "Länken är redan kopierad till urklipp.",
-  "This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.": "Filmen har Dolby- eller DTS-ljud, som Chrome inte kan spela. Microsoft Edge spelar det, eller öppna den i VLC.",
-  "Up next": "Härnäst",
-  "What’s on now and next shows here. Type a channel number to jump straight to it.": "Vad som sänds nu och sedan visas här. Skriv ett kanalnummer för att hoppa direkt dit.",
-  "files. Copy the link, then in VLC choose": "-filer. Kopiera länken och välj sedan i VLC",
-  "Media → Open Network Stream": "Media → Öppna nätverksström",
-  "(Ctrl+N) and paste.": "(Ctrl+N) och klistra in.",
-  "↑ ↓ switch channels · F fullscreen · M mute · type a number to jump": "↑ ↓ byt kanal · F helskärm · M ljud av · skriv ett nummer för att hoppa",
-  "Save as playlist file": "Spara som spellistefil",
-  "Open in VLC or another app": "Öppna i VLC eller en annan app",
-  "Couldn’t copy the link": "Kunde inte kopiera länken",
-  "Couldn’t copy — select the link and press Ctrl+C": "Kunde inte kopiera – markera länken och tryck Ctrl+C",
-  "Couldn’t reach the server. Check the server address and your internet connection. If the address is right, the server may block requests from browser pages — use “Open an M3U file” below instead.": "Kunde inte nå servern. Kontrollera serveradressen och din internetanslutning. Om adressen stämmer kan servern blockera förfrågningar från webbsidor – använd ”Öppna en M3U-fil” nedan i stället.",
-  "Enter both your username and password.": "Ange både användarnamn och lösenord.",
-  "Hide password": "Dölj lösenord",
-  "Its video or audio format isn’t supported here. Microsoft Edge on Windows plays more formats (including Dolby audio) — or open it in VLC.": "Video- eller ljudformatet stöds inte här. Microsoft Edge på Windows spelar fler format (även Dolby-ljud) – eller öppna i VLC.",
-  "Player component didn’t load": "Spelarkomponenten lästes inte in",
-  "Something went wrong while playing.": "Något gick fel under uppspelningen.",
-  "Something went wrong.": "Något gick fel.",
-  "Streaming this format needs a small player library from the internet (cdn.jsdelivr.net). Check your connection, or open the stream in VLC.": "Det här formatet behöver ett litet spelarbibliotek från internet (cdn.jsdelivr.net). Kontrollera anslutningen eller öppna strömmen i VLC.",
-  "That doesn’t look like a playlist. Check your username and password.": "Det ser inte ut som en spellista. Kontrollera användarnamn och lösenord.",
-  "The playlist came back empty. That usually means a wrong username or password, or an expired account.": "Spellistan var tom. Det betyder oftast fel användarnamn eller lösenord, eller ett utgånget konto.",
-  "The server didn’t answer, the stream is offline, or it doesn’t allow playback inside a browser. You can still open it in VLC.": "Servern svarade inte, strömmen är nere eller tillåter inte uppspelning i webbläsaren. Du kan fortfarande öppna den i VLC.",
-  "Wrong username or password. Check them and try again.": "Fel användarnamn eller lösenord. Kontrollera dem och försök igen.",
-  "Your account works, but the server returned no channels or titles.": "Ditt konto fungerar, men servern skickade inga kanaler eller titlar.",
-  "Your server also offers an encrypted (https) address. It hides what you watch from your network. If videos stop playing, switch back.": "Din server har också en krypterad adress (https). Den döljer vad du tittar på för ditt nätverk. Byt tillbaka om videor slutar spela.",
-  "Interface language": "Språk i appen",
-  "Automatic": "Automatiskt",
-  "Previous (P)": "Föregående (P)",
-  "Next (N)": "Nästa (N)",
-  "Play now": "Spela nu",
-  "Cinema recording": "Biofilmad",
-  "Change": "Byt",
-  "Edit profiles": "Redigera profiler",
-  "Who is watching?": "Vem tittar?",
-  "Search for a channel": "Sök en kanal",
-  'Home': 'Hem', 'Live TV': 'Live-TV', 'TV Guide': 'TV-guide', 'Movies': 'Filmer', 'Series': 'Serier', 'My List': 'Min lista', 'Settings': 'Inställningar',
-  'Search': 'Sök', 'Search movies, series and channels': 'Sök filmer, serier och kanaler', 'Clear search': 'Rensa sökning', 'Search by voice': 'Sök med rösten',
-  'Your world. Your next obsession.': 'Din värld. Din nästa besatthet.', 'Use the details from your IPTV provider.': 'Använd uppgifterna från din IPTV-leverantör.',
-  'Server': 'Server', 'Username': 'Användarnamn', 'Password': 'Lösenord', 'Show password': 'Visa lösenord', 'Sign in': 'Logga in', 'Sign out': 'Logga ut',
-  'Remember me on this computer': 'Kom ihåg mig på den här datorn', 'Have a playlist file instead?': 'Har du en spellistefil i stället?', 'Open an M3U file': 'Öppna en M3U-fil',
-  'Tip: paste your full playlist link (the one with': 'Tips: klistra in hela spellistelänken (den med', ') into Server and the rest fills in by itself.': ') i Server så fylls resten i av sig själv.',
-  'Connecting to server': 'Ansluter till servern', 'Checking your account': 'Kontrollerar ditt konto', 'Building your library': 'Bygger ditt bibliotek', 'Getting things ready': 'Gör i ordning',
-  'The first load can take a moment for big libraries. After that it opens instantly.': 'Första gången kan ta en stund för stora bibliotek. Sedan öppnas det direkt.',
-  'Continue watching': 'Fortsätt titta', 'On now': 'Sänds nu', 'Recently added': 'Nyligen tillagt', 'Top rated': 'Högst betyg', 'Top rated movies': 'Filmer med högst betyg', 'Top rated series': 'Serier med högst betyg',
-  'New episodes this week': 'Nya avsnitt den här veckan', 'Favorite channels': 'Favoritkanaler', 'Recently watched channels': 'Nyligen sedda kanaler', 'Last played': 'Senast spelat',
-  'See all ›': 'Visa alla ›', 'Scroll left': 'Bläddra vänster', 'Scroll right': 'Bläddra höger', 'More info': 'Mer info', 'Play': 'Spela', 'Episodes': 'Avsnitt', 'Trailer': 'Trailer',
-  'Featured series': 'Utvald serie', 'Featured movie': 'Utvald film', 'New movie': 'Ny film', 'Movie': 'Film', 'Copy link': 'Kopiera länk', 'Copy link for VLC': 'Kopiera länk för VLC',
-  'Add to My List': 'Lägg till i Min lista', 'Remove from My List': 'Ta bort från Min lista', 'Added to My List': 'Tillagd i Min lista', 'Removed from My List': 'Borttagen från Min lista', 'In My List': 'I Min lista',
-  'Watched': 'Sedd', 'New episodes': 'Nya avsnitt', 'Mark as watched': 'Markera som sedd', 'Mark as unwatched': 'Markera som osedd', 'Marked as watched': 'Markerad som sedd', 'Marked as unwatched': 'Markerad som osedd',
-  'Remove from Continue watching': 'Ta bort från Fortsätt titta', 'Removed from Continue watching': 'Borttagen från Fortsätt titta', 'Hide this title': 'Dölj den här titeln', 'Details': 'Detaljer',
-  'Versions': 'Versioner', 'Pick the version to play. The full name from your provider is shown for each.': 'Välj version att spela. Det fullständiga namnet från din leverantör visas för varje.',
-  'Not the same movie?': 'Inte samma film?', 'Not the same series?': 'Inte samma serie?', 'Same movie as…': 'Samma film som…', 'Same series as…': 'Samma serie som…',
-  'More like this': 'Mer som detta', 'Original title:': 'Originaltitel:', 'Cast:': 'Skådespelare:', 'Created by:': 'Skapad av:', 'Director:': 'Regi:', 'Genre:': 'Genre:',
-  'Categories': 'Kategorier', 'Category': 'Kategori', 'All': 'Alla', 'All channels': 'Alla kanaler', 'All movies': 'Alla filmer', 'All series': 'Alla serier', 'Favorites': 'Favoriter', 'Recently watched': 'Nyligen sedda',
-  'Movie categories': 'Filmkategorier', 'Series categories': 'Seriekategorier', 'Channel categories': 'Kanalkategorier', 'Search categories': 'Sök kategorier', 'Pinned': 'Fästa',
-  'Pin to the quick bar': 'Fäst i snabbraden', 'Unpin': 'Lossa', 'Hide everywhere': 'Dölj överallt', 'Show again': 'Visa igen', 'Lock with your PIN': 'Lås med din PIN-kod', 'hide everywhere': 'dölj överallt', 'pin to the quick bar ·': 'fäst i snabbraden ·',
-  'Filters': 'Filter', 'Surprise me': 'Överraska mig', 'Another one': 'En till', 'Language': 'Språk', 'Quality': 'Kvalitet', 'Years': 'År', 'Rating': 'Betyg', 'Service': 'Tjänst', 'Show': 'Visa', 'Not watched': 'Inte sedda',
-  'Clear filters': 'Rensa filter', 'Older': 'Äldre', 'Swedish': 'Svenska', 'Swedish speech': 'Svenskt tal', 'Swedish subtitles': 'Svensk text', 'English': 'Engelska', 'Nordic': 'Nordiskt', 'Any': 'Alla',
-  'Sort': 'Sortera', 'A–Z': 'A–Ö', 'Default order': 'Standardordning',
-  'Channels': 'Kanaler', 'Filter channels': 'Filtrera kanaler', 'Pick a channel to start watching': 'Välj en kanal för att börja titta', 'Choose a channel': 'Välj en kanal', 'Last channel': 'Senaste kanal',
-  'Watch': 'Se', 'Replay': 'Repris', 'Start over': 'Börja om', 'NOW': 'NU', 'NEXT': 'SEDAN', 'LATER': 'SENARE', 'LIVE': 'LIVE', 'Now': 'Nu', 'No programme guide for this channel.': 'Ingen tablå för den här kanalen.',
-  'No guide info': 'Ingen tablå', 'Untitled': 'Utan titel', 'Next': 'Sedan', 'No programme info': 'Ingen programinfo', 'Search programmes, e.g. football': 'Sök program, t.ex. fotboll', 'Search the TV Guide': 'Sök i TV-guiden', '‹ Earlier': '‹ Tidigare', 'Later ›': 'Senare ›', 'Close': 'Stäng',
-  'Remind me': 'Påminn mig', 'Reminder set': 'Påminnelse satt', 'Reminders': 'Påminnelser', 'Remove': 'Ta bort', 'Play from the start': 'Spela från början', 'Today': 'Idag', 'Yesterday': 'Igår', 'Tomorrow': 'Imorgon',
-  'Recorded programmes from the last 3 days. Pick one to watch it from the start.': 'Inspelade program från de senaste 3 dagarna. Välj ett för att se det från början.', 'No recorded programmes found for this channel.': 'Inga inspelade program hittades för den här kanalen.',
-  'Profiles': 'Profiler', 'Manage profiles': 'Hantera profiler', 'Add profile': 'Lägg till profil', 'New profile': 'Ny profil', 'Edit profile': 'Redigera profil', 'Edit': 'Redigera', 'Delete': 'Ta bort', 'Name': 'Namn', 'Colour': 'Färg', 'Save': 'Spara', 'Cancel': 'Avbryt', 'OK': 'OK',
-  'Kids profile (only children’s categories)': 'Barnprofil (bara barnkategorier)', 'Kids': 'Barn', 'Preferred version': 'Föredragen version', 'Same as in Settings': 'Samma som i Inställningar', 'Who’s watching?': 'Vem tittar?',
-  'Each profile has its own My List, history, Continue watching and categories. Kids profiles only show children’s categories.': 'Varje profil har sin egen Min lista, historik, Fortsätt titta och kategorier. Barnprofiler visar bara barnkategorier.',
-  'Account': 'Konto', 'Status': 'Status', 'Expires': 'Går ut', 'Connections': 'Anslutningar', 'Library': 'Bibliotek', 'Updated': 'Uppdaterat', 'Refresh library': 'Uppdatera biblioteket', 'Updating library…': 'Uppdaterar biblioteket…',
-  'Live TV stream format': 'Strömformat för live-TV', 'Automatic (recommended)': 'Automatiskt (rekommenderas)', 'The most compatible format for browsers.': 'Det mest kompatibla formatet för webbläsare.',
-  'Uses HLS when your provider allows it and switches to MPEG-TS by itself if a channel won’t start.': 'Använder HLS när leverantören tillåter det och byter själv till MPEG-TS om en kanal inte startar.',
-  'A little less delay. Needs your provider to allow browser playback.': 'Lite kortare fördröjning. Kräver att leverantören tillåter uppspelning i webbläsaren.',
-  'Subtitles': 'Undertexter', 'Size': 'Storlek', 'Background': 'Bakgrund', 'Small': 'Liten', 'Normal': 'Normal', 'Large': 'Stor', 'Extra large': 'Extra stor', 'None': 'Ingen', 'Shadow': 'Skugga', 'Dark box': 'Mörk ruta',
-  'When StreamMe starts': 'När StreamMe startar', 'Text size': 'Textstorlek',   'When a title exists in several versions (languages, 4K…).': 'När en titel finns i flera versioner (språk, 4K…).', 'Ask me': 'Fråga mig', 'My preferred version': 'Min föredragna version', 'Best (4K)': 'Bäst (4K)', 'Full HD': 'Full HD',
-  'Merging': 'Sammanslagning', 'One card per title': 'Ett kort per titel', 'Every version separately': 'Varje version för sig', 'Hidden': 'Dolda', 'Show them again': 'Visa dem igen',
-  'Backup server addresses': 'Reservadresser till servern', 'Many providers give you a second address. If your main server stops answering, StreamMe switches by itself. One address per line.': 'Många leverantörer ger dig en andra adress. Om huvudservern slutar svara byter StreamMe själv. En adress per rad.',
-  'Backup': 'Säkerhetskopia', 'Save backup': 'Spara säkerhetskopia', 'Restore from file': 'Återställ från fil', 'Save your profiles, My List, history, categories, reminders and settings to a file, and bring them back on another device.': 'Spara profiler, Min lista, historik, kategorier, påminnelser och inställningar i en fil, och ta med dem till en annan enhet.',
-  'Secure connection': 'Säker anslutning', 'Secure (https)': 'Säker (https)', 'App': 'App', 'Check for updates': 'Sök efter uppdateringar', 'Install': 'Installera', 'Change': 'Byt',
-  'Parental lock': 'Föräldralås', 'Set a PIN': 'Välj en PIN-kod', 'Change PIN': 'Byt PIN-kod', 'Remove PIN': 'Ta bort PIN-kod', 'PIN': 'PIN-kod', 'Enter your PIN': 'Ange din PIN-kod', 'Choose a PIN': 'Välj en PIN-kod', 'Choose a new PIN': 'Välj en ny PIN-kod', 'Type the PIN again': 'Skriv PIN-koden igen',
-  'Needed to see or change locked categories.': 'Behövs för att se eller ändra låsta kategorier.', 'Needed to leave a kids profile.': 'Behövs för att lämna en barnprofil.', 'Wrong PIN': 'Fel PIN-kod',
-  'Set a PIN to hide adult categories (found automatically) and any others you choose. They stay hidden until the PIN is entered.': 'Välj en PIN-kod för att dölja vuxenkategorier (hittas automatiskt) och andra du väljer. De är dolda tills PIN-koden anges.',
-  'Unlock locked categories': 'Lås upp låsta kategorier', 'Lock categories again': 'Lås kategorierna igen',
-  'Watch history': 'Tittarhistorik', 'Clear watch history': 'Rensa tittarhistorik', 'Clear history': 'Rensa historik',
-  'Resume positions, Continue watching and Last played are stored only in this browser.': 'Var du slutade, Fortsätt titta och Senast spelat sparas bara i den här webbläsaren.',
-'Svenska': 'Svenska',
-  'Audio': 'Ljud', 'Audio track': 'Ljudspår', 'Off': 'Av', 'Speed': 'Hastighet', 'Sleep timer': 'Insomningstimer', 'Speed and sleep timer': 'Hastighet och insomningstimer',
-  'Back (Esc)': 'Tillbaka (Esc)', 'Back': 'Tillbaka', 'Close (Esc)': 'Stäng (Esc)', 'Back 10 seconds (←)': 'Bakåt 10 sekunder (←)', 'Forward 10 seconds (→)': 'Framåt 10 sekunder (→)',
-  'Play / Pause (Space)': 'Spela / Paus (mellanslag)', 'Mute (M)': 'Ljud av (M)', 'Volume': 'Volym', 'Fullscreen (F)': 'Helskärm (F)', 'Picture in picture': 'Bild-i-bild', 'Copy stream link': 'Kopiera strömlänk', 'Subtitles (C)': 'Undertexter (C)',
-  'Next episode (N)': 'Nästa avsnitt (N)', 'Previous episode (P)': 'Föregående avsnitt (P)', 'Next channel (↓ / N)': 'Nästa kanal (↓ / N)', 'Previous channel (↑ / P)': 'Föregående kanal (↑ / P)',
-  'Try again': 'Försök igen', 'Saved': 'Sparat', 'Hide for today': 'Dölj för idag', 'Try fewer words or a different spelling.': 'Prova färre ord eller en annan stavning.',
-  'Showing the first 60. Keep typing to narrow it down.': 'Visar de första 60. Skriv mer för att begränsa.', 'Live channels': 'Live-kanaler', 'Recent searches': 'Senaste sökningar', 'Clear': 'Rensa',
-  'No exact matches — showing close spellings.': 'Inga exakta träffar – visar liknande stavningar.', 'Your account is busy': 'Ditt konto används redan', 'Couldn’t load this stream': 'Kunde inte läsa in strömmen',
-  'This video can’t play in this browser': 'Videon kan inte spelas i den här webbläsaren', 'Playback stopped': 'Uppspelningen stoppades', 'Open in VLC or another app': 'Öppna i VLC eller en annan app',
-  'You have the newest version': 'Du har den senaste versionen', 'Downloading the update…': 'Laddar ner uppdateringen…', 'Backup restored': 'Säkerhetskopian är återställd', 'Restore backup?': 'Återställa säkerhetskopia?', 'Restore': 'Återställ',
-  'Reminder removed': 'Påminnelse borttagen', 'Hidden titles are back': 'Dolda titlar är tillbaka', 'Locked categories are hidden again': 'Låsta kategorier är dolda igen', 'Unlocked until you close StreamMe': 'Upplåst tills du stänger StreamMe',
-  'Nothing to suggest yet': 'Inget att föreslå än', 'Using a secure connection': 'Använder säker anslutning', 'Back to the normal connection': 'Tillbaka till vanlig anslutning', 'Starting…': 'Startar…', 'Loading…': 'Läser in…',
-  'Sleep timer off': 'Insomningstimer av', 'End of this movie': 'Slutet av filmen', 'End of this episode': 'Slutet av avsnittet', '15 minutes': '15 minuter', '30 minutes': '30 minuter', '60 minutes': '60 minuter', '90 minutes': '90 minuter', '45 minutes': '45 minuter'
-};
-/* 2.0: settings sections and feature switches */
-for (const [k, v] of Object.entries({
-  'Player, picture and sound': 'Spelare, bild och ljud', 'Picture, subtitles, languages and the buttons in the player': 'Bild, undertexter, språk och knapparna i spelaren',
-  'Live TV and guide': 'Live-TV och TV-guide', 'Stream format, countries, channel versions and the guide': 'Strömformat, länder, kanalversioner och TV-guiden',
-  'Films and series': 'Filmer och serier', 'Versions, merging and hidden titles': 'Versioner, sammanslagning och dolda titlar',
-  'Home and search': 'Hem och sök', 'Home rows, the banner, voice search and where StreamMe starts': 'Raderna på Hem, bannern, röstsök och var StreamMe startar',
-  'Downloads and data': 'Nedladdningar och data', 'Downloads, mobile data and storage': 'Nedladdningar, mobildata och lagring',
-  'Profiles and parental lock': 'Profiler och föräldralås', 'Who’s watching, and a PIN for adult categories': 'Vem som tittar, och en PIN-kod för vuxenkategorier',
-  'Features': 'Funktioner', 'Turn any feature on or off': 'Slå på eller av vilken funktion som helst',
-  'App': 'App', 'Language, text size, updates, backup and help': 'Språk, textstorlek, uppdateringar, säkerhetskopia och hjälp',
-  'Next episode by itself': 'Nästa avsnitt automatiskt', 'When an episode ends, the next one starts after a short countdown.': 'När ett avsnitt tar slut startar nästa efter en kort nedräkning.',
-  'Picture-in-picture': 'Bild-i-bild', 'Keep watching in a small window while you use other apps.': 'Fortsätt titta i ett litet fönster medan du använder andra appar.',
-  'Swipe and double-tap': 'Svep och dubbeltryck', 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.': 'I spelaren: svep upp eller ner till vänster för ljusstyrka och till höger för volym, och dubbeltryck på sidorna för att hoppa 10 sekunder.',
-  'Touch lock': 'Pekskärmslås', 'A lock button in the player, so a pocket or small hands can’t pause or skip.': 'En låsknapp i spelaren, så att en ficka eller små händer inte kan pausa eller hoppa.',
-  'Sleep timer': 'Insomningstimer', 'Stops playback after a while, or at the end of the film or episode.': 'Stoppar uppspelningen efter en stund, eller i slutet av filmen eller avsnittet.',
-  'Playback speed': 'Uppspelningshastighet', 'Watch films and episodes slower or faster.': 'Titta på filmer och avsnitt långsammare eller snabbare.',
-  'Sound and subtitle sync': 'Ljud- och undertextsynk', 'Move the sound or the subtitles earlier or later when they’re out of step. Remembered per channel, film and series.': 'Flytta ljudet eller undertexterna tidigare eller senare när de inte stämmer. Sparas per kanal, film och serie.',
-  'Shows the picture size, codecs, sound and bitrate of what’s playing.': 'Visar bildstorlek, kodekar, ljud och bithastighet för det som spelas.',
-  'Remember the picture per title': 'Kom ihåg bilden per titel', 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.': 'När du ändrar bilden (Anpassa, Zooma…) i spelaren sparas den för kanalen, filmen eller serien.',
-  'Remember languages': 'Kom ihåg språk', 'Picks the audio and subtitle languages you chose last time.': 'Väljer de ljud- och undertextspråk du valde förra gången.',
-  'TV guide and programme info': 'TV-guide och programinfo', 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.': 'TV-guiden och vad som sänds nu och sedan på dina kanaler. Stäng av den om leverantörens tablå är långsam eller fel.',
-  'Start over and replay': 'Börja om och repris', 'Watch a programme from its start, or one that was on earlier, on channels your provider records.': 'Se ett program från början, eller ett som sändes tidigare, på kanaler som leverantören spelar in.',
-  'Programme reminders': 'Programpåminnelser', 'A reminder a minute before a programme you picked starts.': 'En påminnelse en minut innan ett program du valt börjar.',
-  'Channel versions as one': 'Kanalversioner som en', 'Only channels from the countries you chose are shown.': 'Bara kanaler från länderna du valt visas.',
-  'Your channel lists': 'Dina kanallistor', 'Lists of your own, like Sport or News, next to Favorites.': 'Egna listor, som Sport eller Nyheter, bredvid Favoriter.',
-  'Jump by channel number': 'Hoppa med kanalnummer', 'Type a channel number with the remote or the keyboard to go straight to it.': 'Skriv ett kanalnummer med fjärrkontrollen eller tangentbordet för att gå direkt dit.',
-  'One card per title': 'Ett kort per titel', 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.': 'En film eller serie visas en gång, även när leverantören har den på flera språk eller i flera kvaliteter. Du väljer version när du spelar.',
-  'More like this and collections': 'Mer som detta och samlingar', 'Similar titles, and the rest of a film series, on the details page.': 'Liknande titlar, och resten av en filmserie, på detaljsidan.',
-  'Badges on posters': 'Märken på affischer', 'Watched, New episodes, 4K and the file type on posters.': 'Sedd, Nya avsnitt, 4K och filtypen på affischerna.',
-  'New-episode alerts': 'Aviseringar om nya avsnitt', 'A notification when a series in My List or Continue watching gets new episodes.': 'En avisering när en serie i Min lista eller Fortsätt titta får nya avsnitt.',
-  'Large pictures of films and series at the top of Home.': 'Stora bilder av filmer och serier högst upp på Hem.',
-  'Follow what you’re on': 'Följ det du står på', 'On Home, the banner and the background change to the title you move to.': 'På Hem byter bannern och bakgrunden till titeln du flyttar till.',
-  'Surprise me': 'Överraska mig', 'Picks a film or series for you at random.': 'Väljer en film eller serie åt dig på måfå.',
-  'Voice search': 'Röstsök', 'Search by speaking, with the microphone in the search field.': 'Sök genom att prata, med mikrofonen i sökfältet.',
-  'Save films and episodes on this device to watch without a connection.': 'Spara filmer och avsnitt på enheten för att titta utan uppkoppling.',
-  'Check for updates by itself': 'Sök efter uppdateringar automatiskt', 'Looks for a new version of StreamMe when you open the app.': 'Letar efter en ny version av StreamMe när du öppnar appen.',
-  'Turn on': 'Slå på', 'first.': 'först.', 'on': 'på', 'off': 'av',
-  'Picture on screen': 'Bild på skärmen', 'Fit': 'Anpassa', 'Zoom': 'Zooma', 'Stretch': 'Sträck ut',
-  'Fit shows the whole picture, with black bars if needed. Zoom fills the screen and trims the edges. Stretch fills the screen and changes the shape. 16:9 and 4:3 force that shape, for channels that send the wrong one. You can also change it in the player.': 'Anpassa visar hela bilden, med svarta kanter om det behövs. Zooma fyller skärmen och klipper kanterna. Sträck ut fyller skärmen och ändrar formen. 16:9 och 4:3 tvingar fram den formen, för kanaler som skickar fel. Du kan också ändra det i spelaren.',
-  'Sound and languages': 'Ljud och språk', 'While watching': 'Medan du tittar', 'Channels': 'Kanaler', 'TV guide': 'TV-guide', 'Plays': 'Spelar',
-  'Hidden titles': 'Dolda titlar', 'Details and posters': 'Detaljer och affischer', 'Search': 'Sök', 'Voice search isn’t available on this device.': 'Röstsök finns inte på den här enheten.',
-  'Mobile data': 'Mobildata', 'Profiles': 'Profiler', 'Everyone gets their own My List, history and Home. A kids profile shows only kids and family categories.': 'Alla får sin egen Min lista, historik och Hem. En barnprofil visar bara barn- och familjekategorier.',
-  'Every feature can be turned off. If something doesn’t work, turn that feature off and the rest of StreamMe keeps working. The switches are for this device.': 'Alla funktioner kan stängas av. Om något inte fungerar stänger du av den funktionen, så fungerar resten av StreamMe som vanligt. Inställningarna gäller den här enheten.',
-  'Turn everything back to normal': 'Återställ allt till det vanliga', 'Every feature is back to normal': 'Alla funktioner är som vanligt igen', 'Updates': 'Uppdateringar',
-  'Resume positions, Continue watching and Last played are stored only on this device.': 'Var du var, Fortsätt titta och Senast spelat sparas bara på den här enheten.',
-  'Play next': 'Spela nästa', 'Picture, speed and sleep timer': 'Bild, hastighet och insomningstimer', 'Picture': 'Bild', 'Speed': 'Hastighet'
-})) if (!(k in SV)) SV[k] = v;
-/* 2.0: getting started */
-for (const [k, v] of Object.entries({
-"Welcome to StreamMe": "Välkommen till StreamMe",
-"Films, series and live TV from your provider, all in one place. Here’s a quick look around. It takes a minute.": "Filmer, serier och live-TV från din leverantör, samlat på ett ställe. Här är en snabb rundtur. Den tar en minut.",
-"Find your way": "Hitta rätt",
-"The tabs at the bottom take you to Home, Live TV, Movies, Series and My List. Your profile and Settings are in the last tab.": "Flikarna längst ner tar dig till Hem, Live-TV, Filmer, Serier och Min lista. Din profil och Inställningar finns under den sista fliken.",
-"Press left for the menu: Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.": "Tryck vänster för menyn: Hem, Live-TV, TV-guide, Filmer, Serier och Min lista. Sök finns högst upp. Din profil och Inställningar finns bakom bilden uppe till höger.",
-"The menu on the left takes you to Home, Live TV, TV Guide, Movies, Series and My List. Search is at the top. Your profile and Settings are behind the picture at the top right.": "Menyn till vänster tar dig till Hem, Live-TV, TV-guide, Filmer, Serier och Min lista. Sök finns högst upp. Din profil och Inställningar finns bakom bilden uppe till höger.",
-"Live TV and the guide": "Live-TV och TV-guiden",
-"More on everything": "En meny för allt",
-"Press the Menu key on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Tryck på menyknappen på en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
-"Right-click a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Högerklicka på en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
-"Hold a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Håll in en affisch eller en kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
-"In the player": "I spelaren",
-"Press OK while watching for the controls. The ⋯ button has the picture (Fit, Zoom…), speed, sleep timer, sound sync and stream info.": "Tryck OK medan du tittar för kontrollerna. Knappen ⋯ har bilden (Anpassa, Zooma…), hastighet, insomningstimer, ljudsynk och strömninfo.",
-"Space pauses, the arrows skip and F is fullscreen. The ⚙ button has the picture (Fit, Zoom…), speed, sleep timer and stream info.": "Mellanslag pausar, pilarna hoppar och F ger helskärm. Knappen ⚙ har bilden (Anpassa, Zooma…), hastighet, insomningstimer och strömninfo.",
-"Tap for the controls. Swipe on the left for brightness and on the right for volume, and double-tap the sides to skip. The ⋯ button has the picture, speed, sleep timer, sound sync and the touch lock.": "Tryck för kontrollerna. Svep till vänster för ljusstyrka och till höger för volym, och dubbeltryck på sidorna för att hoppa. Knappen ⋯ har bilden, hastighet, insomningstimer, ljudsynk och pekskärmslåset.",
-"Make it yours": "Gör den till din",
-"Add a profile for everyone, choose your Home rows and channel countries, and turn any feature on or off in Settings → Features.": "Lägg till en profil för alla, välj raderna på Hem och kanalländerna, och slå på eller av vilken funktion som helst i Inställningar → Funktioner.",
-"Start watching": "Börja titta",
-"See all features": "Se alla funktioner",
-"Skip the tour": "Hoppa över rundturen",
-"Continue": "Fortsätt",
-"Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Tryck på menyknappen på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
-"Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Högerklicka på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
-"Hold a channel for Favorites, your lists and its versions.": "Håll in en kanal för Favoriter, dina listor och dess versioner.",
-"Pick a programme to read about it, set a reminder or watch it from the start.": "Välj ett program för att läsa om det, ställa in en påminnelse eller se det från början.",
-"Press the Menu key on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Tryck på menyknappen på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
-"Right-click a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Högerklicka på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
-"Hold a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Håll in en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
-"Press the Menu key on a poster for My List and Hide. Series you follow get a New episodes badge.": "Tryck på menyknappen på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
-"Right-click a poster for My List and Hide. Series you follow get a New episodes badge.": "Högerklicka på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
-"Hold a poster for My List and Hide. Series you follow get a New episodes badge.": "Håll in en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt.",
-"Films and series you add with + are here. Channels you star go to Favorites in Live TV.": "Filmer och serier du lägger till med + finns här. Kanaler du stjärnmärker hamnar i Favoriter under Live-TV.",
-"Several versions of a title? Pick one with Versions, or set your language and quality once in Settings → Films and series.": "Flera versioner av en titel? Välj en med Versioner, eller ställ in språk och kvalitet en gång i Inställningar → Filmer och serier.",
-"Got it": "Uppfattat",
-"About StreamMe": "Om StreamMe",
-"StreamMe for the web browser": "StreamMe för webbläsaren",
-"StreamMe has no servers of its own and collects nothing. It talks to your provider, to the picture sites your provider links to, and to GitHub to look for updates.": "StreamMe har inga egna servrar och samlar inte in något. Appen pratar med din leverantör, med bildsajterna som leverantören länkar till och med GitHub för att leta efter uppdateringar.",
-"Made with Media3 ExoPlayer, libVLC, FFmpeg, hls.js and mpegts.js. Source code: github.com/Xebilon/reelbox-android": "Byggd med Media3 ExoPlayer, libVLC, FFmpeg, hls.js och mpegts.js. Källkod: github.com/Xebilon/reelbox-android",
-"Take the tour": "Ta rundturen",
-"Show the tips again": "Visa tipsen igen",
-"Tips will show again": "Tipsen visas igen",
-"Tips the first time": "Tips första gången",
-"A short hint the first time you open a page.": "Ett kort tips första gången du öppnar en sida.",
-"Show me": "Visa mig",
-"Couldn’t get the release notes": "Kunde inte hämta versionsinformationen",
-"Press OK on a channel to watch. Channel up and down zap, and the number keys jump straight to a channel. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Tryck OK på en kanal för att titta. Kanal upp och ner byter kanal, och sifferknapparna hoppar direkt till en kanal. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare.",
-"Pick a channel to watch. Up and down zap, and typing a number jumps straight to a channel. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Välj en kanal för att titta. Upp och ner byter kanal, och skriver du ett nummer hoppar du direkt till en kanal. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare.",
-"Tap a channel to watch. In the player, the arrows zap and the list button shows all channels. The TV Guide shows the next hours. On channels your provider records, you can start a programme over or watch one from earlier.": "Tryck på en kanal för att titta. I spelaren byter pilarna kanal och listknappen visar alla kanaler. TV-guiden visar de närmaste timmarna. På kanaler som leverantören spelar in kan du börja om ett program eller se ett som sändes tidigare."
-})) if (!(k in SV)) SV[k] = v;
-/* 2.0: tonight, search, offline, shortcuts */
-for (const [k, v] of Object.entries({
-"Tonight": "I kväll",
-"Tomorrow evening": "I morgon kväll",
-"Tonight on your channels": "I kväll på dina kanaler",
-"Tomorrow evening on your channels": "I morgon kväll på dina kanaler",
-"What’s on this evening on your favourite and recent channels, as a page and a row on Home.": "Vad som sänds i kväll på dina favoritkanaler och senaste kanaler, som en sida och en rad på Hem.",
-"TV programmes in search": "TV-program i sökningen",
-"Search also looks through the TV guide of your channels.": "Sökningen letar också i TV-guiden för dina kanaler.",
-"Offline notice": "Besked utan nätverk",
-"Says when the network is gone, and points you to your downloads.": "Säger till när nätverket är borta och visar vägen till dina nedladdningar.",
-"App shortcuts": "Appgenvägar",
-"Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.": "Håll in StreamMe-ikonen för Sök, Live-TV, TV-guide och din senaste kanal.",
-"NOW": "NU",
-"On your favourite and recent channels.": "På dina favoritkanaler och senaste kanaler.",
-"Add channels to Favorites to see what’s on them tonight. Until then, here are the first channels in your list.": "Lägg till kanaler i Favoriter för att se vad som sänds på dem i kväll. Tills dess visas de första kanalerna i din lista.",
-"Looking through your channels…": "Letar igenom dina kanaler…",
-"The TV guide needs your provider’s login.": "TV-guiden behöver inloggningen hos din leverantör.",
-"Nothing listed for this evening yet.": "Inget i tablån för i kväll än.",
-"The guide usually fills in during the day.": "Tablån fylls oftast på under dagen.",
-"On TV": "På TV",
-"Looking through the TV guide…": "Letar i TV-guiden…",
-"Search the whole TV guide": "Sök i hela TV-guiden",
-"You’re offline.": "Du är offline.",
-"Your downloads still play.": "Dina nedladdningar går fortfarande att spela.",
-"StreamMe reconnects by itself when the network is back.": "StreamMe ansluter igen av sig självt när nätverket är tillbaka.",
-"You’re back online": "Du är online igen",
-"Last channel": "Senaste kanalen",
-"Search": "Sök",
-"Reminder set": "Påminnelse inställd"
-})) if (!(k in SV)) SV[k] = v;
-/* 2.0: casting, frame rate, passthrough, TV setup */
-for (const [k, v] of Object.entries({
-"Match the frame rate": "Matcha bildfrekvensen",
-"Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.": "Ställer om skärmen till videons egen bildfrekvens (till exempel 50 Hz för europeisk tv), så att rörelser blir mjuka. Skärmen kan bli svart en kort stund när den byter.",
-"Dolby and DTS passthrough": "Dolby och DTS orört (passthrough)",
-"Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.": "Skickar Dolby- och DTS-ljud orört till en soundbar eller förstärkare som avkodar det. Låt den vara av för tv-högtalare: då avkodar StreamMe ljudet själv.",
-"Cast to a Chromecast": "Casta till en Chromecast",
-"A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.": "En Cast-knapp i spelaren och på filmer. Chromecast spelar från din leverantör via ditt wifi; inget konto behövs. MKV- och AVI-filer går inte att casta.",
-"Set up a TV from a phone": "Ställ in en TV från en telefon",
-"The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.": "TV:n visar en kod; telefonen skickar din inloggning, och från StreamMe-appen även dina profiler, Min lista och inställningar. Bara via ditt hemnätverk.",
-"Cast": "Casta",
-"Starting…": "Startar…",
-"Stop casting": "Sluta casta",
-"Set up from your phone": "Ställ in från telefonen",
-"Connect the TV to your home network first, then try again.": "Anslut TV:n till ditt hemnätverk först och försök sedan igen.",
-"Couldn’t start the setup page on this TV.": "Kunde inte starta inställningssidan på den här TV:n.",
-"Connect your phone to the same Wi-Fi as this TV.": "Anslut telefonen till samma wifi som den här TV:n.",
-"Scan the code with the phone’s camera, or open this address in its browser:": "Skanna koden med telefonens kamera, eller öppna den här adressen i dess webbläsare:",
-"Sign in there. With StreamMe on the phone, you can send your profiles, My List and settings too.": "Logga in där. Med StreamMe på telefonen kan du skicka dina profiler, Min lista och inställningar också.",
-"Code": "Kod",
-"Waiting for your phone… This page closes in 10 minutes.": "Väntar på telefonen… Sidan stängs om 10 minuter.",
-"Settings copied from your phone": "Inställningarna kopierades från telefonen",
-"Nothing came from the phone": "Inget kom från telefonen",
-"Signing in with the details from your phone": "Loggar in med uppgifterna från telefonen",
-"Set up a TV": "Ställ in en TV",
-"On the TV, open “Set up from your phone” on the sign-in screen (or Settings → App). Then scan its code with this phone’s camera, or type the address and code it shows.": "Öppna ”Ställ in från telefonen” på TV:ns inloggningsskärm (eller Inställningar → App). Skanna sedan koden med telefonens kamera, eller skriv in adressen och koden som visas.",
-"TV address": "TV:ns adress",
-"Code on the TV": "Koden på TV:n",
-"Also send profiles, My List, history and settings": "Skicka också profiler, Min lista, historik och inställningar",
-"Send to the TV": "Skicka till TV:n",
-"Type the address and the 6-digit code from the TV.": "Skriv in adressen och den sexsiffriga koden från TV:n.",
-"Sending…": "Skickar…",
-"Sent. The TV is signing in.": "Skickat. TV:n loggar in.",
-"That code didn’t match. Check the code on the TV.": "Koden stämde inte. Kontrollera koden på TV:n.",
-"The TV didn’t accept it. Open the setup screen on the TV again.": "TV:n tog inte emot det. Öppna inställningsskärmen på TV:n igen.",
-"Couldn’t reach the TV. Check the address, and that both are on the same Wi-Fi.": "Kunde inte nå TV:n. Kontrollera adressen och att båda är på samma wifi.",
-"From a phone": "Från en telefon",
-"Copy your profiles, My List and settings from StreamMe on a phone.": "Kopiera dina profiler, Min lista och inställningar från StreamMe på en telefon.",
-"Copy from a phone": "Kopiera från en telefon",
-"Send your sign-in, profiles, My List and settings to StreamMe on a TV.": "Skicka din inloggning, dina profiler, Min lista och inställningar till StreamMe på en TV."
-})) if (!(k in SV)) SV[k] = v;
-/* 2.0: version names */
-for (const [k, v] of Object.entries({"is ready": "finns", "You have": "Du har", "What’s new in": "Nyheter i", "A new version of StreamMe is ready:": "En ny version av StreamMe finns:"})) if (!(k in SV)) SV[k] = v;
-for (const [k, v] of Object.entries({
- "for LG": "för LG",
- "Keep Developer Mode on": "Håll Developer Mode igång",
- "Renews the LG Developer Mode session once a day when you open StreamMe, so the TV doesn’t remove the app after 1,000 hours.": "Förnyar LG:s Developer Mode-session en gång om dagen när du öppnar StreamMe, så att TV:n inte tar bort appen efter 1 000 timmar.",
- "LG Developer Mode": "LG Developer Mode",
- "StreamMe hasn’t checked the session yet.": "StreamMe har inte kollat sessionen än.",
- "Session OK": "Sessionen är OK",
- "time left:": "tid kvar:",
- "renewed": "förnyad",
- "StreamMe can’t read the session key on this TV. Paste it below once, and it renews by itself from then on (see the guide on GitHub).": "StreamMe kan inte läsa sessionsnyckeln på den här TV:n. Klistra in den nedan en gång, så förnyas den av sig själv sedan (se guiden på GitHub).",
- "Couldn’t renew the session": "Kunde inte förnya sessionen",
- "Renew it in LG’s Developer Mode app for now.": "Förnya den i LG:s Developer Mode-app så länge.",
- "Session key": "Sessionsnyckel",
- "From webOS Dev Manager": "Från webOS Dev Manager",
- "Save": "Spara",
- "Renew now": "Förnya nu",
- "Renewing…": "Förnyar…",
- "Developer Mode session renewed": "Developer Mode-sessionen är förnyad",
- "That key didn’t work": "Den nyckeln fungerade inte",
- "LG didn’t accept the session key. Check it, or renew in LG’s Developer Mode app.": "LG godtog inte sessionsnyckeln. Kontrollera den, eller förnya i LG:s Developer Mode-app.",
- "The server didn’t answer or the stream is offline. Try again, or pick another version of it.": "Servern svarade inte eller så är strömmen nere. Försök igen, eller välj en annan version.",
- "This video can’t play on this TV": "Den här videon kan inte spelas på den här TV:n",
- "The TV’s player doesn’t support its video or audio format. Pick another version of it, if there is one.": "TV:ns spelare stöder inte dess video- eller ljudformat. Välj en annan version om det finns.",
- "How to install it": "Så installerar du den",
- "Install the new version": "Installera den nya versionen",
- "On your PC, download the newest StreamMe .ipk file from": "Ladda ner den senaste StreamMe-filen (.ipk) på datorn från",
- "Open webOS Dev Manager and connect to this TV, as when you installed StreamMe.": "Öppna webOS Dev Manager och anslut till den här TV:n, som när du installerade StreamMe.",
- "Choose Apps → Install, and pick the file. Your sign-in, lists and settings stay.": "Välj Apps → Install och välj filen. Din inloggning, dina listor och inställningar finns kvar.",
- "Hold OK on a poster or a channel for its menu: My List, Favorites, your own channel lists, the versions, and Hide.": "Håll in OK på en affisch eller kanal för dess meny: Min lista, Favoriter, dina egna kanallistor, versionerna och Dölj.",
- "Press OK on a channel to watch. CH+ and CH−, or up and down while watching, change channel, and the number keys jump straight to a channel.": "Tryck OK på en kanal för att titta. CH+ och CH−, eller upp och ner medan du tittar, byter kanal, och sifferknapparna hoppar direkt till en kanal.",
- "Press OK while watching to pause or play, and Back to stop. Hold OK for the options: picture (Fit, Zoom…), speed, sleep timer and stream info.": "Tryck OK medan du tittar för att pausa eller spela, och Bakåt för att stänga. Håll in OK för alternativen: bild (Anpassa, Zooma…), hastighet, insomningstimer och strömningsinfo.",
- "Hold OK on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.": "Håll in OK på en kanal för Favoriter, dina listor och dess versioner. Skriv ett nummer för att hoppa till en kanal.",
- "Hold OK on a poster for My List, versions and Hide. Filters narrow the list by genre, year and more.": "Håll in OK på en affisch för Min lista, versioner och Dölj. Filter smalnar av listan efter genre, år med mera.",
- "Hold OK on a poster for My List and Hide. Series you follow get a New episodes badge.": "Håll in OK på en affisch för Min lista och Dölj. Serier du följer får märket Nya avsnitt."
-})) if (!(k in SV)) SV[k] = v;
-for (const [k, v] of Object.entries({
- "A Trailer button on films where your provider includes a trailer. It opens in YouTube.": "En Trailer-knapp på filmer där leverantören har med en trailer. Den öppnas i YouTube.",
- "A guide address of your own, used as a backup for channels where your provider has no guide. Turning it on opens the setup.": "En egen tablåadress, som används som reserv för kanaler där leverantören saknar tablå. När du slår på den öppnas inställningen.",
- "After a few minutes without the remote on the menus (never while you’re watching), the screen dims, to protect it from burn-in. Any button wakes it.": "Efter några minuter utan fjärrkontrollen i menyerna (aldrig medan du tittar) dämpas skärmen, för att skydda den mot inbränning. Vilken knapp som helst väcker den.",
- "Allow it": "Tillåt",
- "Android only lets an app open by itself at start-up if it may display over other apps. Allow it for StreamMe on the next screen, then come back.": "Android låter bara en app öppnas av sig själv vid start om den får visas ovanför andra appar. Tillåt det för StreamMe på nästa skärm och kom sedan tillbaka.",
- "Beta features turned off": "Betafunktionerna är avstängda",
- "Change settings": "Ändra inställningar",
- "Channel list in the player": "Kanallista i spelaren",
- "Check the address and try again.": "Kontrollera adressen och försök igen.",
- "Choose a passphrase, and use the same one on all your devices. If you forget it, the synced copy can’t be opened; each device keeps its own lists.": "Välj en lösenfras och använd samma på alla dina enheter. Om du glömmer den kan den synkade kopian inte öppnas; varje enhet behåller sina egna listor.",
- "Choose the channel in your own guide (XMLTV) that matches. It is then used for this channel even when your provider has a guide.": "Välj kanalen i din egen tablå (XMLTV) som stämmer. Den används sedan för den här kanalen även när leverantören har en tablå.",
- "Choose what kids profiles show": "Välj vad barnprofiler visar",
- "Connect": "Anslut",
- "Connecting…": "Ansluter…",
- "Continue watching and your favourite channels on the phone’s home screen. Add it from the home screen’s list of widgets.": "Fortsätt titta och dina favoritkanaler på telefonens hemskärm. Lägg till den från hemskärmens lista med widgetar.",
- "Couldn’t load the guide": "Kunde inte läsa in tablån",
- "Couldn’t open YouTube on this TV": "Kunde inte öppna YouTube på den här TV:n",
- "Couldn’t open the trailer": "Kunde inte öppna trailern",
- "Couldn’t reach the address. Check it, and that the storage is online.": "Kunde inte nå adressen. Kontrollera den, och att lagringen är igång.",
- "Couldn’t sync": "Kunde inte synka",
- "Dim the screen on menus": "Dämpa skärmen i menyerna",
- "Done.": "Klart.",
- "Enter the folder’s WebDAV address, and your username and password. On Nextcloud, make an app password (Settings → Security) and use that.": "Ange mappens WebDAV-adress samt ditt användarnamn och lösenord. På Nextcloud: skapa ett applösenord (Inställningar → Säkerhet) och använd det.",
- "Even sound between channels": "Jämn ljudnivå mellan kanaler",
- "Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.": "Jämnar ut tysta och höga kanaler och filmer. Inte när Dolby/DTS-genomkoppling är på, för då får TV:n ljudet orört.",
- "Features marked Beta are new, or haven’t been tried on enough devices yet.": "Funktioner märkta Beta är nya, eller har inte provats på tillräckligt många enheter än.",
- "Film": "Film",
- "Get the address of an XMLTV guide. It usually ends in .xml or .xml.gz. Some providers have one; otherwise use one you trust.": "Skaffa adressen till en XMLTV-tablå. Den slutar oftast på .xml eller .xml.gz. Vissa leverantörer har en; annars använd en du litar på.",
- "Go to": "Gå till",
- "Guide": "Tablå",
- "Guide address": "Tablåadress",
- "Guide for": "Tablå för",
- "Home-screen widget": "Widget på hemskärmen",
- "Let StreamMe choose": "Låt StreamMe välja",
- "Load": "Läs in",
- "Loading the guide…": "Läser in tablån…",
- "Loading the guide… a big guide can take a minute.": "Läser in tablån… en stor tablå kan ta en minut.",
- "Matched": "Matchade",
- "My List, favourites, channel lists, history and where you stopped follow you between your devices, through your own WebDAV storage, encrypted with your passphrase. Turning it on opens the setup.": "Min lista, favoriter, kanallistor, historik och var du slutade följer med mellan dina enheter, via din egen WebDAV-lagring, krypterat med din lösenfras. När du slår på den öppnas inställningen.",
- "My List, favourites, your channel lists, history and where you stopped follow you between your phone, TV box and LG TV. Everything is encrypted with your passphrase before it leaves this device, so your storage only holds a locked file.": "Min lista, favoriter, dina kanallistor, historik och var du slutade följer med mellan din telefon, TV-box och LG-TV. Allt krypteras med din lösenfras innan det lämnar enheten, så din lagring har bara en låst fil.",
- "Night mode for sound": "Nattläge för ljudet",
- "No beta features are on": "Inga betafunktioner är på",
- "No guide address yet.": "Ingen tablåadress än.",
- "Not loaded yet.": "Inte inläst än.",
- "Not now": "Inte nu",
- "Not set up yet.": "Inte inställt än.",
- "Not synced yet.": "Inte synkat än.",
- "Nothing found": "Inget hittades",
- "Open StreamMe": "Öppna StreamMe",
- "Opens StreamMe when the TV box starts. Not every box allows it; StreamMe tells you if yours doesn’t.": "Öppnar StreamMe när TV-boxen startar. Alla boxar tillåter det inte; StreamMe säger till om din inte gör det.",
- "Paste or type it below and choose Load.": "Klistra in eller skriv den nedan och välj Läs in.",
- "Pick the categories this kids profile shows. Children’s categories are ticked to start with. Adult categories are never shown.": "Välj vilka kategorier barnprofilen visar. Barnkategorier är förvalda. Vuxenkategorier visas aldrig.",
- "Refresh the library": "Uppdatera biblioteket",
- "Report a problem": "Rapportera ett problem",
- "Scan the code with your phone. It opens a new report on GitHub with this device’s diagnostics filled in (no passwords or account names). Write what happened, and send it.": "Skanna koden med telefonen. Den öppnar en ny rapport på GitHub med enhetens diagnostik ifylld (inga lösenord eller kontonamn). Skriv vad som hände och skicka den.",
- "Search the guide": "Sök i tablån",
- "Set a PIN?": "Ställa in en PIN-kod?",
- "Softens loud bangs and lifts quiet voices, for late evenings.": "Dämpar höga smällar och lyfter tysta röster, för sena kvällar.",
- "Something went wrong": "Något gick fel",
- "Start with the TV box": "Starta med TV-boxen",
- "Starting now": "Börjar nu",
- "StreamMe downloads your provider’s list of films, series and channels again this often, so new titles show up. Never while you’re watching, and on mobile data only when the data saver is off. What’s on in the guide always keeps itself up to date.": "StreamMe hämtar leverantörens lista med filmer, serier och kanaler igen så här ofta, så att nya titlar dyker upp. Aldrig medan du tittar, och på mobildata bara när datasparläget är av. Vad som sänds i tablån håller sig alltid uppdaterat av sig självt.",
- "StreamMe matches it to your channels by guide id and name, keeps the next two days, and updates it once a day. To change a match, hold OK (or long-press) on a channel and choose Guide.": "StreamMe matchar den mot dina kanaler via tablå-id och namn, sparar de kommande två dygnen och uppdaterar den en gång om dagen. För att ändra en matchning: håll in OK (eller tryck länge) på en kanal och välj Tablå.",
- "StreamMe opens when the TV box starts": "StreamMe öppnas när TV-boxen startar",
- "Switch to it now?": "Byta dit nu?",
- "Switch to the programme when it starts": "Byt till programmet när det börjar",
- "Switching in": "Byter om",
- "Sync between your devices": "Synka mellan dina enheter",
- "Sync now": "Synka nu",
- "Sync with your own WebDAV": "Synka med din egen WebDAV",
- "Synced": "Synkat",
- "Syncing…": "Synkar…",
- "That doesn’t look like a web address (it starts with http:// or https://).": "Det ser inte ut som en webbadress (den börjar med http:// eller https://).",
- "The passphrase doesn’t match the one your other devices use.": "Lösenfrasen stämmer inte med den dina andra enheter använder.",
- "The passphrase needs at least 8 characters.": "Lösenfrasen måste ha minst 8 tecken.",
- "The username or password is wrong.": "Användarnamnet eller lösenordet är fel.",
- "There’s a file in the way that isn’t from StreamMe.": "Det ligger en fil i vägen som inte kommer från StreamMe.",
- "This TV box doesn’t let apps open by themselves at start-up, so this can’t work here. The setting stays on in case a system update allows it.": "Den här TV-boxen låter inte appar öppnas av sig själva vid start, så det fungerar inte här. Inställningen ligger kvar ifall en systemuppdatering tillåter det.",
- "This device can’t encrypt, so sync isn’t available here": "Den här enheten kan inte kryptera, så synk finns inte här",
- "This device’s lists are now in your storage.": "Den här enhetens listor finns nu i din lagring.",
- "This guide can’t be read from a web browser (its server doesn’t allow it). It works in the Android and LG apps.": "Den här tablån kan inte läsas från en webbläsare (dess server tillåter det inte). Den fungerar i Android- och LG-apparna.",
- "Turn off all beta features": "Stäng av alla betafunktioner",
- "Update now": "Uppdatera nu",
- "Updating your guide…": "Uppdaterar din tablå…",
- "Use the provider’s guide": "Använd leverantörens tablå",
- "Watch now": "Titta nu",
- "Watch trailer": "Se trailer",
- "What can": "Vad får",
- "When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.": "När ett program du har en påminnelse för börjar räknar StreamMe ner 10 sekunder och byter dit. Om du tittar på något annat frågar den först.",
- "When you change channel, what’s on now and next shows for a moment. The channel list opens inside the player with the list button, the L key, or OK on a TV remote.": "När du byter kanal visas vad som sänds nu och sedan en stund. Kanallistan öppnas i spelaren med listknappen, L-tangenten eller OK på en TV-fjärrkontroll.",
- "Without a PIN, anyone can leave the kids profile or change its settings. Set one in Settings → Profiles and parental lock.": "Utan PIN-kod kan vem som helst lämna barnprofilen eller ändra dess inställningar. Ställ in en i Inställningar → Profiler och föräldralås.",
- "You need WebDAV storage: for example Nextcloud, ownCloud, a Synology or QNAP, or a service like Koofr. Make a folder for StreamMe.": "Du behöver WebDAV-lagring: till exempel Nextcloud, ownCloud, en Synology eller QNAP, eller en tjänst som Koofr. Skapa en mapp för StreamMe.",
- "You pick the categories a kids profile shows (children’s categories are ticked to start with), and opening settings or profiles in it needs your PIN. Off: StreamMe picks the children’s categories by itself.": "Du väljer vilka kategorier en barnprofil visar (barnkategorier är förvalda), och att öppna inställningar eller profiler i den kräver din PIN-kod. Av: StreamMe väljer barnkategorierna själv.",
- "Your channels": "Dina kanaler",
- "Your own guide (XMLTV)": "Din egen tablå (XMLTV)",
- "Your provider’s guide always comes first. A guide of your own fills in channels where your provider has none, and you can choose it for single channels too.": "Leverantörens tablå kommer alltid först. En egen tablå fyller i kanaler där leverantören saknar tablå, och du kan välja den för enstaka kanaler också.",
- "channels in the guide": "kanaler i tablån",
- "chosen": "valda",
- "of your channels": "av dina kanaler",
- "programmes": "program",
- "things came from your other devices.": "saker kom från dina andra enheter.",
- "updated": "uppdaterad",
- "watch?": "titta på?",
- "Keep watching": "Fortsätt titta",
- "Stay here": "Stanna här",
- "1 hour": "1 timme",
- "3 hours": "3 timmar",
- "6 hours": "6 timmar",
- "12 hours": "12 timmar",
- "2 min": "2 min",
- "5 min": "5 min",
- "10 min": "10 min",
- "20 min": "20 min",
- "Channels (L)": "Kanaler (L)",
- "Trailer": "Trailer"
-})) if (!(k in SV)) SV[k] = v;
-for (const [k, v] of Object.entries({
- "None of its versions has one from your provider. You can add your own guide (XMLTV) in Settings → Live TV and guide.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide.",
- "guide": "tablå",
- "no guide from the provider": "ingen tablå från leverantören",
- "No programme guide for this channel.": "Ingen tablå för den här kanalen."
-})) if (!(k in SV)) SV[k] = v;
-for (const [k, v] of Object.entries({
- "A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.": "En egen tablåadress, som används som reserv för kanaler där leverantören saknar tablå. StreamMe har ingen egen tablå: du lägger till adressen. När du slår på den öppnas inställningen.",
- "StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.": "StreamMe har ingen egen tablå. Hämta adressen till en XMLTV-tablå från din leverantör (vissa har en) eller från en annan källa du litar på. Den slutar oftast på .xml eller .xml.gz.",
- "None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.": "Ingen av dess versioner har en från din leverantör. Du kan lägga till en egen tablå (XMLTV) i Inställningar → Live-TV och TV-guide; StreamMe har ingen egen.",
- "Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.": "Några av dina kanaler saknar tablå från leverantören. Du kan lägga till en egen tablå (XMLTV) som reserv. StreamMe har ingen egen: adressen kommer från din leverantör eller en annan källa du litar på.",
- "Channels without a guide": "Kanaler utan tablå",
- "Set it up": "Ställ in",
- "TV guide": "TV-guide"
-})) if (!(k in SV)) SV[k] = v;
-for (const [k, v] of Object.entries({
- "Before you start": "Innan du börjar",
- "Before you go on": "Innan du fortsätter",
- "StreamMe is a player only. It has no channels, films or series of its own, and it isn’t linked to any provider.": "StreamMe är bara en spelare. Den har inga egna kanaler, filmer eller serier och har ingen koppling till någon leverantör.",
- "You sign in with a subscription or playlist you already have.": "Du loggar in med ett abonnemang eller en spellista som du redan har.",
- "Only play content you have the right to watch, and follow the law where you live.": "Spela bara upp innehåll som du har rätt att titta på, och följ lagen där du bor.",
- "I understand": "Jag förstår",
- "Read the terms": "Läs villkoren",
- "By continuing you accept the Terms of use.": "Genom att fortsätta godkänner du användarvillkoren.",
- "StreamMe is a player only and brings no content of its own. By signing in you accept the": "StreamMe är bara en spelare och har inget eget innehåll. Genom att logga in godkänner du",
- "Terms of use": "Användarvillkor",
- "terms of use": "användarvillkoren",
- "Privacy": "Integritet",
- "Open-source licences": "Licenser för öppen källkod",
- "It has no servers of its own and collects nothing.": "Den har inga egna servrar och samlar inte in något.",
- "Free software under the GNU GPL version 3, without any warranty.": "Fri programvara under GNU GPL version 3, utan några garantier.",
- "Source code:": "Källkod:",
- "What StreamMe is": "Vad StreamMe är",
- "StreamMe is a media player. It has no channels, films, series, playlists or guides of its own, and it doesn’t host, sell, link to or recommend any. Nothing to watch comes with it.": "StreamMe är en mediaspelare. Den har inga egna kanaler, filmer, serier, spellistor eller tablåer, och den varken lagrar, säljer, länkar till eller rekommenderar några. Inget att titta på följer med.",
- "Your own sources": "Dina egna källor",
- "You sign in with an account or a playlist you already have, from a provider you chose yourself. StreamMe isn’t made, approved or paid by any provider, and it isn’t responsible for what a provider offers, how well it works or whether it keeps working.": "Du loggar in med ett konto eller en spellista som du redan har, från en leverantör som du själv har valt. StreamMe är inte gjord, godkänd eller betald av någon leverantör, och ansvarar inte för vad en leverantör erbjuder, hur bra det fungerar eller om det fortsätter att fungera.",
- "Your responsibility": "Ditt ansvar",
- "Only play content you have the right to watch, and follow the law where you live. Using StreamMe with sources that break copyright is not allowed under these terms.": "Spela bara upp innehåll som du har rätt att titta på, och följ lagen där du bor. Enligt de här villkoren får StreamMe inte användas med källor som bryter mot upphovsrätten.",
- "Names and pictures": "Namn och bilder",
- "Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe. Trailers open on YouTube.": "Titlar, affischer, beskrivningar och tablåer kommer från din leverantör, eller från en tablåadress som du själv lägger till. Namn på kanaler och streamingtjänster visas bara för att de finns i din leverantörs listor. De tillhör sina ägare, som inte har något med StreamMe att göra. Trailers öppnas på YouTube.",
- "Free, and as it is": "Gratis, och i befintligt skick",
- "StreamMe is free, open-source software under the GNU General Public License version 3. It comes as it is, without any warranty. As far as the law allows, its authors aren’t liable for any loss or damage from using it.": "StreamMe är gratis programvara med öppen källkod under GNU General Public License version 3. Den levereras i befintligt skick, utan några garantier. I den mån lagen tillåter ansvarar upphovspersonerna inte för förluster eller skador av att den används.",
- "StreamMe has no servers of its own and collects nothing. See Privacy for what it connects to.": "StreamMe har inga egna servrar och samlar inte in något. Under Integritet står vad den ansluter till.",
- "Rights holders": "Rättighetshavare",
- "StreamMe hosts nothing, so there is nothing in it to take down. If you think StreamMe’s own code, texts or pictures infringe your rights, open an issue on GitHub.": "StreamMe lagrar inget, så det finns inget i den att ta bort. Om du anser att StreamMes egen kod, texter eller bilder gör intrång i dina rättigheter kan du öppna ett ärende på GitHub.",
- "Changes": "Ändringar",
- "If these terms change, StreamMe shows them again before you go on. The latest version is in the GitHub repository.": "Om villkoren ändras visar StreamMe dem igen innan du fortsätter. Den senaste versionen finns i GitHub-arkivet.",
- "Nothing is collected": "Inget samlas in",
- "StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.": "StreamMe har inga egna servrar, inga konton, ingen reklam och ingen spårning. Dina inställningar, listor och din historik stannar på enheten.",
- "What it connects to": "Vad den ansluter till",
- "Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer.": "Din leverantörs server, och bildadresserna i din leverantörs listor. GitHub, för att leta efter en ny version. jsDelivr, för sidans spelar- och QR-koddelar. YouTube, när du öppnar en trailer.",
- "Only if you turn them on": "Bara om du slår på dem",
- "Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone.": "Din egen tablåadress (XMLTV). Din egen WebDAV-mapp för synk: det som skickas dit krypteras med din lösenfras innan det lämnar enheten. En Chromecast spelar strömmen direkt från din leverantör över ditt nätverk, med Google Play-tjänster på telefonen.",
- "Your sign-in": "Din inloggning",
- "Your provider address, username and password are kept on this device only, and sent only to your provider.": "Leverantörens adress, ditt användarnamn och lösenord sparas bara på den här enheten och skickas bara till din leverantör.",
- "Version": "Version",
- "Google’s own terms": "Googles egna villkor",
- "The full licence texts are on each project’s website, and StreamMe’s own in its GitHub repository.": "De fullständiga licenstexterna finns på respektive projekts webbplats, och StreamMes egen i dess GitHub-arkiv.",
- "Close": "Stäng"
-})) if (!(k in SV)) SV[k] = v;
-const SV_RE = [
-  [/^You have ([\d\s,.\u00a0]+) channels\. Pick the countries you watch, and StreamMe hides the rest from Live TV, the TV Guide and search\. You can change this any time in Settings\.$/, 'Du har $1 kanaler. Välj länderna du tittar på, så döljer StreamMe resten i Live-TV, TV-guiden och sökningen. Du kan ändra det när som helst i Inställningar.'],
-  [/^([\d\s,.\u00a0]+) of ([\d\s,.\u00a0]+) channels$/, '$1 av $2 kanaler'], [/^Countries: (.+)$/, 'Länder: $1'],
-  [/^just now$/, 'nyss'], [/^(\d+) min ago$/, '$1 min sedan'], [/^(\d+) h ago$/, '$1 tim sedan'], [/^(\d+) days ago$/, '$1 dagar sedan'],
-  [/^([\d\s,.\u00a0]+) ch · ([\d\s,.\u00a0]+) movies · ([\d\s,.\u00a0]+) series$/, '$1 kanaler · $2 filmer · $3 serier'],
-  [/^StreamMe build (\d+) is ready$/, 'StreamMe version $1 finns'], [/^You have build (\d+)\.$/, 'Du har version $1.'], [/^Build (\d+)$/, 'Version $1'], [/^What’s new in build (\d+)$/, 'Nyheter i version $1'],
-  [/^(\d+) titles? hidden with “Hide this title”$/, "$1 dolda med ”Dölj den här titeln”"],
-  [/^Find the title that “(.+)” belongs with\.$/, "Hitta titeln som ”$1” hör ihop med."],
-  [/^No categories match “(.+)”\.$/, "Inga kategorier matchar ”$1”."],
-  [/^Recorded programmes from the last (.+) days\. Pick one to watch it from the start\.$/, "Inspelade program från de senaste $1 dagarna. Välj ett för att se det från början."],
-  [/^Showing the first (\d+)\. Keep typing to narrow it down\.$/, "Visar de första $1. Skriv mer för att begränsa."],
-  [/^Play now · (.+)$/, "Spela nu · $1"],
-  [/^(.+) deleted$/, "$1 borttagen"],
-  [/^The server wasn’t answering — switched to (.+)$/, "Servern svarade inte – bytte till $1"],
-  [/^StreamMe version (.+)$/, "StreamMe version $1"],
-  [/^A PIN is set\. (\d+) categories are locked\. Lock or unlock categories with the$/, "En PIN-kod är satt. $1 kategorier är låsta. Lås eller lås upp kategorier med"],
-  [/^button in Categories\.$/, "-knappen i Kategorier."],
-  [/^Couldn’t check for updates: (.*)$/, "Kunde inte söka efter uppdateringar: $1"],
-  [/^Update failed: (.*)$/, "Uppdateringen misslyckades: $1"],
-  [/^Voice search didn’t work: (.*)$/, "Röstsökningen fungerade inte: $1"],
-  [/^Each profile has its own My List, history, Continue watching and categories\. Kids profiles only show children’s categories and need your PIN to leave\.$/, "Varje profil har sin egen Min lista, historik, Fortsätt titta och kategorier. Barnprofiler visar bara barnkategorier och kräver din PIN-kod för att lämnas."],
-  [/^From (.+?)( · account .+)?\. This replaces your profiles, My List, history, categories, reminders and settings on this device \((\d+) items\)\.$/, "Från $1. Detta ersätter profiler, Min lista, historik, kategorier, påminnelser och inställningar på den här enheten ($3 poster)."],
-  [/^(\d+) items?$/, "$1 poster"],
-  [/^Expires in (\d+) days?$/, "Går ut om $1 dagar"],
-  [/^(\d+) of (\d+)$/, "$1 av $2"],
-  [/^Because you watched (.+)$/, 'Eftersom du såg $1'], [/^More with (.+)$/, 'Mer med $1'], [/^(.+) collection$/, '$1 – samlingen'], [/^From (Netflix|Disney\+|Apple TV\+|HBO Max|Prime Video|Paramount\+|Viaplay|SkyShowtime|Hulu)$/, 'Från $1'],
-  [/^Results for “(.+)”$/, 'Resultat för ”$1”'], [/^No matches for “(.+)”\.$/, 'Inga träffar för ”$1”.'], [/^Watch (.+) now$/, 'Se $1 nu'], [/^Watch (.+)$/, 'Se $1'],
-  [/^([\d\s,.]+) versions$/, '$1 versioner'], [/^([\d\s,.]+) titles$/, '$1 titlar'], [/^([\d\s,.]+) channels$/, '$1 kanaler'], [/^(\d+) min left$/, '$1 min kvar'], [/^(\d+) min$/, '$1 min'],
-  [/^Play S(\d+):E(\d+)$/, 'Spela S$1:E$2'], [/^Resume S(\d+):E(\d+)$/, 'Fortsätt S$1:E$2'], [/^Resume from (.+)$/, 'Fortsätt från $1'], [/^Resume (.+)$/, 'Fortsätt $1'],
-  [/^Season (\d+)$/, 'Säsong $1'], [/^1 season$/, '1 säsong'], [/^(\d+) seasons$/, '$1 säsonger'], [/^active until (.+)$/, 'aktivt till $1'], [/^Hi (.+)!$/, 'Hej $1!'],
-  [/^Searching (.+) of (.+) channels…$/, 'Söker i $1 av $2 kanaler…'], [/^(.+) programmes? found in (.+) channels$/, '$1 program hittades i $2 kanaler'], [/^Reminder set for (.+)$/, 'Påminnelse satt till $1'],
-  [/^Today · (.+)$/, 'Idag · $1'], [/^Yesterday · (.+)$/, 'Igår · $1'], [/^Tomorrow · (.+)$/, 'Imorgon · $1'], [/^Your subscription ends on$/, 'Ditt abonnemang går ut'],
-  [/^\(in (\d+) days?\)\. Renew it with your provider so nothing stops working\.$/, '(om $1 dagar). Förnya hos din leverantör så att inget slutar fungera.'],
-  [/^Speed: (.+)$/, 'Hastighet: $1'], [/^Sleep timer: (\d+) min$/, 'Insomningstimer: $1 min'], [/^Channels · (\d+)$/, 'Kanaler · $1'], [/^(\d+) versions$/, '$1 versioner'],
-  [/^Next: (.+) in (\d+)s$/, 'Nästa: $1 om $2 s'], [/^(.+) starts soon$/, '$1 börjar snart'], [/^A new version of StreamMe is ready \(build (\d+)\)\.$/, 'En ny version av StreamMe finns (version $1).'],
-  [/^Downloading the update… (\d+)%$/, 'Laddar ner uppdateringen… $1 %'], [/^Filters \((\d+)\)$/, 'Filter ($1)'], [/^Versions \((\d+)\)$/, 'Versioner ($1)'], [/^There’s no channel (\d+)$/, 'Det finns ingen kanal $1']
-];
-const SV_SUB = [[' min left', ' min kvar'], ['Next episode', 'Nästa avsnitt'], ['Watched', 'Sedd'], ['You’re here', 'Du är här']];
-const uiLang = () => { const p = (typeof prefs === 'function' ? prefs().uiLang : '') || 'auto'; return p === 'auto' ? (/^sv\b/i.test(navigator.language || '') ? 'sv' : 'en') : p; };
-function tr(s) {
-  if (uiLang() !== 'sv' || !s) return s;
-  const t = s.replace(/\s+/g, ' ').trim(); if (!t) return s;
-  let out = SV[t];
-  if (out == null) for (const [re, rep] of SV_RE) if (re.test(t)) { out = t.replace(re, rep); break; }
-  if (out == null) { let x = t; for (const [a, b] of SV_SUB) x = x.split(a).join(b); if (x !== t) out = x; }
-  return out == null ? s : s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
-}
-const TR_SKIP = '.t,.nm,.ver-main b,.hero h2,.m-hero h2,.gs-t b,.cn-epg,.epg-item h4,.epg-item p,.rp-t,.wtxt b,.cat-btn b,.pk-name,.gd-p,.gl-p b,.nnow,.m-kv .no-tr,.m-plot,.full-name,.gd-ch .nm,.gl-ch .nm,.dock-head h2,.menu .nm,.menu .srv,.p-title,.ph,.lg,.who-p span,.prof-row b,.rem-row b,.toast b,textarea,input,script,style,svg,.no-tr,.wm,.qcat[data-act=qcat]:not([data-cat^="__"]),.ver-row b,.m-coll h4,.mini-search';
-function translateTree(root) {
-  if (uiLang() !== 'sv' || !root) return;
-  if (root.nodeType === 3) { if (!root.parentElement || !root.parentElement.closest(TR_SKIP)) { const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
-  if (root.nodeType !== 1 || root.closest && root.closest(TR_SKIP) && root !== document.body) return;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeType === 1 ? (n.matches(TR_SKIP) ? 2 : 3) : 1 });
-  let n; while ((n = w.nextNode())) { const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
-  const els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[aria-label],[title]') : [];
-  for (const e of [root, ...els]) { if (!e.getAttribute || e.closest('.card')) continue; for (const a of ['placeholder', 'aria-label', 'title']) { const v = e.getAttribute(a); if (v) { const t2 = tr(v); if (t2 !== v) e.setAttribute(a, t2); } } }
-}
-const TrObs = new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') translateTree(m.target); else m.addedNodes.forEach(translateTree); } });
-function applyUiLang() {
-  document.documentElement.lang = uiLang();
-  TrObs.disconnect();
-  if (uiLang() === 'sv') { translateTree(document.body); TrObs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
-}
+/* The interface is in English. Interface text still goes through tr(), so a language
+   could be added back in one place. */
+const tr = s => s;
+const translateTree = () => {};
 
 const setPref = (k, v) => { const p = prefs(); p[k] = v; store.set('prefs', p); };
 
@@ -4590,7 +3971,7 @@ const Tour = {
     setTimeout(() => whenFree(() => { if (!store.get('tourDone', 0)) this.open(0); }), 1800);
   }
 };
-const translateHTML = h => { if (uiLang() !== 'sv') return h; const t = document.createElement('div'); t.innerHTML = h; translateTree(t); return t.innerHTML; };
+const translateHTML = h => h;
 const TIPS = {
   live: () => byDev({ lg: 'Hold OK on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', tv: 'Press the Menu key on a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', pc: 'Right-click a channel for Favorites, your lists and its versions. Type a number to jump to a channel.', touch: 'Hold a channel for Favorites, your lists and its versions.' }),
   guide: () => 'Pick a programme to read about it, set a reminder or watch it from the start.',
@@ -4921,7 +4302,7 @@ const DevMode = {
       + `<div class="acts"><button class="btn" data-act="dev-renew">${I.restart} ${tr('Renew now')}</button></div></div>`;
   }
 };
-const fmtDay = t => new Date(t).toLocaleDateString(uiLang() === 'sv' ? 'sv-SE' : 'en-GB', { day: 'numeric', month: 'short' });
+const fmtDay = t => new Date(t).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 /* LG: a new version is installed from the PC, like the first time */
 function lgInstallHelp() {
   const u = R.update || {};
@@ -6017,7 +5398,7 @@ function restoreBackup() {
       let b; try { b = JSON.parse(r.result); } catch { toast('That file isn’t a StreamMe backup'); return; }
       if (!b || b.app !== 'StreamMe' || !b.data) { toast('That file isn’t a StreamMe backup'); return; }
       const n = Object.keys(b.data).length;
-      const m = showModal(`<div class="m-pad"><h2>Restore backup?</h2><p class="muted">From ${esc(new Date(b.date).toLocaleString())}${b.user ? ' · account ' + esc(b.user) : ''}. This replaces your profiles, My List, history, categories, reminders and settings on this device (${n} items).</p>`
+      const m = showModal(`<div class="m-pad"><h2>Restore backup?</h2><p class="muted">From ${esc(new Date(b.date).toLocaleString(LOC))}${b.user ? ' · account ' + esc(b.user) : ''}. This replaces your profiles, My List, history, categories, reminders and settings on this device (${n} items).</p>`
         + `<div class="acts"><button class="btn primary" id="doRestore">Restore</button><button class="btn" data-act="close-modal">Cancel</button></div></div>`, 'small');
       $('#doRestore', m).addEventListener('click', () => {
         for (const [k, v] of Object.entries(b.data)) store.set(k.split(':{acct}').join(':' + S.acct), v);
@@ -6473,7 +5854,7 @@ function diagText() {
   L.push(`App: ${IS_LG ? 'StreamMe for LG ' + appVersionName() + ' · ' + navigator.userAgent.replace(/.*(Web0S|webOS)/i, '$1').slice(0, 60) : window.ReelboxApp ? 'StreamMe ' + appVersionName() : nat.app || 'web page'} · library format ${LIB_V}`);
   if (nat.device) L.push(`Device: ${nat.device} · Android ${nat.android} (SDK ${nat.sdk}) · WebView ${nat.webview || '?'}`);
   else L.push(`Browser: ${navigator.userAgent}`);
-  L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${p.uiScale || 'm'} (${z}) · language ${uiLang()}`);
+  L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${p.uiScale || 'm'} (${z})`);
   L.push(`Network: ${nat.network || (navigator.connection && navigator.connection.type) || '?'}${DataSaver.metered() ? ' (mobile data)' : ''} · data saver ${DataSaver.enabled() ? 'on' : 'off'}${nat.freeMB != null ? ` · free space ${nat.freeMB} MB` : ''}${nat.notifications != null ? ` · notifications ${nat.notifications ? 'on' : 'off'}` : ''}`);
   if (LIB) {
     L.push(`Account: ${ui.status || '?'} · expires ${ui.exp_date ? fmtDate(ui.exp_date) : '?'} · connections ${ui.active_cons ?? '?'}/${ui.max_connections ?? '?'} · ${S.fileMode ? 'playlist file' : LIB.mode}${store.get('secure:' + S.acct, '') ? ' · secure' : ''} · backups ${(S.settings.backups || []).length} · clock offset ${Math.round((S.skew || 0) / 1000)} s`);
@@ -6735,7 +6116,6 @@ function settingsHTML(sec) {
       + SET_SECS.filter(([id]) => FEATS.some(f => f.sec === id && Feat.avail(f))).map(([id, name]) => `<h4>${name}</h4><div class="sw-box">` + FEATS.filter(f => f.sec === id && Feat.avail(f)).map(f => featRow(f.id) + (FEAT_SHOW[f.id] ? `<button class="sw-show" data-act="feat-show" data-id="${f.id}"${Feat.on(f.id) ? '' : ' hidden'}>${tr('Show me')} ${I.chevR}</button>` : '')).join('') + '</div>').join('')
       + `<div class="acts" style="margin-top:16px"><button class="btn" data-act="feat-reset">${I.restart} Turn everything back to normal</button></div>`;
   } else if (sec === 'app') {
-    h += `<h4>Interface language</h4><div class="set-row">${segHTML('uiLang', [['auto', 'Automatic'], ['en', 'English'], ['sv', 'Svenska']], pf.uiLang || 'auto')}</div>`
       + (Feat.avail(Feat.get('dim')) ? `<h4>${tr('Dim the screen on menus')}</h4>` + featBox(['dim']) + `<div class="set-row">${segHTML('dimAfter', [['2', '2 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min']], prefs().dimAfter || '5')}</div>` : '')
       + `<h4>Text size</h4><div class="set-row">${segHTML('uiScale', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], uiScaleKey())}</div>`
       + (app || IS_LG ? `<h4>Updates</h4><p class="muted" style="font-size:14px;margin:0 0 12px">StreamMe ${IS_LG ? tr('for LG') + ' ' : ''}${esc(appVersionName())}</p>` + featBox(['updates']) + `<div class="acts"><button class="btn" data-act="check-update">Check for updates</button></div>` : '')
@@ -6768,7 +6148,6 @@ function bindSettings(m) {
     const seg = b.parentElement; setPref(seg.dataset.pref, b.dataset.v);
     $$('button', seg).forEach(x => x.classList.toggle('on', x === b)); applySubStyle(); applyUiScale(); toast('Saved');
     if (seg.dataset.re) { applyCatFilters(); R.needRender = true; }
-    if (seg.dataset.pref === 'uiLang') { if (window.ReelboxApp && window.ReelboxApp.setLang) try { window.ReelboxApp.setLang(uiLang()); } catch {} setTimeout(() => location.reload(), 350); }
   }));
   const bk = $('#bkSrv', m);
   if (bk) bk.addEventListener('change', () => {
@@ -7641,7 +7020,6 @@ $('#fileIn').addEventListener('change', async e => {
     if (!Feat.on('guide')) payload.epgApi = null;
     payload.skew = S.skew || 0;
     payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
-    payload.ui = uiLang();
     if (LIB && LIB.mode === 'api' && Feat.on('startOver')) payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
@@ -7925,8 +7303,7 @@ function fitSearchHint() {
 }
 (async function boot() {
   applyUiScale();
-  applyUiLang(); fitSearchHint(); addEventListener('resize', debounce(fitSearchHint, 200));
-  if (window.ReelboxApp && window.ReelboxApp.setLang) try { window.ReelboxApp.setLang(uiLang()); } catch {}
+  fitSearchHint(); addEventListener('resize', debounce(fitSearchHint, 200));
   const hm = location.hash.match(/open=([^&]+)/); if (hm) { R.pendingOpen = decodeURIComponent(hm[1]); history.replaceState(null, '', location.pathname); }
   $$('[data-logo]').forEach(el => { el.innerHTML = logoSVG(el.dataset.logo === 'full'); });
   $$('[data-ic]').forEach(el => { el.innerHTML = I[el.dataset.ic] || ''; });

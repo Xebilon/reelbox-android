@@ -188,7 +188,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private var feat: JSONObject? = null
     private fun feat(id: String, def: Boolean = true) = feat?.optBoolean(id, def) ?: def
     private var loadTask: Runnable = Runnable {}
-    private val sleepTask = Runnable { engine?.pause(); Toast.makeText(this, L.t("Sleep timer — good night!", "Insomningstimer – god natt!"), Toast.LENGTH_LONG).show(); finishSession() }
+    private val sleepTask = Runnable { engine?.pause(); Toast.makeText(this, "Sleep timer — good night!", Toast.LENGTH_LONG).show(); finishSession() }
 
     private val tick = object : Runnable {
         override fun run() { updateProgress(); ui.postDelayed(this, 500) }
@@ -203,7 +203,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             if (nextIn <= 0) return
             nextIn--
             if (nextIn == 0) { banner.isVisible = false; startItem(index + 1, resume = true); return }
-            banner.text = if (L.sv) "Nästa: ${items[index + 1].sub.ifEmpty { items[index + 1].title }} om ${nextIn} s   ·   Tillbaka för att avbryta" else "Next: ${items[index + 1].sub.ifEmpty { items[index + 1].title }} in ${nextIn}s   ·   Back to cancel"
+            banner.text = "Next: ${items[index + 1].sub.ifEmpty { items[index + 1].title }} in ${nextIn}s   ·   Back to cancel"
             banner.isVisible = true
             ui.postDelayed(this, 1000)
         }
@@ -211,9 +211,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        L.init(this)
         setContentView(R.layout.activity_player)
-        if (L.sv) translateLayout()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
@@ -265,10 +263,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    locked -> { flashBanner(L.t("Hold the lock to unlock", "Håll in låset för att låsa upp")); showLockBadge() }
+                    locked -> { flashBanner("Hold the lock to unlock"); showLockBadge() }
                     nextIn > 0 -> cancelNext()
                     chanPanel.isVisible -> closeChannels()
-                    replay -> { flashBanner(L.t("Back to live", "Tillbaka till live")); startItem(index, resume = true) }
+                    replay -> { flashBanner("Back to live"); startItem(index, resume = true) }
                     digits.isNotEmpty() -> { digits = ""; ui.removeCallbacks(digitTask); numOverlay.isVisible = false }
                     errorPanel.isVisible -> finishSession()
                     isTv && controls.isVisible && engine?.isPlaying == true -> showControls(false)
@@ -298,7 +296,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         try {
             parse(payload ?: "")
         } catch (e: Exception) {
-            Toast.makeText(this, L.t("Couldn't start playback", "Kunde inte starta uppspelningen"), Toast.LENGTH_LONG).show(); return false
+            Toast.makeText(this, "Couldn't start playback", Toast.LENGTH_LONG).show(); return false
         }
         return items.isNotEmpty()
     }
@@ -330,7 +328,6 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         Epg.api = if (o.isNull("epgApi")) null else o.optString("epgApi").takeIf { it.startsWith("http") }
         tsBase = if (o.isNull("tsBase")) null else o.optString("tsBase").takeIf { it.startsWith("http") }
         Epg.skew = o.optLong("skew", 0)
-        o.optString("ui").takeIf { it.isNotEmpty() }?.let { if ((it == "sv") != L.sv) { L.set(this, it); if (L.sv) translateLayout() } else L.set(this, it) }
         maxCons = o.optInt("maxCons", 0)
         val pr = o.optJSONObject("prefs")
         val newScale = when (pr?.optString("subSize")) { "s" -> 0.8f; "l" -> 1.3f; "xl" -> 1.65f; else -> 1f }
@@ -374,7 +371,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         // touch lock (phones and tablets): nothing reacts to touches until you hold the lock
         btnLock.isVisible = !isTv && feat("touchLock")
         btnLock.setOnClickListener { setLocked(true) }
-        lockBadge.setOnClickListener { flashBanner(L.t("Hold the lock to unlock", "Håll in låset för att låsa upp")); showLockBadge() }
+        lockBadge.setOnClickListener { flashBanner("Hold the lock to unlock"); showLockBadge() }
         lockBadge.setOnLongClickListener { setLocked(false); true }
         btnStartOver.setOnClickListener { startOver() }
         btnCast.setOnClickListener { castNow() }
@@ -505,7 +502,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val pos = if (isLive) 0 else currentPos()
         engineKind = if (engineKind == "vlc") "exo" else "vlc"
         if (manual) triedOther = true
-        Toast.makeText(this, L.t("Using the ", "Använder spelaren ") + (if (engineKind == "vlc") "VLC" else "ExoPlayer") + L.t(" engine", ""), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Using the " + (if (engineKind == "vlc") "VLC" else "ExoPlayer") + " engine", Toast.LENGTH_SHORT).show()
         play(pos)
     }
 
@@ -536,7 +533,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun goLast() {
         if (!isLive) return
         if (prevIndex in items.indices && prevIndex != index) startItem(prevIndex, resume = true)
-        else if (!inPip) Toast.makeText(this, L.t("No previous channel yet", "Ingen tidigare kanal än"), Toast.LENGTH_SHORT).show()
+        else if (!inPip) Toast.makeText(this, "No previous channel yet", Toast.LENGTH_SHORT).show()
     }
 
     /* ---------------- engine callbacks ---------------- */
@@ -554,13 +551,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     override fun onEnded() {
-        if (isLive) { onError(L.t("The stream ended", "Strömmen tog slut"), false); return }
-        if (replay) { flashBanner(L.t("Back to live", "Tillbaka till live")); startItem(index, resume = true); return }
+        if (isLive) { onError("The stream ended", false); return }
+        if (replay) { flashBanner("Back to live"); startItem(index, resume = true); return }
         saveRecord(ended = true)
-        if (sleepAtEnd) { sleepAtEnd = false; Toast.makeText(this, L.t("Sleep timer — good night!", "Insomningstimer – god natt!"), Toast.LENGTH_LONG).show(); finishSession(); return }
+        if (sleepAtEnd) { sleepAtEnd = false; Toast.makeText(this, "Sleep timer — good night!", Toast.LENGTH_LONG).show(); finishSession(); return }
         if (index < items.lastIndex) {
             if (feat("autoNext")) { nextIn = 6; nextTask.run() }
-            else { showControls(true); btnNext.requestFocus(); flashBanner(L.t("Press Next for the next episode", "Tryck på Nästa för nästa avsnitt")) }
+            else { showControls(true); btnNext.requestFocus(); flashBanner("Press Next for the next episode") }
         } else finishSession()
     }
 
@@ -571,7 +568,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         // live channel dropped after playing: reconnect a couple of times
         if (!decode && isLive && wasPlaying && retries < 2) {
             retries++; wasPlaying = false
-            flashBanner(L.t("Reconnecting…", "Ansluter igen…") + " ($retries/2)")
+            flashBanner("Reconnecting…" + " ($retries/2)")
             ui.postDelayed({ play(0) }, 1500L * retries)
             return
         }
@@ -581,7 +578,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (!triedOther) {
             triedOther = true
             engineKind = if (engineKind == "vlc") "exo" else "vlc"
-            flashBanner(L.t("Trying the ", "Provar spelaren ") + (if (engineKind == "vlc") "VLC" else "ExoPlayer") + L.t(" engine…", "…"))
+            flashBanner("Trying the " + (if (engineKind == "vlc") "VLC" else "ExoPlayer") + " engine…")
             play(pos)
             return
         }
@@ -661,7 +658,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (guide) {
             val cached = Epg.peekAny(it.sid, it.eids)
             if (cached != null) fillInfo(cached) else {
-                icNow.text = L.t("Loading the programme guide…", "Läser in tablån…")
+                icNow.text = "Loading the programme guide…"
                 Epg.getAny(it.sid, it.eids) { list -> if (items.getOrNull(index)?.sid == it.sid) fillInfo(list) }
             }
         }
@@ -672,12 +669,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun fillInfo(list: List<Prog>) {
         val (cur, next, _) = Epg.nowNext(list)
-        if (cur == null && next == null) { icNow.text = L.t("No programme guide for this channel", "Ingen tablå för den här kanalen"); icBar.isVisible = false; icNext.isVisible = false; return }
-        icNow.text = if (cur != null) "${L.t("Now", "Nu")}   ${cur.title.ifEmpty { L.t("Untitled", "Utan titel") }}   ·   ${clock(cur.start)} – ${clock(cur.end)}" else L.t("Nothing listed right now", "Inget i tablån just nu")
+        if (cur == null && next == null) { icNow.text = "No programme guide for this channel"; icBar.isVisible = false; icNext.isVisible = false; return }
+        icNow.text = if (cur != null) "Now   ${cur.title.ifEmpty { "Untitled" }}   ·   ${clock(cur.start)} – ${clock(cur.end)}" else "Nothing listed right now"
         icBar.isVisible = cur != null
         if (cur != null) icBar.progress = cur.pct()
         icNext.isVisible = next != null
-        if (next != null) icNext.text = "${L.t("Next", "Sedan")}   ${clock(next.start)}   ${next.title.ifEmpty { L.t("Untitled", "Utan titel") }}"
+        if (next != null) icNext.text = "Next   ${clock(next.start)}   ${next.title.ifEmpty { "Untitled" }}"
     }
 
     /* ---------------- channel list ---------------- */
@@ -697,11 +694,11 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             val guide = if (Epg.api != null && it.esid.isNotEmpty()) Epg.peekAny(it.sid, it.eids) else null
             if (guide != null) {
                 val (cur, next, _) = Epg.nowNext(guide)
-                now.text = cur?.title?.ifEmpty { L.t("Untitled", "Utan titel") } ?: next?.let { n -> "${clock(n.start)}  ${n.title}" } ?: L.t("No guide info", "Ingen tablå")
+                now.text = cur?.title?.ifEmpty { "Untitled" } ?: next?.let { n -> "${clock(n.start)}  ${n.title}" } ?: "No guide info"
                 bar.isVisible = cur != null
                 if (cur != null) bar.progress = cur.pct()
             } else {
-                now.text = if (position == index) L.t("Playing now", "Spelas nu") else ""
+                now.text = if (position == index) "Playing now" else ""
                 bar.isVisible = false
                 if (Epg.api != null && it.esid.isNotEmpty()) Epg.getAny(it.sid, it.eids) { _ -> ui.removeCallbacks(refreshListTask); ui.postDelayed(refreshListTask, 200) }
             }
@@ -715,7 +712,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (!isLive || items.size <= 1 || inPip) return
         showControls(false)
         infoCard.isVisible = false
-        chanHead.text = "${L.t("Channels", "Kanaler")} · ${items.size}"
+        chanHead.text = "Channels · ${items.size}"
         chanPanel.isVisible = true
         chanAdapter.notifyDataSetChanged()
         chanList.requestFocus()
@@ -745,7 +742,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (n == null || n <= 0) return
         var i = items.indexOfFirst { it.num == n }
         if (i < 0 && items.all { it.num == 0 } && n <= items.size) i = n - 1
-        if (i < 0) { Toast.makeText(this, L.t("Channel $n isn't in this list", "Kanal $n finns inte i listan"), Toast.LENGTH_SHORT).show(); return }
+        if (i < 0) { Toast.makeText(this, "Channel $n isn't in this list", Toast.LENGTH_SHORT).show(); return }
         closeChannels()
         if (i != index) startItem(i, resume = true) else showInfo(items[i])
     }
@@ -773,21 +770,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (p > 0 && d > 0 && now - lastSave > 5000) { lastSave = now; saveRecord() }
     }
 
-    /** Swedish texts for the player screen's fixed labels */
-    private fun translateLayout() {
-        fun txt(id: Int, sv: String) { findViewById<TextView?>(id)?.text = sv }
-        fun desc(id: Int, sv: String) { findViewById<View?>(id)?.contentDescription = sv }
-        txt(R.id.btnRetry, "Försök igen"); txt(R.id.btnOtherEngine, "Andra spelaren"); txt(R.id.btnErrExternal, "Öppna i VLC"); txt(R.id.btnClose, "Stäng")
-        desc(R.id.btnPrev, "Föregående"); desc(R.id.btnRew, "Bakåt 10 sekunder"); desc(R.id.btnPlay, "Spela eller pausa"); desc(R.id.btnFf, "Framåt 10 sekunder")
-        desc(R.id.btnNext, "Nästa"); desc(R.id.btnChannels, "Kanallista"); desc(R.id.btnLast, "Föregående kanal"); desc(R.id.btnStartOver, "Börja om programmet")
-        desc(R.id.btnCast, "Casta till en Chromecast"); desc(R.id.btnAudio, "Ljudspår"); desc(R.id.btnSubs, "Undertexter"); desc(R.id.btnMore, "Bild, hastighet, insomningstimer och spelare"); desc(R.id.btnPip, "Bild-i-bild")
-    }
 
     private fun showError(message: String) {
         Diag.log(this, "could not play ${if (isLive) "channel" else kind}: $message")
         spinner.isVisible = false
-        errTitle.text = if (isLive) L.t("This channel won't play", "Kanalen går inte att spela") else L.t("This video won't play", "Videon går inte att spela")
-        errMsg.text = L.t("Both players (ExoPlayer and VLC) failed. The stream may be offline, or your provider refused the connection.", "Båda spelarna (ExoPlayer och VLC) misslyckades. Strömmen kan vara nere, eller så nekade leverantören anslutningen.") + "\n\n$message"
+        errTitle.text = if (isLive) "This channel won't play" else "This video won't play"
+        errMsg.text = "Both players (ExoPlayer and VLC) failed. The stream may be offline, or your provider refused the connection." + "\n\n$message"
         errorPanel.isVisible = true
         controls.isVisible = false
         infoCard.isVisible = false
@@ -804,8 +792,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                     if (max > 0 && act >= max) ui?.let {
                         this.ui.post {
                             if (errorPanel.isVisible) {
-                                errTitle.text = L.t("Your account is busy", "Ditt konto används redan")
-                                errMsg.text = if (L.sv) "För många anslutningar: ditt konto tillåter $max åt gången och $act används. Stoppa uppspelningen på en annan enhet eller app och tryck sedan på Försök igen." else "Too many connections: your account allows $max at a time and $act ${if (act == 1) "is" else "are"} in use. Stop playback on another device or app, then press Try again."
+                                errTitle.text = "Your account is busy"
+                                errMsg.text = "Too many connections: your account allows $max at a time and $act ${if (act == 1) "is" else "are"} in use. Stop playback on another device or app, then press Try again."
                             }
                         }
                     }
@@ -821,14 +809,14 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val e = engine ?: return
         val list = if (audio) e.audioTracks() else e.subtitleTracks()
         if (list.isEmpty() || (audio && list.size < 2)) {
-            Toast.makeText(this, if (audio) L.t("This video has only one audio track", "Videon har bara ett ljudspår") else L.t("This video has no subtitles", "Videon har inga undertexter"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (audio) "This video has only one audio track" else "This video has no subtitles", Toast.LENGTH_SHORT).show()
             return
         }
         ui.removeCallbacks(hideControlsTask)
-        val labels = (if (audio) list.map { it.label } else listOf(L.t("Off", "Av")) + list.map { it.label }).toTypedArray()
+        val labels = (if (audio) list.map { it.label } else listOf("Off") + list.map { it.label }).toTypedArray()
         val checked = if (audio) list.indexOfFirst { it.selected } else list.indexOfFirst { it.selected }.let { if (it < 0) 0 else it + 1 }
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (audio) L.t("Audio", "Ljud") else L.t("Subtitles", "Undertexter"))
+            .setTitle(if (audio) "Audio" else "Subtitles")
             .setSingleChoiceItems(labels, checked) { d, w ->
                 if (audio) e.selectAudio(list[w]) else e.selectSubtitle(if (w == 0) null else list[w - 1])
                 // remember the language for next time
@@ -851,18 +839,18 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     /* ---------------- more: picture fit, speed, sleep timer, engine ---------------- */
 
-    private val scaleNames get() = arrayOf(L.t("Fit", "Anpassa"), L.t("Zoom (fill the screen)", "Zooma (fyll skärmen)"), L.t("Stretch", "Sträck ut"), "16:9", "4:3")
+    private val scaleNames get() = arrayOf("Fit", "Zoom (fill the screen)", "Stretch", "16:9", "4:3")
     private fun scaleOf(s: String) = when (s) { "zoom" -> SCALE_ZOOM; "stretch" -> SCALE_STRETCH; "16:9" -> SCALE_169; "4:3" -> SCALE_43; else -> SCALE_FIT }
     private val picSp by lazy { getSharedPreferences("picture", MODE_PRIVATE) }
     private fun loadScale(it: Item) {
         scaleMode = (if (feat("picMemory")) picSp.getInt(syncKey(it), -1) else -1).takeIf { m -> m in 0..4 } ?: defScale
     }
     private val speeds = floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
-    private fun speedName(f: Float) = if (f == 1f) L.t("Normal", "Normal") else (if (f % 1f == 0f) f.toInt().toString() else f.toString()) + "×"
+    private fun speedName(f: Float) = if (f == 1f) "Normal" else (if (f % 1f == 0f) f.toInt().toString() else f.toString()) + "×"
     private fun sleepName(): String = when {
-        sleepAtEnd -> if (L.sv) (if (kind == "ep") "slutet av avsnittet" else "slutet av filmen") else "end of this " + if (kind == "ep") "episode" else "movie"
-        sleepUntil > System.currentTimeMillis() -> "${((sleepUntil - System.currentTimeMillis()) / 60000) + 1} " + L.t("min left", "min kvar")
-        else -> L.t("off", "av")
+        sleepAtEnd -> "end of this " + if (kind == "ep") "episode" else "movie"
+        sleepUntil > System.currentTimeMillis() -> "${((sleepUntil - System.currentTimeMillis()) / 60000) + 1} " + "min left"
+        else -> "off"
     }
 
     private fun dialog(title: String, items: Array<String>, checked: Int, pick: (Int) -> Unit) {
@@ -875,17 +863,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun showMore() {
         val opts = mutableListOf<Pair<String, () -> Unit>>()
-        opts += "${L.t("Picture", "Bild")}: ${scaleNames[scaleMode]}" to { pickScale() }
-        if (!isLive && feat("speed")) opts += "${L.t("Speed", "Hastighet")}: ${speedName(speed)}" to { pickSpeed() }
-        if (feat("sleep")) opts += "${L.t("Sleep timer", "Insomningstimer")}: ${sleepName()}" to { pickSleep() }
+        opts += "Picture: ${scaleNames[scaleMode]}" to { pickScale() }
+        if (!isLive && feat("speed")) opts += "Speed: ${speedName(speed)}" to { pickSpeed() }
+        if (feat("sleep")) opts += "Sleep timer: ${sleepName()}" to { pickSleep() }
         if (feat("sync")) {
-            opts += "${L.t("Sound sync", "Ljudsynk")}: ${syncName(syncA)}" to { pickSync(true) }
-            opts += "${L.t("Subtitle sync", "Undertextsynk")}: ${syncName(syncS)}" to { pickSync(false) }
+            opts += "Sound sync: ${syncName(syncA)}" to { pickSync(true) }
+            opts += "Subtitle sync: ${syncName(syncS)}" to { pickSync(false) }
         }
-        if (feat("streamInfo")) opts += L.t("Stream info", "Strömninfo") to { showStreamInfo() }
-        if (!isTv && feat("touchLock")) opts += L.t("Lock the screen", "Lås skärmen") to { setLocked(true) }
-        opts += "${L.t("Player engine", "Spelare")}: ${engine?.name ?: ""} (${L.t("switch", "byt")})" to { switchEngine(manual = true) }
-        dialog(L.t("Options", "Alternativ"), opts.map { it.first }.toTypedArray(), -1) { opts[it].second() }
+        if (feat("streamInfo")) opts += "Stream info" to { showStreamInfo() }
+        if (!isTv && feat("touchLock")) opts += "Lock the screen" to { setLocked(true) }
+        opts += "Player engine: ${engine?.name ?: ""} (switch)" to { switchEngine(manual = true) }
+        dialog("Options", opts.map { it.first }.toTypedArray(), -1) { opts[it].second() }
     }
 
     /* ---------- sound and subtitle sync: remembered per channel, per film and per series ---------- */
@@ -901,7 +889,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (syncA == 0L && syncS == 0L) p.remove(syncKey(it)) else p.putString(syncKey(it), "$syncA,$syncS")
         p.apply()
     }
-    private fun syncName(ms: Long) = if (ms == 0L) L.t("off", "av") else (if (ms > 0) "+" else "−") + "%.1f s".format(kotlin.math.abs(ms) / 1000.0)
+    private fun syncName(ms: Long) = if (ms == 0L) "off" else (if (ms > 0) "+" else "−") + "%.1f s".format(kotlin.math.abs(ms) / 1000.0)
 
     private fun pickSync(audio: Boolean) {
         ui.removeCallbacks(hideControlsTask)
@@ -909,11 +897,11 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val value = TextView(this).apply { textSize = 22f; setTextColor(android.graphics.Color.WHITE); gravity = android.view.Gravity.CENTER; minWidth = (110 * d).toInt() }
         val hint = TextView(this).apply {
             textSize = 13.5f; setTextColor(0xFFB8B8C4.toInt())
-            text = (if (audio) L.t("Plus: the sound comes later. Minus: earlier.", "Plus: ljudet kommer senare. Minus: tidigare.") else L.t("Plus: subtitles come later. Minus: earlier.", "Plus: undertexterna kommer senare. Minus: tidigare."))
-                .plus(if (engine?.canSync != true) "\n" + L.t("The player switches to the VLC engine for this.", "Spelaren byter till VLC-motorn för detta.") else "")
+            text = (if (audio) "Plus: the sound comes later. Minus: earlier." else "Plus: subtitles come later. Minus: earlier.")
+                .plus(if (engine?.canSync != true) "\n" + "The player switches to the VLC engine for this." else "")
             setPadding(0, (10 * d).toInt(), 0, 0)
         }
-        fun show() { value.text = syncName(if (audio) syncA else syncS).let { if (it == L.t("off", "av")) "0.0 s" else it } }
+        fun show() { value.text = syncName(if (audio) syncA else syncS).let { if (it == "off") "0.0 s" else it } }
         fun change(step: Long) {
             if (step == 0L) { if (audio) syncA = 0 else syncS = 0 } else if (audio) syncA = (syncA + step).coerceIn(-10_000, 10_000) else syncS = (syncS + step).coerceIn(-30_000, 30_000)
             show(); saveSync()
@@ -928,10 +916,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), 0); addView(row); addView(hint) }
         show()
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(if (audio) L.t("Sound sync", "Ljudsynk") else L.t("Subtitle sync", "Undertextsynk"))
+            .setTitle(if (audio) "Sound sync" else "Subtitle sync")
             .setView(box)
-            .setNeutralButton(L.t("Reset", "Återställ")) { _, _ -> change(0) }
-            .setPositiveButton(L.t("Done", "Klar")) { _, _ -> scheduleHide() }
+            .setNeutralButton("Reset") { _, _ -> change(0) }
+            .setPositiveButton("Done") { _, _ -> scheduleHide() }
             .setOnCancelListener { scheduleHide() }
             .show()
     }
@@ -939,14 +927,14 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun showStreamInfo() {
         val it = items.getOrNull(index)
         val rows = mutableListOf<Pair<String, String>>()
-        rows += L.t("Engine", "Spelare") to (engine?.name ?: "?")
+        rows += "Engine" to (engine?.name ?: "?")
         rows += engine?.info().orEmpty()
         val ext = replayUrl?.let { "ts" } ?: it?.urls?.getOrNull(urlIdx)?.second
-        if (!ext.isNullOrEmpty()) rows += L.t("Stream", "Ström") to ext.uppercase() + if (replay) " · " + L.t("replay", "repris") else ""
-        if (syncA != 0L || syncS != 0L) rows += L.t("Sync", "Synk") to "${L.t("sound", "ljud")} ${syncName(syncA)} · ${L.t("subtitles", "undertexter")} ${syncName(syncS)}"
-        try { rows += L.t("Network estimate", "Nätverk (uppskattat)") to "${androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this).bitrateEstimate / 1000} kbit/s" } catch (_: Exception) {}
+        if (!ext.isNullOrEmpty()) rows += "Stream" to ext.uppercase() + if (replay) " · " + "replay" else ""
+        if (syncA != 0L || syncS != 0L) rows += "Sync" to "sound ${syncName(syncA)} · subtitles ${syncName(syncS)}"
+        try { rows += "Network estimate" to "${androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this).bitrateEstimate / 1000} kbit/s" } catch (_: Exception) {}
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(L.t("Stream info", "Strömninfo"))
+            .setTitle("Stream info")
             .setMessage(rows.joinToString("\n") { (k, v) -> "$k: $v" })
             .setPositiveButton("OK") { _, _ -> scheduleHide() }
             .setOnCancelListener { scheduleHide() }
@@ -958,34 +946,34 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun showLockBadge() { lockBadge.isVisible = true; ui.removeCallbacks(hideLockTask); ui.postDelayed(hideLockTask, 2500) }
     private fun setLocked(on: Boolean) {
         locked = on
-        if (on) { showControls(false); chanPanel.isVisible = false; infoCard.isVisible = false; showLockBadge(); flashBanner(L.t("Screen locked · hold the lock to unlock", "Skärmen är låst · håll in låset för att låsa upp")) }
-        else { ui.removeCallbacks(hideLockTask); lockBadge.isVisible = false; flashBanner(L.t("Unlocked", "Upplåst")); showControls(true) }
+        if (on) { showControls(false); chanPanel.isVisible = false; infoCard.isVisible = false; showLockBadge(); flashBanner("Screen locked · hold the lock to unlock") }
+        else { ui.removeCallbacks(hideLockTask); lockBadge.isVisible = false; flashBanner("Unlocked"); showControls(true) }
     }
 
-    private fun pickScale() = dialog(L.t("Picture", "Bild"), scaleNames, scaleMode) { m ->
+    private fun pickScale() = dialog("Picture", scaleNames, scaleMode) { m ->
         scaleMode = m; engine?.setScale(m)
         val it = items.getOrNull(index)
         if (feat("picMemory") && it != null) {
             if (m == defScale) picSp.edit().remove(syncKey(it)).apply() else picSp.edit().putInt(syncKey(it), m).apply()
-            val what = when { isLive -> L.t("this channel", "kanalen"); kind == "ep" -> L.t("this series", "serien"); else -> L.t("this film", "filmen") }
-            flashBanner("${scaleNames[m]} · ${L.t("remembered for", "sparad för")} $what")
+            val what = when { isLive -> "this channel"; kind == "ep" -> "this series"; else -> "this film" }
+            flashBanner("${scaleNames[m]} · remembered for $what")
         } else flashBanner(scaleNames[m])
     }
 
-    private fun pickSpeed() = dialog(L.t("Speed", "Hastighet"), speeds.map { speedName(it) }.toTypedArray(), speeds.indexOfFirst { it == speed }) {
-        speed = speeds[it]; engine?.setSpeed(speed); flashBanner("${L.t("Speed", "Hastighet")}: ${speedName(speed)}")
+    private fun pickSpeed() = dialog("Speed", speeds.map { speedName(it) }.toTypedArray(), speeds.indexOfFirst { it == speed }) {
+        speed = speeds[it]; engine?.setSpeed(speed); flashBanner("Speed: ${speedName(speed)}")
     }
 
     private fun pickSleep() {
         val mins = intArrayOf(0, 15, 30, 45, 60, 90, -1)
-        val names = if (L.sv) arrayOf("Av", "15 minuter", "30 minuter", "45 minuter", "60 minuter", "90 minuter", if (kind == "ep") "Slutet av avsnittet" else "Slutet av filmen") else arrayOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes", "90 minutes", "At the end of this " + if (kind == "ep") "episode" else "movie")
+        val names = arrayOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes", "90 minutes", "At the end of this " + if (kind == "ep") "episode" else "movie")
         val shown = if (isLive) names.copyOf(6).requireNoNulls() else names
-        dialog(L.t("Sleep timer", "Insomningstimer"), shown, -1) { w ->
+        dialog("Sleep timer", shown, -1) { w ->
             ui.removeCallbacks(sleepTask); sleepAtEnd = false; sleepUntil = 0
             when (val m = mins[w]) {
-                0 -> flashBanner(L.t("Sleep timer off", "Insomningstimer av"))
-                -1 -> { sleepAtEnd = true; flashBanner(L.t("Stops at the end of this one", "Stannar i slutet av den här")) }
-                else -> { sleepUntil = System.currentTimeMillis() + m * 60_000L; ui.postDelayed(sleepTask, m * 60_000L); flashBanner(L.t("Sleep timer: $m minutes", "Insomningstimer: $m minuter")) }
+                0 -> flashBanner("Sleep timer off")
+                -1 -> { sleepAtEnd = true; flashBanner("Stops at the end of this one") }
+                else -> { sleepUntil = System.currentTimeMillis() + m * 60_000L; ui.postDelayed(sleepTask, m * 60_000L); flashBanner("Sleep timer: $m minutes") }
             }
         }
     }
@@ -996,8 +984,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val it = items.getOrNull(index) ?: return
         val base = tsBase ?: return
         val list = Epg.peekAny(it.sid, it.eids)
-        if (list == null) { Epg.getAny(it.sid, it.eids) { l -> if (l.isNotEmpty()) startOver() else Toast.makeText(this, L.t("No programme info for this channel right now", "Ingen programinfo för kanalen just nu"), Toast.LENGTH_SHORT).show() }; return }
-        val cur = Epg.nowNext(list).first ?: run { Toast.makeText(this, L.t("No programme info for this channel right now", "Ingen programinfo för kanalen just nu"), Toast.LENGTH_SHORT).show(); return }
+        if (list == null) { Epg.getAny(it.sid, it.eids) { l -> if (l.isNotEmpty()) startOver() else Toast.makeText(this, "No programme info for this channel right now", Toast.LENGTH_SHORT).show() }; return }
+        val cur = Epg.nowNext(list).first ?: run { Toast.makeText(this, "No programme info for this channel right now", Toast.LENGTH_SHORT).show(); return }
         val m = Regex("^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}):(\\d{2})").find(cur.raw)
         val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }
             ?: SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(cur.start))
@@ -1006,12 +994,12 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         replay = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         engineKind = "exo"
-        subtitle.text = "${cur.title.ifEmpty { L.t("This programme", "Programmet") }} · ${L.t("from the start", "från början")}"; subtitle.isVisible = true
+        subtitle.text = "${cur.title.ifEmpty { "This programme" }} · from the start"; subtitle.isVisible = true
         liveBadge.isVisible = false; btnStartOver.isVisible = false
         seek.isVisible = true; tPos.isVisible = true; tDur.isVisible = true; btnRew.isVisible = true; btnFf.isVisible = true
         infoCard.isVisible = false
         play(0)
-        flashBanner(L.t("From the start · Back returns to live", "Från början · Tillbaka går till live"))
+        flashBanner("From the start · Back returns to live")
     }
 
     /* ---------------- touch gestures (phones and tablets) ---------------- */
@@ -1057,7 +1045,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             val v = (am.getStreamVolume(AudioManager.STREAM_MUSIC) + step).coerceIn(0, max)
             am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0)
         }
-        flashBanner("${L.t("Volume", "Volym")} ${am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max.coerceAtLeast(1)}%")
+        flashBanner("Volume ${am.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max.coerceAtLeast(1)}%")
     }
 
     private fun changeBrightness(frac: Float) {
@@ -1065,7 +1053,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
         lp.screenBrightness = (cur + frac * 1.2f).coerceIn(0.02f, 1f)
         window.attributes = lp
-        flashBanner("${L.t("Brightness", "Ljusstyrka")} ${(lp.screenBrightness * 100).toInt()}%")
+        flashBanner("Brightness ${(lp.screenBrightness * 100).toInt()}%")
     }
 
     /* ---------------- frame rate: the screen follows the video (50 Hz for European TV, 24 Hz for films) ---------------- */
@@ -1110,7 +1098,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 .firstOrNull()?.first ?: return
             if (best.modeId == cur.modeId) return
             window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
-            flashBanner(L.t("Screen: ", "Skärm: ") + "%.2f".format(best.refreshRate).trimEnd('0').trimEnd('.', ',') + " Hz")
+            flashBanner("Screen: " + "%.2f".format(best.refreshRate).trimEnd('0').trimEnd('.', ',') + " Hz")
         } catch (_: Exception) {}
     }
 
@@ -1137,10 +1125,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val clamped = a.coerceIn(1f / 2.39f + 0.01f, 2.39f - 0.01f)
         val b = PictureInPictureParams.Builder().setAspectRatio(Rational((clamped * 1000).toInt(), 1000))
         val acts = ArrayList<RemoteAction>()
-        if (isLive && items.size > 1) acts.add(pipAction(CMD_PREV, R.drawable.ic_prev, L.t("Previous channel", "Föregående kanal")))
+        if (isLive && items.size > 1) acts.add(pipAction(CMD_PREV, R.drawable.ic_prev, "Previous channel"))
         val playing = engine?.isPlaying == true
-        acts.add(pipAction(CMD_TOGGLE, if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) L.t("Pause", "Paus") else L.t("Play", "Spela")))
-        if (isLive && items.size > 1) acts.add(pipAction(CMD_NEXT, R.drawable.ic_next, L.t("Next channel", "Nästa kanal")))
+        acts.add(pipAction(CMD_TOGGLE, if (playing) R.drawable.ic_pause else R.drawable.ic_play, if (playing) "Pause" else "Play"))
+        if (isLive && items.size > 1) acts.add(pipAction(CMD_NEXT, R.drawable.ic_next, "Next channel"))
         b.setActions(acts)
         // phones and tablets: going to the home screen while something plays keeps it in a small window
         if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(!isTv && playing && feat("pip"))
@@ -1167,7 +1155,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             controls.isVisible = false; chanPanel.isVisible = false; infoCard.isVisible = false
             enterPictureInPictureMode(pipParams())
         } catch (_: Exception) {
-            Toast.makeText(this, L.t("Picture-in-picture isn't available on this device", "Bild-i-bild finns inte på den här enheten"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Picture-in-picture isn't available on this device", Toast.LENGTH_SHORT).show()
         }
     }
 

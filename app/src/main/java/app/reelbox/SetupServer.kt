@@ -95,26 +95,24 @@ class SetupServer(private val onSetup: (String) -> Unit) {
 
     /** the page your phone opens: sign in here, or hand over to the StreamMe app on the phone */
     private fun page(): String {
-        val sv = L.sv
-        fun t(en: String, s: String) = if (sv) s else en
         val app = "streamme://setup?h=" + java.net.URLEncoder.encode("${address()}:$port", "UTF-8") + "&c=" + code
-        return """<!DOCTYPE html><html lang="${if (sv) "sv" else "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StreamMe</title>
+        return """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StreamMe</title>
 <style>body{margin:0;background:#0a0a0d;color:#ececf1;font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}main{max-width:460px;margin:0 auto;padding:28px 20px}
 h1{font-size:24px;margin:0 0 6px}h1 b{color:#ef2d56}p{color:#9b9bab;line-height:1.5;margin:0 0 18px}label{display:block;font-size:13px;color:#9b9bab;margin:14px 0 6px}
 input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:10px;border:1px solid #2a2a35;background:#18181f;color:#fff;font-size:16px}
 button,a.b{display:block;width:100%;box-sizing:border-box;margin-top:20px;padding:14px;border:0;border-radius:12px;background:#ef2d56;color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none}
 a.b{background:#22222b}.or{text-align:center;margin:26px 0 0;font-size:13px;color:#6b6b7b}#msg{margin-top:16px;font-weight:600}</style></head><body><main>
-<h1>Stream<b>Me</b></h1><p>${t("Sign in on the TV from here. It goes straight to the TV over your home network.", "Logga in på TV:n härifrån. Det går direkt till TV:n via ditt hemnätverk.")}</p>
-<a class="b" href="$app">${t("I have StreamMe on this phone: send my sign-in and settings", "Jag har StreamMe på telefonen: skicka min inloggning och mina inställningar")}</a>
-<div class="or">${t("or type it in", "eller skriv in den")}</div>
-<form id="f"><label>${t("Server address", "Serveradress")}</label><input name="server" placeholder="http://provider.com:8080" autocomplete="off" autocapitalize="off" required>
-<label>${t("Username", "Användarnamn")}</label><input name="user" autocomplete="username" autocapitalize="off" required>
-<label>${t("Password", "Lösenord")}</label><input name="pass" type="password" autocomplete="current-password" required>
-<label>${t("Code on the TV", "Koden på TV:n")}</label><input name="code" inputmode="numeric" maxlength="6" value="" required>
-<button>${t("Send to the TV", "Skicka till TV:n")}</button><div id="msg"></div></form></main>
+<h1>Stream<b>Me</b></h1><p>Sign in on the TV from here. It goes straight to the TV over your home network.</p>
+<a class="b" href="$app">I have StreamMe on this phone: send my sign-in and settings</a>
+<div class="or">or type it in</div>
+<form id="f"><label>Server address</label><input name="server" placeholder="http://provider.com:8080" autocomplete="off" autocapitalize="off" required>
+<label>Username</label><input name="user" autocomplete="username" autocapitalize="off" required>
+<label>Password</label><input name="pass" type="password" autocomplete="current-password" required>
+<label>Code on the TV</label><input name="code" inputmode="numeric" maxlength="6" value="" required>
+<button>Send to the TV</button><div id="msg"></div></form></main>
 <script>var q=new URLSearchParams(location.search);if(q.get('c'))f.code.value=q.get('c');
 f.onsubmit=function(e){e.preventDefault();var d={server:f.server.value.trim(),user:f.user.value.trim(),pass:f.pass.value,code:f.code.value.trim()};
-fetch('/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){msg.textContent=r.ok?'${t("Done. The TV is signing in.", "Klart. TV:n loggar in.")}':'${t("That code didn\'t match. Check the code on the TV.", "Koden stämde inte. Kontrollera koden på TV:n.")}';}).catch(function(){msg.textContent='${t("Couldn\'t reach the TV. Is the setup screen still open?", "Kunde inte nå TV:n. Är inställningsskärmen fortfarande öppen?")}';});};</script></body></html>"""
+fetch('/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(function(r){msg.textContent=r.ok?'Done. The TV is signing in.':'${"That code didn\'t match. Check the code on the TV."}';}).catch(function(){msg.textContent='${"Couldn\'t reach the TV. Is the setup screen still open?"}';});};</script></body></html>"""
     }
 
     companion object {

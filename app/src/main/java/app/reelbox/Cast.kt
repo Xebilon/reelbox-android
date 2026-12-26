@@ -88,21 +88,19 @@ object Cast {
 
     /** Check the format, then let you pick the Chromecast. */
     fun start(a: Activity, m: CastMedia) {
-        if (!m.url.startsWith("http")) { say(a, L.t("A downloaded file can't be cast. Play it from your provider to cast it.", "En nedladdad fil kan inte castas. Spela den från din leverantör för att casta.")); return }
+        if (!m.url.startsWith("http")) { say(a, "A downloaded file can't be cast. Play it from your provider to cast it."); return }
         val ext = m.ext.lowercase()
         if (ext in NEVER) {
-            msg(a, L.t("This can't be cast", "Det här går inte att casta"),
-                L.t("A Chromecast can't play ${ext.uppercase()} files. Watch it here instead, or install StreamMe on a Google TV device, which plays everything.",
-                    "En Chromecast kan inte spela ${ext.uppercase()}-filer. Titta här i stället, eller installera StreamMe på en Google TV-enhet, som spelar allt."))
+            msg(a, "This can't be cast",
+                "A Chromecast can't play ${ext.uppercase()} files. Watch it here instead, or install StreamMe on a Google TV device, which plays everything.")
             return
         }
         if (ext == "mkv") {
             AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(L.t("MKV usually doesn't cast", "MKV går oftast inte att casta"))
-                .setMessage(L.t("Most Chromecasts can't play MKV files. A Chromecast with Google TV sometimes can. Or install StreamMe on a Google TV device, which plays everything.",
-                    "De flesta Chromecast kan inte spela MKV-filer. En Chromecast med Google TV kan ibland. Eller installera StreamMe på en Google TV-enhet, som spelar allt."))
-                .setPositiveButton(L.t("Try anyway", "Försök ändå")) { _, _ -> pick(a, m) }
-                .setNegativeButton(L.t("Cancel", "Avbryt"), null)
+                .setTitle("MKV usually doesn't cast")
+                .setMessage("Most Chromecasts can't play MKV files. A Chromecast with Google TV sometimes can. Or install StreamMe on a Google TV device, which plays everything.")
+                .setPositiveButton("Try anyway") { _, _ -> pick(a, m) }
+                .setNegativeButton("Cancel", null)
                 .show()
             return
         }
@@ -111,7 +109,7 @@ object Cast {
 
     /** a list of the Chromecasts on your Wi-Fi, filled in as they're found */
     private fun pick(a: Activity, m: CastMedia) {
-        val cc = context(a) ?: run { say(a, L.t("Casting needs Google Play services, which this device doesn't have.", "Casting kräver Google Play-tjänster, som enheten saknar.")); return }
+        val cc = context(a) ?: run { say(a, "Casting needs Google Play services, which this device doesn't have."); return }
         cc.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let { load(a, it, m); return }
         val selector: MediaRouteSelector = cc.mergedSelector ?: MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)).build()
         val router = MediaRouter.getInstance(a)
@@ -121,7 +119,7 @@ object Cast {
         fun refresh() {
             routes.clear(); routes += router.routes.filter { !it.isDefault && it.isEnabled && it.matchesSelector(selector) }
             adapter.clear(); adapter.addAll(routes.map { it.name })
-            dlg?.setMessage(if (routes.isEmpty()) L.t("Looking for a Chromecast on your Wi-Fi…", "Letar efter en Chromecast på ditt wifi…") else null)
+            dlg?.setMessage(if (routes.isEmpty()) "Looking for a Chromecast on your Wi-Fi…" else null)
         }
         val cb = object : MediaRouter.Callback() {
             override fun onRouteAdded(r: MediaRouter, route: MediaRouter.RouteInfo) = refresh()
@@ -130,21 +128,21 @@ object Cast {
         }
         router.addCallback(selector, cb, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
         dlg = AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(L.t("Cast to", "Casta till"))
-            .setMessage(L.t("Looking for a Chromecast on your Wi-Fi…", "Letar efter en Chromecast på ditt wifi…"))
+            .setTitle("Cast to")
+            .setMessage("Looking for a Chromecast on your Wi-Fi…")
             .setAdapter(adapter) { _, w ->
                 val r = routes.getOrNull(w) ?: return@setAdapter
                 pending = m; pendingAct = java.lang.ref.WeakReference(a)
                 router.selectRoute(r)
             }
-            .setNegativeButton(L.t("Cancel", "Avbryt"), null)
+            .setNegativeButton("Cancel", null)
             .setOnDismissListener { router.removeCallback(cb) }
             .show()
         refresh()
         // nothing found after a while: say what to check
         main.postDelayed({
             if (dlg?.isShowing == true && routes.isEmpty())
-                dlg?.setMessage(L.t("No Chromecast found. Check that it's on, and on the same Wi-Fi as this phone.", "Ingen Chromecast hittades. Kontrollera att den är på och på samma wifi som telefonen."))
+                dlg?.setMessage("No Chromecast found. Check that it's on, and on the same Wi-Fi as this phone.")
         }, 8000)
     }
 
@@ -157,7 +155,7 @@ object Cast {
         override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) { watch(session); report(session) }
         override fun onSessionStartFailed(session: CastSession, error: Int) {
             val a = pendingAct?.get(); pending = null
-            if (a != null) say(a, L.t("Couldn't connect to the Chromecast. Try again, or restart it.", "Kunde inte ansluta till Chromecast. Försök igen eller starta om den."))
+            if (a != null) say(a, "Couldn't connect to the Chromecast. Try again, or restart it.")
         }
         override fun onSessionEnded(session: CastSession, error: Int) { onState?.invoke("{\"state\":\"ended\"}") }
         override fun onSessionStarting(session: CastSession) {}
@@ -207,13 +205,12 @@ object Cast {
         val device = session.castDevice?.friendlyName ?: "Chromecast"
         client.load(req).setResultCallback { r ->
             if (r.status.isSuccess) {
-                Toast.makeText(a, L.t("Playing on $device", "Spelas på $device"), Toast.LENGTH_LONG).show()
+                Toast.makeText(a, "Playing on $device", Toast.LENGTH_LONG).show()
                 if (a is PlayerActivity) a.castStarted()
             } else {
                 Diag.log(a, "cast failed: ${r.status.statusCode} ${r.status.statusMessage ?: ""}")
-                msg(a, L.t("The Chromecast couldn't play this", "Chromecast kunde inte spela det här"),
-                    L.t("Your provider may not allow casting, or the Chromecast doesn't support this video's format. It still plays here.",
-                        "Din leverantör tillåter kanske inte casting, eller så stöder Chromecast inte videons format. Den går fortfarande att spela här."))
+                msg(a, "The Chromecast couldn't play this",
+                    "Your provider may not allow casting, or the Chromecast doesn't support this video's format. It still plays here.")
             }
         }
     }
