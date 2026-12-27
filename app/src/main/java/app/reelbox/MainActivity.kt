@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity() {
         i ?: return null
         i.getStringExtra("open")?.let { return it }
         val d = i.data ?: return null
+        // the home screen's Continue watching row: straight back into a film or episode
+        if (d.scheme == "streamme" && d.host == "play") return d.getQueryParameter("key")?.let { k -> "play:$k" }
         if (d.scheme == "streamme" && d.host == "setup") {
             val h = d.getQueryParameter("h") ?: return null; val c = d.getQueryParameter("c") ?: ""
             return "setup:$h|$c"
@@ -470,6 +472,29 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun voice() { runOnUiThread { startVoice() } }
+
+        /** Play on your TV, the TV side: listen on the home network while the feature is on */
+        @JavascriptInterface
+        fun remoteTv(on: Boolean): String {
+            if (!on) { Remote.stopTv(); return "off" }
+            Remote.onPlay = { json ->
+                js("window.ReelboxNative && ReelboxNative.onRemotePlay && ReelboxNative.onRemotePlay(${JSONObject.quote(json)})")
+                if (!hasWindowFocus()) try { startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+            }
+            Remote.onCode = { code -> js("window.ReelboxNative && ReelboxNative.onPairCode && ReelboxNative.onPairCode(${JSONObject.quote(code)})") }
+            return if (Remote.startTv(this@MainActivity)) Remote.deviceName(this@MainActivity) else ""
+        }
+
+        /** Play on your TV, the phone side: StreamMe on TVs on the home network */
+        @JavascriptInterface
+        fun findTvs() { runOnUiThread { Remote.discover(this@MainActivity, 4500) { list -> js("window.ReelboxNative && ReelboxNative.onTvs && ReelboxNative.onTvs(${JSONObject.quote(list.toString())})") } } }
+
+        /** a request to StreamMe on a TV (the page can't reach the home network itself) */
+        @JavascriptInterface
+        fun lanPost(id: String, url: String, body: String, token: String) {
+            if (!url.startsWith("http://")) return
+            Remote.post(url, body, token) { st, txt -> js("window.ReelboxNative && ReelboxNative.onLan && ReelboxNative.onLan(${JSONObject.quote(id)}, $st, ${JSONObject.quote(txt)})") }
+        }
 
         /** Ask StreamMe listens in English: it understands English words */
         @JavascriptInterface

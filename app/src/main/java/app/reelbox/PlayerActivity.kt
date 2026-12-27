@@ -166,6 +166,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private var pausedLiveAt = 0L
     private var shiftMode = false           // carrying on from a pause (or back 30 s) through catch-up
     private var faded = false
+    /** Play on your TV: the TV this phone was paired with (from Settings) */
+    private var tvTarget: JSONObject? = null
     private val btnSkip by lazy { findViewById<Button>(R.id.btnSkip) }
     private var retries = 0
     private var wasPlaying = false
@@ -378,6 +380,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         subScale = newScale; subBg = newBg
         webAudioLang = pr?.optString("audioLang") ?: ""; webSubLang = pr?.optString("subLang") ?: ""
         verWait = pr?.optString("verWait")?.ifEmpty { null } ?: "normal"
+        tvTarget = o.optJSONObject("tv")?.takeIf { it.optString("host").isNotEmpty() && it.optString("token").isNotEmpty() }
         o.optJSONObject("accent").let { a -> Accent.set(a?.optString("c"), a?.optString("ink"), a == null || a.optInt("def", 0) == 1) }
         feat = o.optJSONObject("feat")
         bgAudio = feat?.optBoolean("bgAudio", pr?.optString("bgAudio") == "on") ?: (pr?.optString("bgAudio") == "on")
@@ -479,6 +482,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         if (bgAudio) ui.post { PlaybackService.update(this, bgControls) }
         replay = false; replayUrl = null
         if (isLive && started && i != index) prevIndex = index
+        if (started && i != index) watchNextNow()
         index = i
         if (isLive) speed = 1f
         started = true
@@ -1055,9 +1059,39 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             opts += "Subtitle sync: ${syncName(syncS)}" to { pickSync(false) }
         }
         if (feat("streamInfo")) opts += "Stream info" to { showStreamInfo() }
+        tvTarget?.let { t -> if (!isTv && feat("playOnTv")) opts += "Play on ${t.optString("name").ifEmpty { "your TV" }}" to { sendToTv(t) } }
         if (!isTv && feat("touchLock")) opts += "Lock the screen" to { setLocked(true) }
         opts += "Player engine: ${engine?.name ?: ""} (switch)" to { switchEngine(manual = true) }
         dialog("Options", opts.map { it.first }.toTypedArray(), -1) { opts[it].second() }
+    }
+
+    /** Play on your TV: the TV takes over from here, and the phone stops */
+    private fun sendToTv(t: JSONObject) {
+        val it = items.getOrNull(index) ?: return
+        val pos = if (isLive) 0L else currentPos()
+        val body = JSONObject().put("key", it.key).put("title", it.title).put("sub", it.sub).put("pos", pos / 1000.0)
+            .put("dur", (engine?.duration ?: 0L) / 1000.0).put("hist", it.hist ?: JSONObject()).put("from", Remote.deviceName(this)).toString()
+        flashBanner("Sending to ${t.optString("name").ifEmpty { "your TV" }}…")
+        Remote.post("http://${t.optString("host")}:${t.optInt("port")}/play", body, t.optString("token")) { st, _ ->
+            when (st) {
+                200 -> { Toast.makeText(this, "Playing on ${t.optString("name").ifEmpty { "your TV" }}", Toast.LENGTH_SHORT).show(); finishSession() }
+                403 -> flashBanner("The TV doesn't know this phone any more. Pair it again in Settings → Player.")
+                else -> flashBanner("The TV didn't answer. Is StreamMe open on it, on the same network?")
+            }
+        }
+    }
+
+    /** the home screen's Continue watching row (Android TV / Google TV) */
+    private fun watchNextNow() {
+        if (!isTv || isLive || replay || !feat("watchNext")) return
+        val it = items.getOrNull(index) ?: return
+        val e = engine ?: return
+        val pos = e.position; val dur = e.duration
+        val h = it.hist
+        val poster = h?.optString("img")?.ifEmpty { null } ?: h?.optString("logo")?.ifEmpty { null } ?: it.logo
+        val title = if (kind == "ep") it.title else it.title
+        val ctx = applicationContext
+        Thread { WatchNext.update(ctx, it.key, title, it.sub, poster, pos, dur, kind == "ep") }.start()
     }
 
     /* ---------- sound and subtitle sync: remembered per channel, per film and per series ---------- */
@@ -1483,6 +1517,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     override fun onStop() {
+        watchNextNow()
         super.onStop()
         if (inPip && !isFinishing) { finishSession(); return }   // picture-in-picture window was dismissed
         if (isFinishing) return

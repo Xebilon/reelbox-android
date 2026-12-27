@@ -509,6 +509,9 @@ main{padding-bottom:70px}
 .p-golive{position:absolute;left:20px;top:64px;z-index:6;display:inline-flex;align-items:center;gap:8px;background:rgba(var(--bg-rgb),.82);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:22px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
 .p-golive svg{width:18px;height:18px;color:var(--live)}
 .p-golive:hover,html.kbd .p-golive:focus{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tv-code{font-size:56px;font-weight:800;letter-spacing:12px;margin:10px 0 6px;color:var(--accent);font-variant-numeric:tabular-nums}
+.tv-list{display:grid;gap:6px;margin:10px 0}
+.tv-manual{margin-top:12px}.tv-manual summary{cursor:pointer;color:var(--muted)}
 .p-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:rgba(5,5,8,.86);z-index:4}
 .p-msg .box{max-width:470px}
 .p-msg .ic{width:50px;height:50px;border-radius:50%;background:rgba(255,71,87,.15);color:var(--live);display:grid;place-items:center;margin:0 auto 14px}
@@ -2850,6 +2853,90 @@ function watchEpg(box, root, rowSel, limit, draw) {
 }
 
 /* ---------- replay (catch-up) ---------- */
+/* ---------- Play on your TV: phone → StreamMe on an Android TV box on the home network ---------- */
+const TvLink = {
+  waits: new Map(), n: 0, codeModal: null,
+  isTv: () => document.documentElement.classList.contains('tv'),
+  target() { return Feat.on('playOnTv') && inApp() && !this.isTv() ? store.get('tvTarget', null) : null; },
+  // the page can't reach the home network itself: the app sends the request
+  req(url, body, token) {
+    return new Promise(res => {
+      const id = 'l' + (++this.n); this.waits.set(id, res);
+      try { window.ReelboxApp.lanPost(id, url, body ? JSON.stringify(body) : '', token || ''); } catch { this.waits.delete(id); res({ st: 0, j: null }); }
+      setTimeout(() => { if (this.waits.has(id)) { this.waits.delete(id); res({ st: 0, j: null }); } }, 12000);
+    });
+  },
+  answer(id, st, txt) { const r = this.waits.get(id); if (!r) return; this.waits.delete(id); let j = null; try { j = JSON.parse(txt); } catch {} r({ st, j }); },
+  // the TV side: listen while the feature is on
+  changed() {
+    const A = window.ReelboxApp; if (!A || !this.isTv() || typeof A.remoteTv !== 'function') return;
+    try { R.tvName = A.remoteTv(Feat.on('playOnTv')) || ''; } catch {}
+  },
+  settingsHTML() {
+    if (this.isTv()) return P(R.tvName ? `This TV is ready: on your phone, choose <b>${esc(R.tvName)}</b> under Settings → Player → Play on your TV. StreamMe needs to be open on the TV.` : 'This TV couldn’t start listening on the home network.');
+    const t = store.get('tvTarget', null);
+    return (t ? P(`Your TV: <b>${esc(t.name || t.host)}</b>. Long-press a film or channel, or use the player’s options, to play it there.`) : P('Open StreamMe on your Android TV box, and find it here.'))
+      + `<div class="acts"><button class="btn" data-act="tv-find">${I.tv} ${t ? 'Find another TV' : 'Find my TV'}</button>${t ? '<button class="btn" data-act="tv-forget">Forget it</button>' : ''}</div>`;
+  },
+  find() {
+    const A = window.ReelboxApp; if (!A || typeof A.findTvs !== 'function') return;
+    showModal(`<div class="m-pad"><h2>${I.tv} Find your TV</h2><p class="muted" id="tvFindMsg">Looking on your home network… Make sure StreamMe is open on the TV.</p><div id="tvList" class="tv-list"></div>
+      <details class="tv-manual"><summary>Type the TV’s address instead</summary><div class="field"><input id="tvIp" class="sel" placeholder="192.168.1.20" inputmode="decimal"></div><button class="btn" id="tvIpGo">Connect</button></details></div>`, 'small');
+    $('#tvIpGo').addEventListener('click', () => { const v = $('#tvIp').value.trim(); if (v) this.pair({ name: v, host: v.split(':')[0], port: +(v.split(':')[1] || 47631) }); });
+    try { A.findTvs(); } catch {}
+  },
+  found(list) {
+    const box = $('#tvList'), msg = $('#tvFindMsg'); if (!box) return;
+    let l = []; try { l = JSON.parse(list) || []; } catch {}
+    msg.textContent = l.length ? 'Pick your TV:' : 'No TV found. Is StreamMe open on it, with Play on your TV turned on, and on the same network?';
+    box.innerHTML = l.map((t, i) => `<button class="cm-row" data-tvi="${i}">${I.tv} ${esc(t.name)} <span class="muted">${esc(t.host)}</span></button>`).join('');
+    box.onclick = e => { const b = e.target.closest('[data-tvi]'); if (b) this.pair(l[+b.dataset.tvi]); };
+  },
+  async pair(t) {
+    const base = `http://${t.host}:${t.port || 47631}`;
+    const r = await this.req(base + '/pair', {}, '');
+    if (r.st === 0) { toast('The TV didn’t answer'); return; }
+    const m = showModal(`<div class="m-pad"><h2>${I.tv} ${esc(t.name || t.host)}</h2><p class="muted">Type the 4-digit code shown on the TV.</p>
+      <div class="field"><input id="tvCode" class="sel" inputmode="numeric" maxlength="4" autocomplete="one-time-code" placeholder="1234"></div><div class="acts"><button class="btn primary" id="tvCodeGo">Pair</button></div><p class="muted" id="tvCodeMsg"></p></div>`, 'small');
+    const go = async () => {
+      const code = $('#tvCode', m).value.trim(); if (!/^\d{4}$/.test(code)) return;
+      const r2 = await this.req(base + '/pair', { code }, '');
+      if (r2.st === 200 && r2.j && r2.j.token) {
+        store.set('tvTarget', { name: r2.j.name || t.name, host: t.host, port: t.port || 47631, token: r2.j.token });
+        closeModal(); toast(`Paired with ${r2.j.name || t.name}`); if (Panel.isOpen && Panel.isOpen()) Panel.open('set:player');
+      } else $('#tvCodeMsg', m).textContent = r2.st === 403 ? 'That’s not the code on the TV. Try again.' : 'The TV didn’t answer.';
+    };
+    $('#tvCodeGo', m).addEventListener('click', go);
+    $('#tvCode', m).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    setTimeout(() => $('#tvCode', m).focus(), 60);
+  },
+  async send(o) {
+    const t = this.target(); if (!t) return;
+    toast(`Sending to ${t.name || 'your TV'}…`);
+    const h = Hist.get(o.key);
+    const r = await this.req(`http://${t.host}:${t.port}/play`, Object.assign({ hist: h || null, from: 'your phone' }, o), t.token);
+    toast(r.st === 200 ? `Playing on ${t.name || 'your TV'}` : r.st === 403 ? 'The TV doesn’t know this phone any more. Pair it again in Settings → Player.' : 'The TV didn’t answer. Is StreamMe open on it, on the same network?');
+  },
+  // the TV side: what the phone sent
+  play(json) {
+    let o; try { o = JSON.parse(json); } catch { return; }
+    if (!LIB || !o || !o.key) return;
+    const it = LIB.byKey.get(o.key), from = o.from || 'your phone';
+    if (o.key.startsWith('live:')) { if (it) { closeModal(); playLive(it); toast(`From ${from}: ${it.name}`); } else toast('That channel isn’t in this TV’s list'); return; }
+    if (o.key.startsWith('movie:')) { if (it) { closeModal(); playMovie(it, +o.pos || 0, true, true); toast(`From ${from}: ${it.name}`); } else toast('That film isn’t in this TV’s library'); return; }
+    if (o.key.startsWith('ep:') && o.hist) { closeModal(); Hist.touch(o.hist); if (o.pos) Hist.progress(o.key, +o.pos, +o.dur || 0); resumeHist(o.key); toast(`From ${from}: ${o.title || ''}`); }
+  },
+  showCode(code) {
+    if (!code) { if (this.codeModal && $('#tvPairCode')) closeModal(); this.codeModal = null; return; }
+    this.codeModal = showModal(`<div class="m-pad" style="text-align:center"><h2>${I.tv} Pair your phone</h2><p class="muted">Type this code on your phone:</p><div id="tvPairCode" class="tv-code">${esc(code)}</div><p class="muted">It works for 2 minutes.</p><div class="acts" style="justify-content:center"><button class="btn" data-act="close-modal">Close</button></div></div>`, 'small');
+  }
+};
+window.ReelboxNative = window.ReelboxNative || {};
+window.ReelboxNative.onLan = (id, st, txt) => TvLink.answer(id, st, txt);
+window.ReelboxNative.onTvs = list => TvLink.found(list);
+window.ReelboxNative.onRemotePlay = json => TvLink.play(json);
+window.ReelboxNative.onPairCode = code => TvLink.showCode(code);
+
 /* ---------- skip intro / recap: community timestamps from TheIntroDB (theintrodb.org), by the series' TMDB id ---------- */
 const IntroDB = {
   cache: new Map(),
@@ -3919,6 +4006,9 @@ const FEATS = [
   { id: 'verSwitch', sec: 'player', name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.', beta: true },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.', beta: true },
   { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.', beta: true },
+  { id: 'playOnTv', sec: 'player', name: 'Play on your TV', desc: 'Send what you’re watching on your phone to StreamMe on an Android TV box on the same home network, and carry on there. The first time, you type a code the TV shows.', avail: inApp, beta: true,
+    setup: () => TvLink.changed(), off: () => TvLink.changed() },
+  { id: 'watchNext', sec: 'player', name: 'Continue watching on the home screen', desc: 'Films and episodes you stopped part of the way through show in the Android TV / Google TV home screen’s Continue watching row, and open where you left off.', avail: () => inApp() && document.documentElement.classList.contains('tv'), beta: true },
   { id: 'autoNext', sec: 'player', name: 'Next episode by itself', desc: 'When an episode ends, the next one starts after a short countdown.' },
   { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || (!IS_LG && !!document.pictureInPictureEnabled) },
   { id: 'gestures', sec: 'player', name: 'Swipe and double-tap', desc: 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.', avail: touchApp },
@@ -5161,6 +5251,7 @@ function cardMenu(card) {
     ...(it.k === 'series' && Hist.list().some(h => h.k === 'ep' && String(h.seriesId) === String(it.id)) ? [['menu-watched', I.x + ' Remove from Continue watching']] : []),
     ...(it.versions && it.versions.length > 1 ? [['menu-versions', I.list + ` Versions (${it.versions.length})`]] : []),
     ...(it.k !== 'live' ? [['menu-hide', I.eyeOff + ' Hide this title']] : []),
+    ...(TvLink.target() && (it.k === 'live' || it.k === 'movie') ? [['menu-tv', I.tv + ` ${tr('Play on')} ${esc(TvLink.target().name || tr('your TV'))}`]] : []),
     ...(live ? [] : [['menu-open', I.info + ' Details']])
   ];
   const m = showModal(`<div class="m-pad card-menu"><h3>${esc(it.name)}${it.year ? ` <span class="muted">${esc(it.year)}</span>` : ''}</h3>${rows.map(([a, l]) => `<button class="cm-row" data-cm="${a}">${l}</button>`).join('')}</div>`, 'small');
@@ -5170,6 +5261,7 @@ function cardMenu(card) {
     if (a === 'menu-fav') { Fav.toggle(it.k + ':' + it.id); if (live && R.view === 'live') fillChannels(); }
     if (a === 'menu-lists') listPicker(it);
     if (a === 'menu-chanvers') pickChanVersion(it);
+    if (a === 'menu-tv') TvLink.send({ key: it.k + ':' + it.id, title: it.name, sub: '', pos: it.k === 'movie' ? resumeOf(Hist.get(it.k + ':' + it.id)) || 0 : 0 });
     if (a === 'menu-xmltv') Xmltv.pick(it);
     if (a === 'menu-watched') { setWatched(it, it.k === 'movie' ? !w : true); toast(it.k === 'movie' ? (w ? 'Marked as unwatched' : 'Marked as watched') : 'Removed from Continue watching'); render(); }
     if (a === 'menu-versions') { if (it.k === 'movie') pickVersion(it, v => playMovie(v, undefined, true), true); else openSeries(it); }
@@ -6005,7 +6097,7 @@ window.ReelboxNative.onUpdate = (state, pct) => {
   if (state === 'failed') toast('The update download failed. Try again later.');
   if (state === 'permission') toast('Allow StreamMe to install apps, then press Install again.');
 };
-window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } if (String(key).startsWith('view:')) { openView(String(key).slice(5)); return; } if (String(key).startsWith('setup:')) { const [h, c] = String(key).slice(6).split('|'); TvSetup.send(h, c); return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
+window.ReelboxNative.openKey = key => { if (!LIB) { R.pendingOpen = key; return; } if (String(key).startsWith('play:')) { resumeHist(String(key).slice(5)); return; } if (String(key).startsWith('view:')) { openView(String(key).slice(5)); return; } if (String(key).startsWith('setup:')) { const [h, c] = String(key).slice(6).split('|'); TvSetup.send(h, c); return; } const it = LIB.byKey.get(key); if (it) { if (it.k === 'live') playLive(it); else if (it.k === 'movie') openMovie(it); else openSeries(it); } };
 
 /* =====================================================================
    DETAILS: MOVIES & SERIES
@@ -6454,6 +6546,7 @@ function settingsHTML(sec) {
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
       + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + (Feat.avail(Feat.get('playOnTv')) ? `<h4>Play on your TV</h4>` + featBox(['playOnTv', 'watchNext']) + (Feat.on('playOnTv') ? TvLink.settingsHTML() : '') : '')
       + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
       + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
   } else if (sec === 'live') {
@@ -7268,6 +7361,8 @@ document.addEventListener('click', e => {
     case 'close-modal': closeModal(); break;
     case 'terms': e.preventDefault(); Terms.show(a.dataset.t || 'terms'); break;
     case 'ask': Ask.open(); break;
+    case 'tv-find': TvLink.find(); break;
+    case 'tv-forget': store.del('tvTarget'); toast('Forgotten'); Panel.open('set:player'); break;
     case 'ask-say': Ask.say(a.dataset.q); break;
     case 'accent': Theme.set({ accent: a.dataset.a }); $$('.th-sw button').forEach(x => x.classList.toggle('on', x === a)); toast('Saved'); break;
     case 'qfilter': R.qFilter = a.dataset.f; render(); break;
@@ -7498,6 +7593,7 @@ $('#fileIn').addEventListener('change', async e => {
   html.classList.add('app');
   let isTv = false; try { isTv = !!A.isTv(); } catch {}
   if (isTv) html.classList.add('tv', 'kbd');
+  if (isTv) setTimeout(() => TvLink.changed(), 1500);   // Play on your TV: listen for the phone
   if (isTv && typeof A.setupStart === 'function' && Feat.on('tvSetup')) { const b = $('#tvSetupBtn'); if (b) b.classList.remove('hidden'); }
 
   // the app's player (ExoPlayer + VLC engine) plays practically every format
@@ -7516,7 +7612,8 @@ $('#fileIn').addEventListener('change', async e => {
     payload.feat = Feat.all();
     if (!Feat.on('guide')) payload.epgApi = null;
     payload.skew = S.skew || 0;
-    { const k = Theme.colors(); payload.accent = { c: k.c, ink: k.ink, def: k.accent === 'pink' ? 1 : 0 }; }   // the player's buttons follow the theme colour
+    { const k = Theme.colors(); payload.accent = { c: k.c, ink: k.ink, def: k.accent === 'pink' ? 1 : 0 }; }
+    const tvt = TvLink.target(); if (tvt) payload.tv = tvt;   // Play on your TV, from the player's options   // the player's buttons follow the theme colour
     payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
     if (LIB && LIB.mode === 'api' && Feat.on('startOver')) payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }

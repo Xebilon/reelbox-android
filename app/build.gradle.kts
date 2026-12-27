@@ -101,4 +101,6 @@ dependencies {
     implementation("androidx.mediarouter:mediarouter:1.8.1")
     // the QR code for "Set up from your phone"
     implementation("com.google.zxing:core:3.5.3")
+    // the Android TV / Google TV home screen's Continue watching row
+    implementation("androidx.tvprovider:tvprovider:1.0.0")
 }
