@@ -77,14 +77,15 @@ class MainActivity : ComponentActivity() {
         val t = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@registerForActivityResult
         if (!webGone) web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onVoice && ReelboxNative.onVoice(${JSONObject.quote(t)})", null)
     }
-    private fun voiceIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    private fun voiceIntent(lang: String? = null, prompt: String = "Search StreamMe") = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search StreamMe")
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+        .also { i -> if (!lang.isNullOrEmpty()) { i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang); i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang) } }
     private fun hasVoice(): Boolean = try {
         @Suppress("DEPRECATION") packageManager.queryIntentActivities(voiceIntent(), 0).isNotEmpty()
     } catch (_: Exception) { false }
-    private fun startVoice() {
-        try { voiceLauncher.launch(voiceIntent()) } catch (_: Exception) {
+    private fun startVoice(lang: String? = null, prompt: String = "Search StreamMe") {
+        try { voiceLauncher.launch(voiceIntent(lang, prompt)) } catch (_: Exception) {
             Toast.makeText(this, "Voice search isn't available on this device", Toast.LENGTH_SHORT).show()
         }
     }
@@ -469,6 +470,10 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun voice() { runOnUiThread { startVoice() } }
+
+        /** Ask StreamMe listens in English: it understands English words */
+        @JavascriptInterface
+        fun voiceIn(lang: String) { runOnUiThread { startVoice(lang, "Ask StreamMe") } }
 
         @JavascriptInterface
         fun play(json: String) {

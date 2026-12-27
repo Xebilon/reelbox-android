@@ -892,6 +892,27 @@ html.zoomed .hero-dots{bottom:30px}
 .flt{display:grid;gap:8px;background:var(--surface);border-radius:14px;padding:12px 14px;margin:4px 0 18px}
 .flt-g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .flt-g > span{min-width:72px;color:var(--muted);font-size:13px;font-weight:650}
+.qcat.not{text-decoration:line-through;color:var(--muted);background:rgba(var(--fg-rgb),.05);border-color:rgba(var(--fg-rgb),.18)}
+.flt-note{flex-basis:100%;color:var(--muted);font-size:12.5px;margin:2px 0 0 78px}
+/* Ask StreamMe */
+.ask-modal{max-width:760px !important;width:min(760px,94vw) !important}
+.ask h2{display:flex;align-items:center;gap:10px;margin:0 0 4px}.ask h2 svg{width:22px;height:22px;color:var(--accent)}
+.ask-log{display:flex;flex-direction:column;gap:12px;max-height:min(52vh,560px);overflow-y:auto;padding:12px 2px 6px;margin:8px 0}
+.ask-b{align-self:flex-start;max-width:88%;background:var(--surface2);border-radius:16px 16px 16px 4px;padding:10px 14px;line-height:1.45;font-size:15px}
+.ask-b.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-radius:16px 16px 4px 16px}
+.ask-row{display:grid;grid-auto-flow:column;grid-auto-columns:118px;gap:10px;overflow-x:auto;padding:4px 2px 8px;align-self:stretch}
+.ask-log > *{flex-shrink:0}
+.ask-row .card{width:118px}
+.ask-row .card .t{font-size:12.5px}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.ask-in{display:flex;gap:8px;align-items:center}
+.ask-in input{flex:1;min-width:0;height:46px;border-radius:24px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:0 18px;font-size:15.5px;font-family:inherit}
+.ask-in .icon-btn svg{width:20px;height:20px}
+.search .ask-btn{position:absolute;right:72px;width:36px;height:36px;color:var(--accent)}
+.search:has(.mic.hidden) .ask-btn{right:38px}
+.search .ask-btn svg{width:19px;height:19px}
+.search:has(.ask-btn:not(.hidden)) input{padding-right:118px}
+.search:has(.ask-btn:not(.hidden)):has(.mic.hidden) input{padding-right:76px}
 .card-menu h3{margin:0 0 12px;font-size:18px}
 .cm-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:10px;font-size:15px;text-align:left}
 .cm-row:hover,.cm-row:focus{background:var(--surface2)}
@@ -1238,6 +1259,7 @@ html.kbd .th-sw button:focus-visible{outline:3px solid var(--text);outline-offse
       <span class="s-ic" id="searchIc"></span>
       <input id="q" type="search" placeholder="Search movies, series and channels" autocomplete="off" spellcheck="false" aria-label="Search">
       <button class="icon-btn clear hidden" id="qClear" title="Clear search"></button>
+      <button class="icon-btn ask-btn hidden" id="askBtn" data-act="ask" title="Ask StreamMe" aria-label="Ask StreamMe"></button>
       <button class="icon-btn mic hidden" id="micBtn" data-act="voice" title="Search by voice" aria-label="Search by voice"></button>
       <div class="recent-q hidden" id="recentQ"></div>
     </div>
@@ -3881,6 +3903,8 @@ const FEATS = [
   // films and series
   { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
     get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
+  { id: 'genreFilter', sec: 'films', name: 'Genre filter', desc: 'Pick one or more genres in Filters, or rule one out. Series have their genres from your provider; for films StreamMe learns them as it goes.', beta: true },
+  { id: 'ask', sec: 'films', setup: () => $('#askBtn').classList.remove('hidden'), off: () => $('#askBtn').classList.add('hidden'), name: 'Ask StreamMe', desc: 'Say or type what you’d like to watch — “a funny film from the 90s”, “something like Interstellar” — and refine it as you go. It all happens on this device; nothing is sent anywhere.', beta: true },
   { id: 'moreLike', sec: 'films', name: 'More like this and collections', desc: 'Similar titles, and the rest of a film series, on the details page.' },
   { id: 'badges', sec: 'films', name: 'Badges on posters', desc: 'Watched, New episodes, 4K and the file type on posters.' },
   { id: 'newEps', beta: true, sec: 'films', name: 'New-episode alerts', desc: 'A notification when a series in My List or Continue watching gets new episodes.', avail: inApp },
@@ -4927,14 +4951,27 @@ const GenreLearn = {
   },
   pump() {
     if (this.busy || !LIB || LIB.mode !== 'api') return;
-    if (!this.q.length || this.done > 600) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
+    if (!this.q.length || this.done > (this.fast ? 2500 : 600)) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
     if (document.hidden) { setTimeout(() => this.pump(), 5000); return; }
     const it = this.q.shift(); this.busy = true;
     api('action=get_vod_info&vod_id=' + eu(it.id)).then(r => {
       const i = (r && r.info) || {};
       Genres.set(it, i.genre || '');
       if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
-    }).catch(() => { Genres.set(it, ''); }).finally(() => { this.busy = false; this.done++; setTimeout(() => this.pump(), 700); });
+    }).catch(() => { Genres.set(it, ''); }).finally(() => { this.busy = false; this.done++; if (this.fast && this.done % 20 === 0) this.learned(); setTimeout(() => this.pump(), this.fast ? 350 : 700); });
+  },
+  // the genre filter (or Ask StreamMe) is in use: learn the films' genres a bit faster
+  hurry() {
+    if (!LIB || LIB.mode !== 'api') return;
+    this.fast = true; this.want((LIB.movieU || []).filter(x => !genreKnown(x)).slice(0, 3000));
+  },
+  learned() {
+    _gch.movie = null;
+    const st = R.state.movie, n = $('#genreNote');
+    if (R.view !== 'movies' || !st || !st.f || !(st.f.g || st.f.ng) || !n) return;
+    const all = LIB.movieU || [], known = all.filter(genreKnown).length;
+    n.textContent = `${tr('Genre known for')} ${fmtNum(known)} ${tr('of')} ${fmtNum(all.length)} ${tr('films so far. StreamMe learns more in the background.')}`;
+    if (!document.activeElement || !document.activeElement.closest('#bGrid')) fillGrid('movie');   // not while you're on a poster
   }
 };
 
@@ -5115,9 +5152,26 @@ const FILTERS = {
   rating: [['7', '7+'], ['8', '8+']],
   seen: [['unwatched', 'Not watched']]
 };
+// ---------- genres for filters and Ask StreamMe: the provider's or learned ones, plus a genre category's ----------
+function genresOf(it) {
+  const out = new Set(Genres.get(it) || []);
+  for (const v of it.versions || [it]) { const g = genreOfCat(it.k, v.cat); if (g) out.add(g); }
+  return out;
+}
+const genreKnown = it => Genres.get(it) != null || (it.versions || [it]).some(v => genreOfCat(it.k, v.cat));
+const _gch = {};
+function genreChoices(kind) {   // the genres in this library, the most common first
+  const c = _gch[kind]; if (c && c.lib === LIB && Date.now() - c.at < 20000) return c.list;
+  const n = new Map();
+  for (const it of LIB[kind + 'U'] || []) for (const g of genresOf(it)) n.set(g, (n.get(g) || 0) + 1);
+  const list = [...n].filter(([, x]) => x >= 2).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([g]) => g);
+  _gch[kind] = { lib: LIB, at: Date.now(), list }; return list;
+}
+const gsplit = s => String(s || '').split('|').filter(Boolean);
 function passesFilters(it, f) {
   if (!f) return true;
   const vs = it.versions || [it];
+  if (f.g || f.ng) { const gs = genresOf(it); if (f.g && !gsplit(f.g).every(g => gs.has(g))) return false; if (f.ng && gsplit(f.ng).some(g => gs.has(g))) return false; }
   if (f.lang && !vs.some(v => langMatch(v, f.lang === 'sv' ? 'sv' : f.lang))) return false;
   if (f.q && !vs.some(v => (v.q || []).includes('4K'))) return false;
   if (f.decade) { const y = +it.year; if (!y) return false; if (f.decade === 'old' ? y >= 1990 : (y < +f.decade || y >= +f.decade + 10)) return false; }
@@ -5129,7 +5183,14 @@ function passesFilters(it, f) {
 function filtersHTML(kind) {
   const f = R.state[kind].f || {}, svcs = [...new Set((LIB[kind + 'U'] || []).map(x => x.svc).filter(Boolean))].sort();
   const grp = (id, label, opts) => `<div class="flt-g"><span>${label}</span>${opts.map(([v, l]) => `<button class="qcat${f[id] === v ? ' active' : ''}" data-act="flt" data-kind="${kind}" data-f="${id}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
-  return `<div class="flt" id="flt">${grp('lang', 'Language', FILTERS.lang)}${grp('q', 'Quality', FILTERS.q)}${grp('decade', 'Years', FILTERS.decade)}${LIB.mode === 'api' ? grp('rating', 'Rating', FILTERS.rating) : ''}${svcs.length ? grp('svc', 'Service', svcs.map(x => [x, x])) : ''}${grp('seen', 'Show', FILTERS.seen)}`
+  const gin = new Set(gsplit(f.g)), gout = new Set(gsplit(f.ng)), gch = Feat.on('genreFilter') ? genreChoices(kind) : [];
+  let gnote = '';
+  if (gch.length && kind === 'movie') {
+    const all = LIB.movieU || [], known = all.filter(genreKnown).length;
+    if (known < all.length * .9) gnote = `<small class="flt-note" id="genreNote">${tr('Genre known for')} ${fmtNum(known)} ${tr('of')} ${fmtNum(all.length)} ${tr('films so far. StreamMe learns more in the background.')}</small>`;
+  }
+  const ggrp = gch.length ? `<div class="flt-g flt-genres"><span>Genre</span>${gch.map(g => `<button class="qcat${gin.has(g) ? ' active' : gout.has(g) ? ' not' : ''}" data-act="flt-genre" data-kind="${kind}" data-v="${esc(g)}" title="${esc(tr('Once to include, twice to rule out'))}">${gout.has(g) ? tr('Not') + ' ' : ''}${esc(tr(g))}</button>`).join('')}${gnote}</div>` : '';
+  return `<div class="flt" id="flt">${ggrp}${grp('lang', 'Language', FILTERS.lang)}${grp('q', 'Quality', FILTERS.q)}${grp('decade', 'Years', FILTERS.decade)}${LIB.mode === 'api' ? grp('rating', 'Rating', FILTERS.rating) : ''}${svcs.length ? grp('svc', 'Service', svcs.map(x => [x, x])) : ''}${grp('seen', 'Show', FILTERS.seen)}`
     + `${Object.keys(f).length ? `<button class="linkish" data-act="flt-clear" data-kind="${kind}">Clear filters</button>` : ''}</div>`;
 }
 
@@ -5146,6 +5207,190 @@ function surprise(kind) {
   (it.k === 'movie' ? openMovie : openSeries)(it);
   setTimeout(() => { const m = $('.modal .m-body .acts'); if (m && !$('.modal [data-act=surprise]')) m.insertAdjacentHTML('beforeend', `<button class="btn" data-act="surprise" data-kind="${kind || ''}">${I.spark} Another one</button>`); }, 50);
 }
+
+/* ---------- Ask StreamMe: say what you'd like to watch, in your own words (English), and refine it ----------
+   No AI and nothing sent anywhere: the words are matched to genres, moods, years, languages and titles in your library. */
+const ASK_GENRES = [
+  [/\b(funn(y|ier|iest)|laugh\w*|hilarious|comed(y|ies)|humou?r|feel[- ]?good|cos(y|ie)|light[- ]?hearted|rom[- ]?coms?)\b/g, 'Comedy'],
+  [/\b(scar(y|ier|iest)|horror|creepy|frightening|spooky|terrifying|ghosts?|zombies?|slashers?)\b/g, 'Horror'],
+  [/\b(action|exciting|explosions?|fights?|fighting|car chases?|shoot[- ]?outs?|martial arts|adrenaline)\b/g, 'Action'],
+  [/\b(thrill(er|ers|ing)|suspense\w*|tense|twists?)\b/g, 'Thriller'],
+  [/\b(romantic|romance|love stor(y|ies)|date night|rom[- ]?coms?)\b/g, 'Romance'],
+  [/\b(dramas?|emotional|moving|sad|tear[- ]?jerkers?)\b/g, 'Drama'],
+  [/\b(sci[- ]?fi|science fiction|space|aliens?|robots?|futur(e|istic)|time travel)\b/g, 'Sci-Fi'],
+  [/\b(fantasy|magic(al)?|dragons?|wizards?|fairy ?tales?)\b/g, 'Fantasy'],
+  [/\b(crime|detectives?|murders?|heists?|gangsters?|mafia|cops?|police)\b/g, 'Crime'],
+  [/\b(myster(y|ies)|whodunn?its?)\b/g, 'Mystery'],
+  [/\b(adventures?|quests?|treasure)\b/g, 'Adventure'],
+  [/\b(documentar(y|ies)|true stor(y|ies)|real life|docs?)\b/g, 'Documentary'],
+  [/\b(animat(ed|ion)|cartoons?|anime)\b/g, 'Animation'],
+  [/\b(kids?|children|childrens|child|famil(y|ies)|whole family)\b/g, 'Family'],
+  [/\b(wars?|soldiers?|battles?)\b/g, 'War'],
+  [/\b(westerns?|cowboys?)\b/g, 'Western'],
+  [/\b(musicals?|music|concerts?)\b/g, 'Music'],
+  [/\b(christmas|xmas)\b/g, 'Christmas']
+];
+const ASK_LANG = [[/\b(swedish|sweden)\b/, 'sv', 'Swedish'], [/\b(english|british|american)\b/, 'en', 'English'], [/\b(nordic|scandinavian)\b/, 'nordic', 'Nordic'],
+  [/\b(danish|denmark)\b/, 'DA DK', 'Danish'], [/\b(norwegian|norway)\b/, 'NO', 'Norwegian'], [/\b(finnish|finland)\b/, 'FI', 'Finnish'], [/\b(french|france)\b/, 'FR', 'French'],
+  [/\b(german|germany)\b/, 'DE', 'German'], [/\b(spanish|spain)\b/, 'ES', 'Spanish'], [/\b(italian|italy)\b/, 'IT', 'Italian'], [/\b(korean|korea)\b/, 'KO KR', 'Korean'],
+  [/\b(japanese|japan)\b/, 'JA JP', 'Japanese'], [/\b(indian|hindi|bollywood)\b/, 'HI IN', 'Indian'], [/\b(turkish|turkey)\b/, 'TR', 'Turkish']];
+const ASK_WORDS = { eighties: 1980, seventies: 1970, sixties: 1960, nineties: 1990, fifties: 1950 };
+const ASK_STOP = new Set(('a an the i me my we us our you your some any something anything one ones to of in on at for from with and or but about that this these those is are be '
+  + 'want wanna would like watch see show find give get got have has had please can could should tonight today now really very bit little kind sort type stuff thing things what which '
+  + 'good great nice cool best fun mood feel feeling feels let lets let\'s maybe perhaps also just only more less make it its it\'s im i\'m i\'d id there here new old who where when how '
+  + 'film films movie movies series show shows tv watching recommend recommendation suggest suggestion them they he she yes no not').split(' '));
+const Ask = {
+  ctx: null, log: [],
+  fresh() { return { kind: null, genres: [], not: [], from: 0, to: 0, lang: '', langName: '', min: 0, like: null, sort: '', unseen: false, page: 0 }; },
+  parse(text, prev) {
+    const Y = new Date().getFullYear();
+    let t = ' ' + String(text || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}'+.\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    const words = t.trim().split(' ').filter(Boolean);
+    const follow = !!prev && (/^ (only|just|and|but|also|more|less|newer|older|something else|another|other|not|no|without|in|from|with|make it|what about|how about|rather|instead|now)\b/.test(t) || words.length <= 3);
+    const q = follow ? Object.assign(this.fresh(), JSON.parse(JSON.stringify(Object.assign({}, prev, { like: null }))), { like: prev.like }) : this.fresh();
+    const take = re => { let hit = false; t = t.replace(re, () => { hit = true; return ' '; }); return hit; };
+    q.page = follow && take(/\b(something else|anything else|another one|another|others?|different ones?|different|next|more of (these|that|them)|more)\b/g) ? (prev.page || 0) + 1 : 0;
+    // "like Interstellar", "similar to Friends"
+    const lm = t.match(/\b(?:like|similar to|such as|same as|in the style of)\s+(.{2,60}?)\s*$/);
+    if (lm && !/\b(i'?d|would|i)\s+$/.test(t.slice(0, lm.index))) {
+      const it = this.findTitle(lm[1], q.kind);
+      if (it) { q.like = { k: it.k, id: it.id, name: it.name }; t = t.slice(0, lm.index) + ' '; }
+    }
+    if (take(/\b(series|shows?|tv shows?|seasons?|episodes?)\b/g)) q.kind = 'series';
+    else if (take(/\b(films?|movies?|cinema)\b/g)) q.kind = 'movie';
+    if (follow && /\b(anything|either|both)\b/.test(t)) q.kind = null;
+    // genres and moods, and the ones ruled out ("no horror", "not too scary", "without romance")
+    const gIn = [], gOut = [];
+    for (const [re, g] of ASK_GENRES) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(t))) { const before = t.slice(Math.max(0, m.index - 22), m.index); (/\b(no|not|without|nothing|except|never|non|isn't|aren't|don't want|hate)\s+(too\s+|very\s+|any\s+|a\s+)?$/.test(before) ? gOut : gIn).push(g); }
+    }
+    for (const [re] of ASK_GENRES) { re.lastIndex = 0; t = t.replace(re, ' '); }
+    if (gIn.length) q.genres = follow && /^ (and|also|with|plus)\b/.test(' ' + text.toLowerCase()) ? [...new Set([...q.genres, ...gIn])] : [...new Set(gIn)];
+    q.not = [...new Set([...q.not.filter(g => !gIn.includes(g)), ...gOut])];
+    q.genres = q.genres.filter(g => !q.not.includes(g));
+    // years
+    let m;
+    if ((m = t.match(/\b(?:from |in |the )?(?:19|20)?(\d0)'?s\b/))) { let d = +m[1]; d += d >= 30 ? 1900 : 2000; q.from = d; q.to = d + 9; t = t.replace(m[0], ' '); }
+    else if ((m = t.match(new RegExp('\\b(' + Object.keys(ASK_WORDS).join('|') + ')\\b')))) { q.from = ASK_WORDS[m[1]]; q.to = q.from + 9; t = t.replace(m[0], ' '); }
+    if ((m = t.match(/\b(?:from|after|since|newer than)\s+((?:19|20)\d\d)\b/))) { q.from = +m[1]; q.to = 0; t = t.replace(m[0], ' '); }
+    if ((m = t.match(/\b(?:before|older than|until)\s+((?:19|20)\d\d)\b/))) { q.to = +m[1] - 1; if (q.from > q.to) q.from = 0; t = t.replace(m[0], ' '); }
+    if ((m = t.match(/\b(?:in\s+)?((?:19|20)\d\d)\b/))) { q.from = q.to = +m[1]; t = t.replace(m[0], ' '); }
+    if (take(/\b(newer|more recent|later)\b/g)) { if (q.to && q.from) { q.from += 10; q.to = q.from + 9; } else { q.from = Math.max(q.from || 0, Y - 5); q.to = 0; } q.sort = q.sort || 'new'; }
+    else if (take(/\b(new|recent|latest|this year|brand new|just out)\b/g)) { q.from = Y - 2; q.to = 0; q.sort = 'new'; }
+    if (take(/\b(older|earlier)\b/g)) { if (q.from && q.to) { q.from -= 10; q.to = q.from + 9; } else { q.to = (q.from || Y) - 10; q.from = 0; } }
+    else if (take(/\b(old|classics?|vintage|golden age)\b/g)) { q.to = 1989; q.from = 0; }
+    if (q.to && q.to > Y) q.to = 0;
+    // rating
+    if ((m = t.match(/\b(?:rated|rating|above|over|at least)\s+(\d(?:\.\d)?)\b|\b(\d(?:\.\d)?)\s*\+/))) { q.min = +(m[1] || m[2]); q.sort = q.sort || 'rating'; t = t.replace(m[0], ' '); }
+    if (take(/\b(top[- ]rated|highly rated|best rated|acclaimed|award[- ]winning|good reviews|the best|masterpieces?|top)\b/g)) { q.min = Math.max(q.min, 7.5); q.sort = 'rating'; }
+    // language
+    for (const [re, code, name] of ASK_LANG) if (re.test(t)) { q.lang = code; q.langName = name; t = t.replace(re, ' '); }
+    if (take(/\b(haven'?t seen|not seen|never seen|unwatched|new to me|i haven'?t watched)\b/g)) q.unseen = true;
+    if (take(/\b(surprise me|surprise|random|anything|whatever|dealer'?s choice)\b/g)) q.sort = 'random';
+    q.unknown = t.split(' ').filter(w => w.length > 2 && !ASK_STOP.has(w) && !/^\d+$/.test(w));
+    q.lost = q.unknown.length > 0 && JSON.stringify(Object.assign({}, q, { unknown: 0, lost: 0, page: 0 })) === JSON.stringify(Object.assign({}, follow ? Object.assign(this.fresh(), prev) : this.fresh(), { unknown: 0, lost: 0, page: 0 }));
+    return q;
+  },
+  // a title in the library from a few words of its name
+  findTitle(words, kind) {
+    const key = titleKey(words); if (!key || key.length < 2) return null;
+    let best = null, bestScore = 0;
+    for (const k of kind ? [kind] : ['movie', 'series']) for (const it of LIB[k + 'U'] || []) {
+      const tk = titleKey(it.name); if (!tk) continue;
+      const sc = tk === key ? 3 : tk.startsWith(key + ' ') || tk.startsWith(key) ? 2 : (' ' + tk + ' ').includes(' ' + key + ' ') ? 1 : 0;
+      if (sc > bestScore || sc && sc === bestScore && (it.rating || 0) > (best.rating || 0)) { best = it; bestScore = sc; }
+    }
+    return best;
+  },
+  langOk(it, code) {
+    const codes = code.split(' ');
+    return (it.versions || [it]).some(v => codes.length === 1 && ['sv', 'en', 'nordic'].includes(code) ? langMatch(v, code) : (v.lang || []).some(x => codes.includes(x)));
+  },
+  run(q) {
+    const kinds = q.kind ? [q.kind] : ['movie', 'series'];
+    const like = q.like && LIB.byKey.get(q.like.k + ':' + q.like.id);
+    let pool = like ? moreLike(like) : kinds.flatMap(k => LIB[k + 'U'] || []);
+    pool = pool.filter(x => x && kinds.includes(x.k) && itemVisible(x) && !x.cam && x !== like);
+    if (q.genres.length || q.not.length) pool = pool.filter(x => { const gs = genresOf(x); return q.genres.every(g => gs.has(g)) && !q.not.some(g => gs.has(g)); });
+    if (q.from) pool = pool.filter(x => +x.year >= q.from);
+    if (q.to) pool = pool.filter(x => +x.year && +x.year <= q.to);
+    if (q.min) pool = pool.filter(x => (x.rating || 0) >= q.min);
+    if (q.lang) pool = pool.filter(x => this.langOk(x, q.lang));
+    if (q.unseen) pool = pool.filter(x => !isWatched(x));
+    const seed = JSON.stringify([q.genres, q.kind, q.from, q.to, q.lang]).length + (q.page || 0) * 7919;
+    const jit = x => ((+x.id * 2654435761 + seed) % 1000) / 1000;
+    const score = x => q.sort === 'rating' ? (x.rating || 0) : q.sort === 'new' ? (+x.year || 0) * 10 + (x.added || 0) / 1e9
+      : q.sort === 'random' ? jit(x) : (x.rating || 6) + (+x.year >= new Date().getFullYear() - 5 ? .8 : 0) + (isWatched(x) ? -2 : 0) + jit(x) * 1.2;
+    if (!like || q.sort) pool = pool.map(x => [score(x), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]);
+    return pool;
+  },
+  // "24 Swedish comedy films from the 1990s"
+  describe(q, n, shown) {
+    const kindW = q.kind === 'series' ? 'series' : q.kind === 'movie' ? (n === 1 ? 'film' : 'films') : (n === 1 ? 'title' : 'titles');
+    const g = q.genres.map(x => x.toLowerCase()).join(' and ');
+    let d = [q.langName, g, kindW].filter(Boolean).join(' ');
+    if (q.like) d += ` like ${q.like.name}`;
+    if (q.from && q.to && q.to - q.from === 9 && q.from % 10 === 0) d += ` from the ${q.from}s`;
+    else if (q.from && q.to && q.from === q.to) d += ` from ${q.from}`;
+    else if (q.from) d += ` from ${q.from} on`;
+    else if (q.to) d += ` before ${q.to + 1}`;
+    if (q.not.length) d += ` without ${q.not.map(x => x.toLowerCase()).join(' or ')}`;
+    if (q.min) d += ` rated ${q.min} or more`;
+    if (q.unseen) d += ' you haven’t seen';
+    return (shown < n ? `Here are ${fmtNum(shown)} of ${fmtNum(n)} ` : `Here ${n === 1 ? 'is' : 'are'} ${fmtNum(n)} `) + d + '.';
+  },
+  chips(q) {
+    if (!q) {
+      const h = Hist.list().find(x => x.k === 'movie' || x.k === 'ep'), last = h && (h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get(h.key));
+      return ['Something funny', 'A thriller from the 90s', 'Top rated series', last ? 'Something like ' + last.name : 'A family film', 'Swedish films', 'Surprise me'];
+    }
+    const c = [q.kind === 'series' ? 'Only films' : 'Only series', 'Newer', 'Older', 'Something else'];
+    if (!q.not.includes('Horror') && !q.genres.includes('Horror')) c.push('Not scary');
+    if (q.sort !== 'rating') c.push('Top rated');
+    if (!q.unseen) c.push('Ones I haven’t seen');
+    return c;
+  },
+  open() {
+    if (!Feat.on('ask') || !LIB) return;
+    const m = showModal(`<div class="m-pad ask"><h2>${I.spark} Ask StreamMe</h2><p class="muted" style="margin:0">${esc('Say what you’d like to watch, in your own words. Then narrow it down: “only series”, “newer”, “something else”.')}</p>
+      <div class="ask-log" id="askLog" aria-live="polite"></div><div class="ask-chips" id="askChips"></div>
+      <form class="ask-in" id="askForm"><input id="askQ" type="text" placeholder="${esc('A funny film from the 90s…')}" autocomplete="off" enterkeyhint="send" aria-label="Ask StreamMe">`
+      + (Voice.available() ? `<button type="button" class="icon-btn" id="askMic" title="Ask by voice (in English)" aria-label="Ask by voice">${I.mic}</button>` : '')
+      + `<button class="btn primary" type="submit">Ask</button></form></div>`, 'ask-modal');
+    this.render();
+    $('#askForm', m).addEventListener('submit', e => { e.preventDefault(); const i = $('#askQ', m); const v = i.value.trim(); if (v) { i.value = ''; this.say(v); } });
+    const mic = $('#askMic', m); if (mic) mic.addEventListener('click', () => Voice.start({ lang: 'en-US', to: t => this.say(t) }));
+    GenreLearn.hurry();
+    setTimeout(() => { const i = $('#askQ', m); if (i && !document.documentElement.classList.contains('tv')) i.focus(); }, 60);
+  },
+  say(text) {
+    text = String(text || '').trim(); if (!text) return;
+    const q = this.parse(text, this.ctx), all = this.run(q), per = 24, page = all.length ? (q.page * per) % Math.max(per, all.length) : 0, items = all.slice(page, page + per);
+    let a;
+    if (q.lost) {
+      a = `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), a decade, a language, or “like” and a title you know.`;
+      this.log.push({ me: text }, { bot: a, items: [] }); this.render(true); return;
+    }
+    if (!all.length) {
+      a = q.unknown && q.unknown.length && !q.genres.length && !q.like && !q.lang && !q.from && !q.to ? `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), a decade, a language, or “like” and a title you know.`
+        : `I couldn’t find any ${this.describe(q, 2, 2).replace(/^Here are 2 /, '').replace(/\.$/, '')}. Try fewer wishes, or another decade.`;
+      if (q.genres.length && (q.kind !== 'series') && (LIB.movieU || []).some(x => !genreKnown(x))) a += ' StreamMe is still learning the genres of your films, so try again in a while too.';
+    } else a = this.describe(q, all.length, items.length);
+    this.ctx = all.length ? q : this.ctx || null;
+    this.log.push({ me: text }, { bot: a, items: items.map(x => x.k + ':' + x.id) });
+    if (this.log.length > 30) this.log = this.log.slice(-30);
+    this.render(true);
+  },
+  render(scroll) {
+    const log = $('#askLog'); if (!log) return;
+    log.innerHTML = this.log.map(e => e.me != null ? `<div class="ask-b me">${esc(e.me)}</div>`
+      : `<div class="ask-b">${esc(e.bot)}</div>` + (e.items.length ? `<div class="ask-row">${e.items.map(k => LIB.byKey.get(k)).filter(Boolean).map(x => cardHTML(x)).join('')}</div>` : '')).join('')
+      || `<div class="ask-b">${esc('What are you in the mood for?')}</div>`;
+    $('#askChips').innerHTML = this.chips(this.ctx).map(c => `<button class="qcat" data-act="ask-say" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+    if (scroll) { log.scrollTop = log.scrollHeight; const rows = $$('.ask-row', log), r = rows[rows.length - 1]; if (r && document.documentElement.classList.contains('kbd')) { const c = r.querySelector('.card'); if (c) c.focus({ preventScroll: false }); } }
+  }
+};
 
 // ---------- Home rows from the data: streaming services, new episodes, top rated ----------
 function serviceRows() {
@@ -5284,17 +5529,19 @@ const Voice = {
     if (window.ReelboxApp) { try { return !!window.ReelboxApp.hasVoice(); } catch { return false; } }
     return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
   },
-  start() {
-    if (window.ReelboxApp) { try { window.ReelboxApp.voice(); } catch {} return; }
+  to: null,   // Ask StreamMe takes the words instead of the search box
+  start(o = {}) {
+    this.to = o.to || null;
+    if (window.ReelboxApp) { try { if (o.lang && typeof window.ReelboxApp.voiceIn === 'function') window.ReelboxApp.voiceIn(o.lang); else window.ReelboxApp.voice(); } catch {} return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-    const r = new SR(); r.lang = navigator.language || 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+    const r = new SR(); r.lang = o.lang || navigator.language || 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
     const mic = $('#micBtn'); mic && mic.classList.add('on');
     r.onresult = e => { const t = e.results[0][0].transcript; Voice.result(t); };
     r.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast('Voice search didn’t work: ' + e.error); };
     r.onend = () => { mic && mic.classList.remove('on'); };
     try { r.start(); } catch {}
   },
-  result(t) { t = String(t || '').trim(); if (!t) return; $('#q').value = t; RecentQ.add(t); setSearch(t); }
+  result(t) { t = String(t || '').trim(); if (!t) return; const to = this.to; this.to = null; if (to && $('#askLog')) { to(t); return; } $('#q').value = t; RecentQ.add(t); setSearch(t); }
 };
 window.ReelboxNative = window.ReelboxNative || {};
 window.ReelboxNative.onVoice = t => Voice.result(t);
@@ -6921,6 +7168,8 @@ document.addEventListener('click', e => {
     }
     case 'close-modal': closeModal(); break;
     case 'terms': e.preventDefault(); Terms.show(a.dataset.t || 'terms'); break;
+    case 'ask': Ask.open(); break;
+    case 'ask-say': Ask.say(a.dataset.q); break;
     case 'accent': Theme.set({ accent: a.dataset.a }); $$('.th-sw button').forEach(x => x.classList.toggle('on', x === a)); toast('Saved'); break;
     case 'qfilter': R.qFilter = a.dataset.f; render(); break;
     case 'guide-shift': guideShift(+a.dataset.h); break;
@@ -6930,6 +7179,17 @@ document.addEventListener('click', e => {
     case 'flt-toggle': { const st = R.state[a.dataset.kind]; st.fOpen = !st.fOpen; $('#fltBox').classList.toggle('hidden', !st.fOpen && !Object.keys(st.f || {}).length); break; }
     case 'flt': { const st = R.state[a.dataset.kind]; st.f = st.f || {}; if (st.f[a.dataset.f] === a.dataset.v) delete st.f[a.dataset.f]; else st.f[a.dataset.f] = a.dataset.v; st.fOpen = true;
       $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f).length ? ` (${Object.keys(st.f).length})` : ''}`; fillGrid(a.dataset.kind); break; }
+    case 'flt-genre': {   // off → include → rule out → off
+      const kind = a.dataset.kind, st = R.state[kind], g = a.dataset.v; st.f = st.f || {};
+      const inc = new Set(gsplit(st.f.g)), exc = new Set(gsplit(st.f.ng));
+      if (inc.has(g)) { inc.delete(g); exc.add(g); } else if (exc.has(g)) exc.delete(g); else inc.add(g);
+      if (inc.size) st.f.g = [...inc].join('|'); else delete st.f.g;
+      if (exc.size) st.f.ng = [...exc].join('|'); else delete st.f.ng;
+      st.fOpen = true;
+      $('#fltBox').innerHTML = filtersHTML(kind); $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f).length ? ` (${Object.keys(st.f).length})` : ''}`; fillGrid(kind);
+      setTimeout(() => { const b = $$('#fltBox [data-act=flt-genre]').find(x => x.dataset.v === g); if (b && document.documentElement.classList.contains('kbd')) b.focus({ preventScroll: true }); }, 30);
+      if (kind === 'movie' && (st.f.g || st.f.ng)) GenreLearn.hurry();
+      break; }
     case 'flt-clear': { const st = R.state[a.dataset.kind]; st.f = {}; $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters`; fillGrid(a.dataset.kind); break; }
     case 'surprise': closeModal(); Panel.close(); surprise(a.dataset.kind || ''); break;
     case 'panel': Panel.toggle(); break;
@@ -7448,8 +7708,9 @@ function fitSearchHint() {
   const hm = location.hash.match(/open=([^&]+)/); if (hm) { R.pendingOpen = decodeURIComponent(hm[1]); history.replaceState(null, '', location.pathname); }
   $$('[data-logo]').forEach(el => { el.innerHTML = logoSVG(el.dataset.logo === 'full'); });
   $$('[data-ic]').forEach(el => { el.innerHTML = I[el.dataset.ic] || ''; });
-  $('#searchIc').innerHTML = I.search; $('#qClear').innerHTML = I.x; $('#micBtn').innerHTML = I.mic;
+  $('#searchIc').innerHTML = I.search; $('#qClear').innerHTML = I.x; $('#micBtn').innerHTML = I.mic; $('#askBtn').innerHTML = I.spark;
   if (Voice.available()) $('#micBtn').classList.remove('hidden'); $('#revealBtn').innerHTML = I.eye;
+  $('#askBtn').classList.toggle('hidden', !Feat.on('ask'));
   applyFeatures();
   idb.open().catch(() => {});
   const saved = store.get('login', null) || {};
