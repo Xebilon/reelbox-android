@@ -59,6 +59,7 @@ import java.security.MessageDigest
 class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
+    private var imeShown = false
     private var webGone = false
     // the start screen stays up until the page says it's ready (or 2.5 seconds at most)
     @Volatile private var pageReady = false
@@ -222,6 +223,9 @@ class MainActivity : ComponentActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // tell the page when the on-screen keyboard opens or closes (on a TV, Back closes it without the page knowing)
+            val ime = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (ime != imeShown) { imeShown = ime; js("window.ReelboxNative && ReelboxNative.onKeyboard && ReelboxNative.onKeyboard($ime)") }
             WindowInsetsCompat.CONSUMED
         }
 

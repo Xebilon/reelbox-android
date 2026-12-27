@@ -901,6 +901,8 @@ html.zoomed .hero-dots{bottom:30px}
 .flt-g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .flt-g > span{min-width:72px;color:var(--muted);font-size:13px;font-weight:650}
 .qcat.not{text-decoration:line-through;color:var(--muted);background:rgba(var(--fg-rgb),.05);border-color:rgba(var(--fg-rgb),.18)}
+.tv-type-hint{position:fixed;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:999px;background:rgba(var(--accent-rgb),.95);color:var(--accent-ink);font:600 13px/1.2 Inter,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}
+.tv-type-hint.on{opacity:1;transform:none}
 html.kbd #main :is(.card,.chan,.cat,button,a,[tabindex="0"]){scroll-margin-top:calc(var(--top) + 18px);scroll-margin-bottom:24px}
 .flt-note{flex-basis:100%;color:var(--muted);font-size:12.5px;margin:2px 0 0 78px}
 /* Ask StreamMe */
@@ -7866,31 +7868,72 @@ const Dim = {
     else best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     return true;
   }
-  // Android TV: the on-screen keyboard pops up whenever a text box gets focus. Passing over one with the
-  // remote shouldn't do that, so it's read-only until you press OK on it.
+  // Android TV: the on-screen keyboard pops up whenever a text box gets focus, also when the page puts you
+  // in one (sign-in, PIN, search). So every text box is read-only until you press OK on it.
   const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea';
-  const roTv = isTv && IS_APP;
+  const roTv = isTv && IS_APP && !IS_LG;
+  const typing = el => !!(el && el.matches && el.matches(TYPING));
+  let kbOpen = false;   // you pressed OK on a text box: the keyboard is open (moving to the next box keeps it so)
+  const lock = el => { if (!el.readOnly) { el.readOnly = true; el.dataset.tvro = '1'; } };
+  const kb = show => { try { show ? window.ReelboxApp.showKeyboard() : window.ReelboxApp.hideKeyboard(); } catch {} };
+  let hintEl = null;
+  const hint = el => {
+    if (!roTv) return;
+    if (!el || !el.readOnly || el.dataset.tvro !== '1' || document.activeElement !== el) { if (hintEl) hintEl.classList.remove('on'); return; }
+    if (!hintEl) { hintEl = document.createElement('div'); hintEl.className = 'tv-type-hint'; hintEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(hintEl); }
+    hintEl.textContent = el.value ? 'Press OK to change' : 'Press OK to type';
+    // beside the box on the right if there's room (so it covers nothing), otherwise just under it
+    const r = el.getBoundingClientRect(), w = hintEl.offsetWidth || 150, h = hintEl.offsetHeight || 28;
+    let x = r.right + 10, y = r.top + (r.height - h) / 2;
+    if (x + w > innerWidth - 8) { x = Math.max(8, r.right - w); y = r.bottom + 6 + h < innerHeight ? r.bottom + 6 : r.top - h - 6; }
+    hintEl.style.left = Math.round(x) + 'px'; hintEl.style.top = Math.round(y) + 'px';
+    hintEl.classList.add('on');
+  };
   function tvFocus(el) {
-    if (roTv && el.matches && el.matches(TYPING) && !el.readOnly) { el.readOnly = true; el.dataset.tvro = '1'; }
+    if (roTv && typing(el) && !kbOpen && !(el.readOnly && el.dataset.tvro !== '1')) lock(el);
     el.focus({ preventScroll: true });
   }
   if (roTv) {
+    // the page's own focus() calls lock the box first, before the keyboard can open
+    for (const P of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
+      const f = P.focus;
+      P.focus = function (o) { if (!kbOpen && typing(this) && !(this.readOnly && this.dataset.tvro !== '1')) lock(this); return f.call(this, o); };
+    }
+    const unlock = (t, end) => {
+      kbOpen = true; t.readOnly = false; hint(null);
+      if (end) try { const n = t.value.length; t.setSelectionRange(n, n); } catch {}   // OK: carry on at the end
+    };
     document.addEventListener('keydown', e => {
       const t = e.target;
       if (!t.dataset || t.dataset.tvro !== '1') return;
       // a real keyboard (on the remote's back, or plugged in): typing just works
-      if (t.readOnly && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete')) { t.readOnly = false; return; }
+      if (t.readOnly && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete')) { unlock(t); return; }
       if (e.key !== 'Enter') return;
       if (!t.readOnly) {   // typing done: OK runs it, and the keyboard goes away
-        t.readOnly = true; try { window.ReelboxApp.hideKeyboard(); } catch {}
+        kbOpen = false; t.readOnly = true; kb(false);
+        setTimeout(() => hint(t), 400);
         return;
       }
       e.preventDefault(); e.stopImmediatePropagation();
-      t.readOnly = false; t.focus({ preventScroll: true });
-      try { const n = t.value.length; t.setSelectionRange(n, n); } catch {}
-      try { window.ReelboxApp.showKeyboard(); } catch {}
+      unlock(t, true); t.focus({ preventScroll: true }); kb(true);
     }, true);
-    document.addEventListener('focusout', e => { const t = e.target; if (t.dataset && t.dataset.tvro === '1') t.readOnly = true; }, true);
+    document.addEventListener('focusin', e => {
+      const t = e.target;
+      if (!typing(t)) { kbOpen = false; hint(null); return; }
+      if (t.readOnly && t.dataset.tvro !== '1') return;   // a box that's read-only anyway
+      if (kbOpen) { t.dataset.tvro = '1'; if (t.readOnly) t.readOnly = false; return; }   // the keyboard's Next: straight on typing
+      if (!t.readOnly) { lock(t); kb(false); }   // got here some other way: no keyboard
+      hint(t);
+    }, true);
+    document.addEventListener('focusout', e => { const t = e.target; if (t.dataset && t.dataset.tvro === '1') t.readOnly = true; hint(null); }, true);
+    addEventListener('scroll', () => hint(null), true);
+    // Back closes the keyboard without the page hearing about it: the app tells us
+    (window.ReelboxNative = window.ReelboxNative || {}).onKeyboard = shown => {
+      const t = document.activeElement;
+      if (shown) { if (typing(t) && t.readOnly && t.dataset.tvro === '1' && !kbOpen) kb(false); return; }
+      kbOpen = false;
+      if (typing(t) && t.dataset.tvro === '1') { t.readOnly = true; hint(t); }
+    };
   }
   document.addEventListener('keydown', e => {
     const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
@@ -7906,7 +7949,7 @@ const Dim = {
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'select') return;
     // Android TV: the on-screen keyboard takes the D-pad while it's open, so arrows here mean it was closed (Back)
-    if (roTv && e.target.dataset && e.target.dataset.tvro === '1' && !e.target.readOnly) e.target.readOnly = true;
+    if (roTv && e.target.dataset && e.target.dataset.tvro === '1' && !e.target.readOnly) { e.target.readOnly = true; kbOpen = false; }
     if ((tag === 'input' || tag === 'textarea') && (dir === 'left' || dir === 'right') && e.target.type !== 'checkbox' && !(e.target.readOnly && e.target.dataset.tvro === '1')) return;
     const sc = e.target.classList && e.target.classList.contains('scrolly') ? e.target : null;
     if (sc && (dir === 'up' || dir === 'down')) {
