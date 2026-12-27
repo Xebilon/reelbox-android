@@ -504,6 +504,11 @@ main{padding-bottom:70px}
 .p-big{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:78px;height:78px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:2;transition:transform .15s,background .15s}
 .p-big:hover{transform:translate(-50%,-50%) scale(1.06);background:rgba(var(--accent-rgb),.9);color:var(--accent-ink)}
 .p-big svg{width:34px;height:34px;margin-left:4px}
+.p-skip{position:absolute;right:28px;bottom:108px;z-index:6;background:rgba(var(--bg-rgb),.82);color:#fff;border:2px solid rgba(255,255,255,.85);border-radius:26px;padding:11px 24px;font-weight:750;font-size:15.5px;cursor:pointer;backdrop-filter:blur(8px)}
+.p-skip:hover,.p-skip:focus-visible,html.kbd .p-skip:focus{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);outline:none}
+.p-golive{position:absolute;left:20px;top:64px;z-index:6;display:inline-flex;align-items:center;gap:8px;background:rgba(var(--bg-rgb),.82);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:22px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.p-golive svg{width:18px;height:18px;color:var(--live)}
+.p-golive:hover,html.kbd .p-golive:focus{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .p-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:rgba(5,5,8,.86);z-index:4}
 .p-msg .box{max-width:470px}
 .p-msg .ic{width:50px;height:50px;border-radius:50%;background:rgba(255,71,87,.15);color:var(--live);display:grid;place-items:center;margin:0 auto 14px}
@@ -2845,6 +2850,37 @@ function watchEpg(box, root, rowSel, limit, draw) {
 }
 
 /* ---------- replay (catch-up) ---------- */
+/* ---------- skip intro / recap: community timestamps from TheIntroDB (theintrodb.org), by the series' TMDB id ---------- */
+const IntroDB = {
+  cache: new Map(),
+  get(tmdb, s, e, durMs) {
+    if (!tmdb || !(s > 0) || !(e > 0) || !Feat.on('skipIntro')) return Promise.resolve(null);
+    const k = `${tmdb}:${s}:${e}`; if (this.cache.has(k)) return this.cache.get(k);
+    const u = `https://api.theintrodb.org/v4/media?tmdb_id=${eu(tmdb)}&season=${+s}&episode=${+e}` + (durMs ? `&duration_ms=${Math.round(durMs)}` : '');
+    const p = fetch(u, { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null).then(j => this.norm(j)).catch(() => null);
+    this.cache.set(k, p); return p;
+  },
+  norm(j) {
+    if (!j || typeof j !== 'object') return null;
+    const src = j.media && typeof j.media === 'object' ? j.media : j;
+    const seg = n => (Array.isArray(src[n]) ? src[n] : []).filter(x => x && typeof x === 'object')
+      .map(x => ({ s: x.start_ms == null ? 0 : +x.start_ms / 1000, e: x.end_ms == null ? null : +x.end_ms / 1000 })).filter(x => isFinite(x.s) && (x.e == null || x.e > x.s));
+    const o = { intro: seg('intro'), recap: seg('recap'), credits: seg('credits') };
+    return o.intro.length || o.recap.length || o.credits.length ? o : null;
+  }
+};
+// pause live TV: the provider's catch-up address from a moment on, in the provider's own clock (worked out from its guide)
+function serverOffset(it) {
+  const g = EPG.peek(it.id) || [], x = g.find(p => p.raw && p.start);
+  const m = x && /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(x.raw);
+  if (!m) return 0;
+  const local = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  return Math.round((local - x.start) / 900000) * 900000;
+}
+function tsUrlAt(it, atMs, mins = 240) {
+  const pad = n => String(n).padStart(2, '0'), d = new Date(Math.floor((atMs + serverOffset(it)) / 60000) * 60000);
+  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${mins}/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}/${it.id}.ts`;
+}
 function replayUrl(it, x) {
   const pad = n => String(n).padStart(2, '0');
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/.exec(x.raw || '');
@@ -3653,9 +3689,16 @@ function selectChannel(it) {
     kind: 'live', dock: true, title: pv.name, sub: catName('live', it.cat),
     url: urls[0].url, ext: urls[0].ext, alts: urls.slice(1), vers: verList(pv, 'live'),
     hist: { key, k: 'live', id: it.id, name: it.name, logo: it.logo },
-    onNext: () => stepChannel(1), onPrev: () => stepChannel(-1)
+    onNext: () => stepChannel(1), onPrev: () => stepChannel(-1),
+    shiftFrom: pv.arc && LIB.mode === 'api' ? at => shiftLive(pv, at) : null
   });
   renderDockInfo(it);
+}
+// carry on from a moment in the past, through the provider's catch-up; Back (or Back to live) returns to the channel
+function shiftLive(it, at) {
+  if (!Feat.on('pauseLive')) return;
+  Player.open({ kind: 'movie', dock: true, title: it.name, sub: `${tr('From')} ${fmtClock(at)} · ${tr('Back returns to live')}`, url: tsUrlAt(it, at), ext: 'ts', alts: [],
+    hist: null, onLive: () => selectChannel(it) });
 }
 function stepChannel(d) {
   const list = R.liveList; if (!list || !list.length) return;
@@ -3874,6 +3917,8 @@ const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.', beta: true },
+  { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.', beta: true },
+  { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.', beta: true },
   { id: 'autoNext', sec: 'player', name: 'Next episode by itself', desc: 'When an episode ends, the next one starts after a short countdown.' },
   { id: 'pip', sec: 'player', name: 'Picture-in-picture', desc: 'Keep watching in a small window while you use other apps.', avail: () => inApp() || (!IS_LG && !!document.pictureInPictureEnabled) },
   { id: 'gestures', sec: 'player', name: 'Swipe and double-tap', desc: 'In the player: swipe up or down on the left for brightness and on the right for volume, and double-tap the sides to skip 10 seconds.', avail: touchApp },
@@ -6120,6 +6165,7 @@ function epHist(sit, data, ep) {
   return { key: 'ep:' + ep.id, k: 'ep', id: ep.id, name: sit.name, logo: sit.logo, ext: ep.ext, url: ep.url, seriesId: sit.id, label: `S${ep.season}:E${ep.num}`, img: ep.img || '',
     next: nx ? { id: nx.id, ext: nx.ext, season: nx.season, num: nx.num, img: nx.img || '' } : null };
 }
+const skipOf = (sit, data, ep) => ({ tmdb: sit.tmdb || (data && data.tmdb) || '', s: +ep.season || 0, e: +ep.num || 0 });
 function playEpisode(sit, data, ep, from) {
   const hist = epHist(sit, data, ep);
   const title = `${sit.name} · S${ep.season}:E${ep.num}`;
@@ -6131,7 +6177,8 @@ function playEpisode(sit, data, ep, from) {
     resume: from != null ? from : resumeOf(Hist.get(hist.key)), hist,
     onNext: next ? () => playEpisode(sit, data, next, 0) : null,
     onPrev: prev ? () => playEpisode(sit, data, prev, 0) : null,
-    nextLabel: next ? `S${next.season}:E${next.num} · ${next.title}` : ''
+    nextLabel: next ? `S${next.season}:E${next.num} · ${next.title}` : '',
+    skip: skipOf(sit, data, ep)
   });
 }
 async function resumeHist(key) {
@@ -6406,7 +6453,7 @@ function settingsHTML(sec) {
       + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
       + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
       + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
   } else if (sec === 'live') {
@@ -6511,6 +6558,8 @@ const Player = (() => {
     <div class="p-toast hidden"></div>
     <div class="p-next hidden"></div>
     <div class="p-zap hidden"></div>
+    <button class="p-skip hidden" data-p="skip"></button>
+    <button class="p-golive hidden" data-p="golive">${I.tv} <span>Back to live</span></button>
     <div class="p-chans hidden"></div>
     <div class="layer p-top"><button class="icon-btn" data-p="close" title="Back (Esc)">${I.back}</button><div class="p-title"><b></b><span></span></div><span class="live-pill hidden">LIVE</span></div>
     <div class="layer p-bottom">
@@ -6538,6 +6587,36 @@ const Player = (() => {
   const v = q('video'), seek = q('.p-seek'), fill = q('.fill'), buf = q('.buf'), knob = q('.knob'), tip = q('.tip');
   const timeEl = q('.p-time'), vol = q('.p-vol input'), spin = q('.p-spin'), big = q('.p-big'), msg = q('.p-msg');
   const ptoast = q('.p-toast'), nextBox = q('.p-next'), menu = q('.p-menu'), zap = q('.p-zap'), chans = q('.p-chans');
+  const skipBtn = q('.p-skip'), liveBtn = q('.p-golive');
+  let creditsDone = false;
+  // skip intro / recap: a button while one is on; the next episode's countdown when the credits start
+  function skipTick() {
+    const sg = cur && cur.segs, t = m.currentTime, d = m.duration;
+    if (!sg || !Feat.on('skipIntro') || !isFinite(d)) { if (!skipBtn.classList.contains('hidden')) skipBtn.classList.add('hidden'); return; }
+    let hit = null;
+    for (const [kind, list] of [['recap', sg.recap], ['intro', sg.intro]]) for (const x of list) { const end = x.e == null ? d : x.e; if (t >= x.s - 1 && t < end - 1.5) hit = { kind, end }; }
+    if (hit) {
+      const label = hit.kind === 'intro' ? 'Skip intro' : 'Skip recap';
+      skipBtn.dataset.to = hit.end;
+      if (skipBtn.classList.contains('hidden') || skipBtn.textContent !== label) {
+        skipBtn.textContent = label; skipBtn.classList.remove('hidden');
+        if ((IS_LG || document.documentElement.classList.contains('kbd')) && el.classList.contains('idle')) skipBtn.focus({ preventScroll: true });
+      }
+    } else if (!skipBtn.classList.contains('hidden')) { skipBtn.classList.add('hidden'); if (document.activeElement === skipBtn) el.focus({ preventScroll: true }); }
+    if (!creditsDone && cur.onNext && cur.kind !== 'live' && !sleepEnd && nextBox.classList.contains('hidden')) {
+      const cs = sg.credits.filter(x => x.s >= d * .6).map(x => x.s).sort((a, b) => a - b)[0];
+      if (cs != null && t >= cs && t < d - 2) { creditsDone = true; showNext(); }
+    }
+  }
+  function skipNow() { const to = +skipBtn.dataset.to; if (cur && isFinite(to)) { m.currentTime = Math.min(to + .3, (m.duration || to + 1) - .5); skipBtn.classList.add('hidden'); el.focus({ preventScroll: true }); } }
+  // the sleep timer turns the sound down over its last 45 seconds
+  let fadeBase = null;
+  function unfade() { if (fadeBase != null) { const b = fadeBase; fadeBase = null; m.volume = b; } }
+  function fadeTick() {
+    const left = sleepAt ? sleepAt - Date.now() : sleepEnd && cur && cur.kind !== 'live' && isFinite(m.duration) ? (m.duration - m.currentTime) * 1000 : Infinity;
+    if (left >= 0 && left <= 45000 && !m.paused) { if (fadeBase == null) fadeBase = m.volume; m.volume = Math.max(.03, fadeBase * left / 45000); }
+    else if (left > 45000 || left === Infinity) unfade();
+  }
   const m = v;   // the browser's own video player does all decoding
   let engine = '', menuItems = [];
   let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0;   // switch version by itself: this attempt, picture yet, last movement
@@ -6741,6 +6820,8 @@ const Player = (() => {
     q('[data-p=next]').title = o.kind === 'live' ? 'Next channel (↓ / N)' : 'Next episode (N)';
     q('[data-p=prev]').title = o.kind === 'live' ? 'Previous channel (↑ / P)' : 'Previous episode (P)';
     nextBox.classList.add('hidden'); ptoast.classList.add('hidden'); menu.classList.add('hidden');
+    skipBtn.classList.add('hidden'); liveBtn.classList.toggle('hidden', !o.onLive); creditsDone = false; unfade();
+    if (o.skip && o.skip.tmdb) { const want = o.skip; IntroDB.get(want.tmdb, want.s, want.e).then(sg => { if (cur && cur.skip === want) cur.segs = sg; }); }
     fill.style.width = buf.style.width = '0%'; knob.style.left = '0%'; timeEl.textContent = '0:00 / 0:00';
     if (o.hist) Hist.touch(o.hist);
     updateVolUI(); updatePlayUI(); applyPic();
@@ -6840,12 +6921,13 @@ const Player = (() => {
     if (p.subLang && p.subLang !== 'off') { const t = matchPref(subList(), p.subLang); if (t && !t.on) { try { t.set(); } catch {} } }
     updateTrackBtns();
   }
-  let sleepT = 0, sleepEnd = false;
+  let sleepT = 0, sleepEnd = false, sleepAt = 0;
   function setSleep(min) {
-    clearTimeout(sleepT); sleepEnd = false;
+    clearTimeout(sleepT); sleepEnd = false; sleepAt = 0; unfade();
     if (min === 'end') { sleepEnd = true; pToast('Sleep timer: stops after this one', 2500); return; }
     if (!min) { pToast('Sleep timer off', 1800); return; }
-    sleepT = setTimeout(() => { m.pause(); sleepEnd = false; pToast('Sleep timer — paused. Good night!', 8000); }, min * 60000);
+    sleepAt = Date.now() + min * 60000;
+    sleepT = setTimeout(() => { m.pause(); sleepEnd = false; sleepAt = 0; pToast('Sleep timer — paused. Good night!', 8000); setTimeout(unfade, 500); }, min * 60000);
     pToast(`Sleep timer: ${min} min`, 2500);
   }
   /* picture on screen: fit, zoom, stretch, or a forced 16:9 / 4:3 shape */
@@ -6911,8 +6993,19 @@ const Player = (() => {
     menu.classList.remove('hidden'); showControls();
   }
 
-  function togglePlay() { if (!cur) return; cur.userPaused = !m.paused; if (m.paused) { if (cur.kind === 'live' && !v.src && !hls && !mpg) return load(cur.curUrl, cur.curExt); tryPlay(); } else m.pause(); }
-  function seekBy(s) { if (!cur || cur.kind === 'live' || !isFinite(m.duration)) return; m.currentTime = Math.max(0, Math.min(m.duration - 1, m.currentTime + s)); showControls(); }
+  const canShift = () => !!cur && cur.kind === 'live' && !!cur.shiftFrom && Feat.on('pauseLive');
+  function togglePlay() {
+    if (!cur) return; cur.userPaused = !m.paused;
+    if (m.paused) {
+      // live TV paused for a while: carry on from where it was paused, through the provider's catch-up
+      if (canShift() && cur.pausedAt && Date.now() - cur.pausedAt > 4000) { const at = cur.pausedAt; cur.pausedAt = 0; cur.shiftFrom(at); return; }
+      if (cur.kind === 'live' && !v.src && !hls && !mpg) return load(cur.curUrl, cur.curExt);
+      tryPlay();
+    } else { m.pause(); if (canShift()) { cur.pausedAt = Date.now(); pToast('Paused · Play carries on from here', 3500); } }
+  }
+  function seekBy(s) {
+    if (cur && cur.kind === 'live') { if (s < 0 && canShift()) { pToast('Back about 30 seconds…', 2500); cur.shiftFrom(Date.now() - 30000); } return; }
+    if (!cur || !isFinite(m.duration)) return; m.currentTime = Math.max(0, Math.min(m.duration - 1, m.currentTime + s)); showControls(); }
   function setVol(x) { m.volume = Math.max(0, Math.min(1, x)); m.muted = m.volume === 0; }
   function toggleFs() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -6948,7 +7041,7 @@ const Player = (() => {
     on('canplay', () => { if (m.paused) spin.classList.add('hidden'); });
     on('play', () => { updatePlayUI(); showControls(); });
     on('pause', () => { updatePlayUI(); el.classList.remove('idle'); save(); });
-    on('volumechange', () => { updateVolUI(); store.set('vol', m.volume); store.set('muted', m.muted); });
+    on('volumechange', () => { updateVolUI(); if (fadeBase == null) { store.set('vol', m.volume); store.set('muted', m.muted); } });
     on('progress', updateBuffered);
     on('durationchange', () => updateSeek());
     on('loadedmetadata', () => {
@@ -6965,6 +7058,7 @@ const Player = (() => {
     on('timeupdate', () => {
       if (!cur) return;
       if (!drag) updateSeek();
+      skipTick(); fadeTick();
       const now = Date.now();
       if (now - lastSave > 5000) { lastSave = now; save(); }
       // the browser can silently drop audio it can't decode (Dolby AC3/E-AC3 in Chrome)
@@ -6977,7 +7071,7 @@ const Player = (() => {
         }
       }
     });
-    on('ended', () => { save(); updatePlayUI(); if (sleepEnd) { sleepEnd = false; pToast('Sleep timer — stopped. Good night!', 8000); return; } if (cur && cur.onNext && cur.kind !== 'live') showNext(); });
+    on('ended', () => { save(); updatePlayUI(); if (sleepEnd) { sleepEnd = false; pToast('Sleep timer — stopped. Good night!', 8000); setTimeout(unfade, 500); return; } if (cur && cur.onNext && cur.kind !== 'live') showNext(); });
     on('error', () => {
       if (!cur) return;
       if (hls || mpg || !v.getAttribute('src')) return;
@@ -7023,6 +7117,8 @@ const Player = (() => {
     switch (b.dataset.p) {
       case 'play': togglePlay(); break;
       case 'back10': seekBy(-10); break;
+      case 'skip': skipNow(); break;
+      case 'golive': if (cur && cur.onLive) cur.onLive(); break;
       case 'fwd10': seekBy(10); break;
       case 'mute': m.muted = !m.muted; if (!m.muted && m.volume === 0) m.volume = .5; break;
       case 'prev': cur && cur.onPrev && cur.onPrev(); break;
@@ -7069,6 +7165,7 @@ const Player = (() => {
     }
     if (k === ' ' || k === 'k' || k === 'K') togglePlay();
     else if (k === 'ArrowLeft' && !live) seekBy(-10);
+    else if (k === 'ArrowLeft' && live && canShift() && !overlay) seekBy(-30);
     else if (k === 'ArrowRight' && !live) seekBy(10);
     else if (k === 'ArrowUp') { if (!overlay && live && cur.onPrev) cur.onPrev(); else setVol(m.volume + .05); }
     else if (k === 'ArrowDown') { if (!overlay && live && cur.onNext) cur.onNext(); else setVol(m.volume - .05); }
@@ -7079,6 +7176,7 @@ const Player = (() => {
     else if ((k === 'p' || k === 'P' || k === 'PageUp') && cur.onPrev) cur.onPrev();
     else if (k === 'Escape') {
       if (!menu.classList.contains('hidden')) menu.classList.add('hidden');
+      else if (cur.onLive) cur.onLive();
       else if (overlay && !document.fullscreenElement) close();
       else handled = false;
     } else handled = false;
@@ -7098,11 +7196,12 @@ const Player = (() => {
       if (!menu.classList.contains('hidden')) menu.classList.add('hidden');
       else if (!chans.classList.contains('hidden')) chanList(false);
       else if (!nextBox.classList.contains('hidden')) { clearInterval(nextT); nextBox.classList.add('hidden'); el.focus({ preventScroll: true }); }
+      else if (cur.onLive) cur.onLive();
       else close();
       return true;
     }
     else if (a === 'fwd' && cur.kind !== 'live') seekBy(30);
-    else if (a === 'rew' && cur.kind !== 'live') seekBy(-30);
+    else if (a === 'rew') seekBy(-30);
     else if (a === 'next' && cur.onNext) { clearInterval(nextT); cur.onNext(); }
     else if (a === 'prev' && cur.onPrev) cur.onPrev();
     else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) f.focus({ preventScroll: true }); }
@@ -7455,7 +7554,7 @@ $('#fileIn').addEventListener('change', async e => {
       return {
         key, title: sit.name, sub: `S${e.season}:E${e.num} · ${e.title}`, urls: (Downloads.local(key) ? [{ url: Downloads.local(key), ext: e.ext }] : []).concat([{ url: epUrl(e), ext: e.ext }]),
         resume: ms(i === idx && from != null ? from : resumeOf(h)),
-        hist: epHist(sit, data, e)
+        hist: epHist(sit, data, e), skip: skipOf(sit, data, e)
       };
     });
     Hist.touch(items[idx].hist);

@@ -69,6 +69,8 @@ interface Engine {
     /** width / height of the picture, or 0 if not known yet */
     val aspect: Float get() = 0f
     fun setSpeed(f: Float) {}
+    /** 0..1, for the sleep timer's fade */
+    fun setVolume(v: Float) {}
     /** close the current stream right away (accounts that allow one connection) */
     fun stop() {}
     /** the screen went off or another app is in front: keep the sound going without a picture */
@@ -222,6 +224,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override fun setVolume(v: Float) { player.volume = v.coerceIn(0f, 1f) }
     override val frameRate: Float get() = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: 0f
     override val shownFrames: Int get() = player.videoDecoderCounters?.renderedOutputBufferCount ?: -1
     override fun stop() { player.stop(); player.clearMediaItems() }
@@ -440,6 +443,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
     override fun setSpeed(f: Float) { mp.rate = f }
+    override fun setVolume(v: Float) { mp.volume = (v.coerceIn(0f, 1f) * 100).toInt() }
     override val frameRate: Float get() = try { mp.currentVideoTrack?.let { if (it.frameRateDen > 0) it.frameRateNum.toFloat() / it.frameRateDen else 0f } ?: 0f } catch (_: Throwable) { 0f }
     override fun stop() { try { mp.stop() } catch (_: Exception) {} }
     override fun setScale(mode: Int) {

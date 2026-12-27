@@ -84,7 +84,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val resumeMs: Long, val hist: JSONObject?, val sid: String, val num: Int, val arc: Boolean,
         val gsid: String = "", val logo: String = "", val galt: List<String> = emptyList(),
         /** the versions to switch between when this one won't play: this one first (it plays [urls]), then the others */
-        val vers: List<Ver> = emptyList()
+        val vers: List<Ver> = emptyList(),
+        /** skip intro: the series' TMDB id, season and episode, for TheIntroDB */
+        val skipTmdb: String = "", val skipS: Int = 0, val skipE: Int = 0
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
@@ -158,6 +160,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private var goodSince = 0L
     private var reconnected = false         // a freeze gets one reconnect of the same version before switching
     private var lastStartMs = 0L
+    /* skip intro, pause live TV, the sleep timer's fade */
+    private var segs: Intro.Segs? = null
+    private var creditsDone = false
+    private var pausedLiveAt = 0L
+    private var shiftMode = false           // carrying on from a pause (or back 30 s) through catch-up
+    private var faded = false
+    private val btnSkip by lazy { findViewById<Button>(R.id.btnSkip) }
     private var retries = 0
     private var wasPlaying = false
     private var lastPlaying = false
@@ -214,7 +223,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private val sleepTask = Runnable { engine?.pause(); Toast.makeText(this, "Sleep timer — good night!", Toast.LENGTH_LONG).show(); finishSession() }
 
     private val tick = object : Runnable {
-        override fun run() { updateProgress(); ui.postDelayed(this, 500) }
+        override fun run() { updateProgress(); updateSkip(); fadeSleep(); ui.postDelayed(this, 500) }
     }
     private val hideControlsTask = Runnable { if (engine?.isPlaying == true && errorPanel.visibility != View.VISIBLE) showControls(false) }
     private val hideBannerTask = Runnable { if (nextIn <= 0) banner.isVisible = false }
@@ -340,6 +349,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             gsid = it.optString("gsid", ""),
             galt = it.optJSONArray("galt")?.let { a -> (0 until a.length()).map { j -> a.optString(j) }.filter { x -> x.isNotEmpty() } } ?: emptyList(),
             num = it.optInt("num", 0),
+            skipTmdb = it.optJSONObject("skip")?.optString("tmdb", "") ?: "",
+            skipS = it.optJSONObject("skip")?.optInt("s", 0) ?: 0,
+            skipE = it.optJSONObject("skip")?.optInt("e", 0) ?: 0,
             vers = it.optJSONArray("vers")?.let { a -> (0 until a.length()).mapNotNull { j -> a.optJSONObject(j) }.map { v ->
                 val vu = v.optJSONArray("urls")
                 Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1)
@@ -389,6 +401,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun wireControls() {
         btnPlay.setOnClickListener { togglePlay() }
         btnRew.setOnClickListener { seekBy(-10_000) }
+        btnSkip.setOnClickListener { (btnSkip.tag as? Long)?.let { to -> engine?.seekTo(to + 300) }; btnSkip.isVisible = false }
+        btnSkip.setTextColor(Accent.inkColor)
         btnFf.setOnClickListener { seekBy(10_000) }
         btnPrev.setOnClickListener { step(-1) }
         btnNext.setOnClickListener { step(1) }
@@ -473,13 +487,18 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         // a version that failed in the last 10 minutes: start with one that didn't
         verIdx = if (canSwitch(it) && VerFail.bad(it.vers[0].sid)) it.vers.indices.firstOrNull { j -> !VerFail.bad(it.vers[j].sid) } ?: 0 else 0
         verTried = mutableSetOf(verIdx)
+        segs = null; creditsDone = false; pausedLiveAt = 0; shiftMode = false; btnSkip.isVisible = false
+        if (feat("skipIntro") && it.skipTmdb.isNotEmpty() && !isLive) {
+            val key = it.key
+            Intro.get(it.skipTmdb, it.skipS, it.skipE, 0) { r -> if (items.getOrNull(index)?.key == key) segs = r }
+        }
         val name = if (verIdx > 0) it.vers[verIdx].name else it.title
         title.text = if (isLive && it.num > 0) "${it.num}  $name" else name
         subtitle.text = it.sub
         subtitle.isVisible = it.sub.isNotEmpty()
         liveBadge.isVisible = isLive
         seek.isVisible = !isLive; tPos.isVisible = !isLive; tDur.isVisible = !isLive
-        btnRew.isVisible = !isLive; btnFf.isVisible = !isLive
+        btnRew.isVisible = !isLive || canPauseLive(it); btnFf.isVisible = !isLive
         btnPrev.isVisible = items.size > 1 && (isLive || i > 0)
         btnNext.isVisible = items.size > 1 && (isLive || i < items.lastIndex)
         btnChannels.isVisible = isLive && items.size > 1
@@ -515,6 +534,39 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         // one connection allowed: close the old stream first and give the server a moment, so zapping doesn't hit the limit
         if (maxCons == 1 && lastLoad > 0) { engine?.stop(); ui.removeCallbacks(loadTask); loadTask = Runnable { go() }; ui.postDelayed(loadTask, 400) } else go()
         if (!isLive && !inPip) showControls(true)
+    }
+
+    /** skip intro / recap: a button while one is on; the next episode's countdown when the credits start */
+    private fun updateSkip() {
+        val sg = segs; val e = engine
+        if (sg == null || e == null || isLive || replay || !feat("skipIntro")) { if (btnSkip.isVisible) btnSkip.isVisible = false; return }
+        val pos = e.position; val dur = e.duration
+        var hit: Pair<String, Long>? = null
+        for ((kind, list) in listOf("recap" to sg.recap, "intro" to sg.intro)) for (s in list) {
+            val end = if (s.end < 0) dur else s.end
+            if (end > 0 && pos >= s.start - 1000 && pos < end - 1500) hit = kind to end
+        }
+        if (hit != null) {
+            val label = if (hit.first == "intro") "Skip intro" else "Skip recap"
+            btnSkip.tag = hit.second
+            if (!btnSkip.isVisible || btnSkip.text != label) { btnSkip.text = label; btnSkip.isVisible = true; if (isTv && !controls.isVisible) btnSkip.requestFocus() }
+        } else if (btnSkip.isVisible) btnSkip.isVisible = false
+        if (!creditsDone && dur > 0 && index < items.lastIndex && feat("autoNext") && nextIn <= 0 && !sleepAtEnd) {
+            val cs = sg.credits.filter { c -> c.start >= dur * 0.6 }.minOfOrNull { c -> c.start }
+            if (cs != null && pos >= cs && pos < dur - 2000) { creditsDone = true; nextIn = 11; nextTask.run() }
+        }
+    }
+
+    /** the sleep timer turns the sound down over its last 45 seconds */
+    private fun fadeSleep() {
+        val e = engine ?: return
+        val left = when {
+            sleepUntil > 0 -> sleepUntil - System.currentTimeMillis()
+            sleepAtEnd && !isLive && e.duration > 0 -> e.duration - e.position
+            else -> Long.MAX_VALUE
+        }
+        if (left in 0..45_000 && e.isPlaying) { e.setVolume((left / 45_000f).coerceIn(0.03f, 1f)); faded = true }
+        else if (faded && left > 45_000) { e.setVolume(1f); faded = false }
     }
 
     /** the stream links of the version playing now */
@@ -595,13 +647,50 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun currentPos(): Long = engine?.position?.takeIf { it > 0 } ?: 0L
 
+    private fun canPauseLive(it: Item?) = it != null && isLive && !replay && it.arc && tsBase != null && feat("pauseLive")
     private fun togglePlay() {
         val e = engine ?: return
-        if (e.isPlaying) { e.pause(); if (!inPip) showControls(true) } else e.play()
+        val it = items.getOrNull(index)
+        if (e.isPlaying) {
+            e.pause()
+            if (canPauseLive(it)) { pausedLiveAt = System.currentTimeMillis(); flashBanner("Paused · Play carries on from here") }
+            if (!inPip) showControls(true)
+        } else if (pausedLiveAt > 0 && canPauseLive(it) && System.currentTimeMillis() - pausedLiveAt > 4000) {
+            val at = pausedLiveAt; pausedLiveAt = 0; timeshiftFrom(at, "Paused at")
+        } else { pausedLiveAt = 0; e.play() }
+    }
+
+    /** the provider's own clock, worked out from its guide: the guide's times are in it */
+    private fun serverOffset(it: Item): Long {
+        val cur = Epg.peekAny(it.sid, it.eids)?.let { Epg.nowNext(it).first } ?: return 0L
+        val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})").find(cur.raw) ?: return 0L
+        val local = java.util.Calendar.getInstance().apply {
+            set(m.groupValues[1].toInt(), m.groupValues[2].toInt() - 1, m.groupValues[3].toInt(), m.groupValues[4].toInt(), m.groupValues[5].toInt(), 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return Math.round((local - cur.start) / 900_000.0) * 900_000L
+    }
+
+    /** carry on from a moment in the past through the provider's catch-up; Back returns to live */
+    private fun timeshiftFrom(atMs: Long, label: String) {
+        val it = items.getOrNull(index) ?: return
+        val base = tsBase ?: return
+        val t = atMs + serverOffset(it)
+        val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
+        val sid = if (verIdx > 0) it.vers.getOrNull(verIdx)?.sid ?: it.sid else it.sid
+        replayUrl = "${base}240/$start/$sid.ts"
+        replay = true; shiftMode = true
+        urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
+        engineKind = "exo"
+        subtitle.text = "$label ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(atMs))} · Back returns to live"; subtitle.isVisible = true
+        liveBadge.isVisible = false; btnStartOver.isVisible = false
+        seek.isVisible = true; tPos.isVisible = true; tDur.isVisible = true; btnRew.isVisible = true; btnFf.isVisible = true
+        infoCard.isVisible = false
+        play(0)
     }
 
     private fun seekBy(delta: Long) {
-        if (isLive) return
+        if (isLive && !replay) { if (delta < 0 && canPauseLive(items.getOrNull(index))) { flashBanner("Back about 30 seconds"); timeshiftFrom(System.currentTimeMillis() - 30_000, "From") }; return }
+        if (isLive && replay && engine?.duration?.let { d -> d <= 0 } == true) return
         val e = engine ?: return
         val d = e.duration
         var t = e.position + delta
@@ -663,6 +752,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             return
         }
         // the other stream format (.m3u8 / .ts) for live channels
+        // carrying on from a pause didn't work (the provider's catch-up may not have the last minutes yet): back to live
+        if (shiftMode && replay) { shiftMode = false; flashBanner("Couldn't carry on from there — back to live"); startItem(index, resume = true); return }
         // a clear error: the next version at once (a quick refusal first tries this version's other format)
         val quickAlt = !decode && !replay && attemptAt > 0 && SystemClock.elapsedRealtime() - attemptAt < 2500 && urlIdx < curUrls().lastIndex
         if (canSwitch(it) && !quickAlt && switchVersion(if (decode) "format" else "error")) return
@@ -1298,8 +1389,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             if (d >= 0 && isLive && feat("numKeys")) { pressDigit(d); return true }
             when (ev.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_SPACE -> { togglePlay(); return true }
-                KeyEvent.KEYCODE_MEDIA_PLAY -> { engine?.play(); return true }
-                KeyEvent.KEYCODE_MEDIA_PAUSE -> { engine?.pause(); showControls(true); return true }
+                KeyEvent.KEYCODE_MEDIA_PLAY -> { if (engine?.isPlaying != true) togglePlay(); return true }
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> { if (engine?.isPlaying == true) togglePlay() else showControls(true); return true }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekBy(30_000); return true }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBy(-30_000); return true }
                 KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_NEXT -> { step(1); return true }

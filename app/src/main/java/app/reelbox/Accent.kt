@@ -22,6 +22,8 @@ object Accent {
     var color = 0
         private set
     private var ink = Color.WHITE
+    /** text on a coloured button */
+    val inkColor get() = if (color == 0) Color.WHITE else ink
 
     fun set(c: String?, inkHex: String?, isDefault: Boolean) {
         color = if (isDefault || c.isNullOrEmpty()) 0 else try { Color.parseColor(c) } catch (_: Exception) { 0 }
