@@ -68,7 +68,6 @@ class PlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
-        L.init(this)
         session = MediaSessionCompat(this, "StreamMe").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() { controls?.play(); refresh() }
@@ -118,7 +117,7 @@ class PlaybackService : Service() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = getSystemService(NotificationManager::class.java)
             if (nm?.getNotificationChannel(CHANNEL) == null)
-                nm?.createNotificationChannel(NotificationChannel(CHANNEL, L.t("Playing", "Spelas"), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+                nm?.createNotificationChannel(NotificationChannel(CHANNEL, "Playing", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         }
         val open = PendingIntent.getActivity(this, 1, Intent(this, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -133,11 +132,11 @@ class PlaybackService : Service() {
             .setDeleteIntent(pi(ACT_STOP, 15))
         var compact = intArrayOf()
         if (ctl != null) {
-            if (ctl.canSkip) b.addAction(R.drawable.ic_prev, L.t("Previous", "Föregående"), pi(ACT_PREV, 11))
-            if (ctl.isPlaying) b.addAction(R.drawable.ic_pause, L.t("Pause", "Paus"), pi(ACT_PAUSE, 12))
-            else b.addAction(R.drawable.ic_play, L.t("Play", "Spela"), pi(ACT_PLAY, 13))
-            if (ctl.canSkip) b.addAction(R.drawable.ic_next, L.t("Next", "Nästa"), pi(ACT_NEXT, 14))
-            b.addAction(R.drawable.ic_close, L.t("Stop", "Stoppa"), pi(ACT_STOP, 15))
+            if (ctl.canSkip) b.addAction(R.drawable.ic_prev, "Previous", pi(ACT_PREV, 11))
+            if (ctl.isPlaying) b.addAction(R.drawable.ic_pause, "Pause", pi(ACT_PAUSE, 12))
+            else b.addAction(R.drawable.ic_play, "Play", pi(ACT_PLAY, 13))
+            if (ctl.canSkip) b.addAction(R.drawable.ic_next, "Next", pi(ACT_NEXT, 14))
+            b.addAction(R.drawable.ic_close, "Stop", pi(ACT_STOP, 15))
             compact = if (ctl.canSkip) intArrayOf(0, 1, 2) else intArrayOf(0)
         }
         b.setStyle(MediaStyle().setMediaSession(session?.sessionToken).setShowActionsInCompactView(*compact))

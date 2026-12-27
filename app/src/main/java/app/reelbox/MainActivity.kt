@@ -77,15 +77,16 @@ class MainActivity : ComponentActivity() {
         val t = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@registerForActivityResult
         if (!webGone) web.evaluateJavascript("window.ReelboxNative && ReelboxNative.onVoice && ReelboxNative.onVoice(${JSONObject.quote(t)})", null)
     }
-    private fun voiceIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    private fun voiceIntent(lang: String? = null, prompt: String = "Search StreamMe") = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, L.t("Search StreamMe", "Sök i StreamMe"))
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+        .also { i -> if (!lang.isNullOrEmpty()) { i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang); i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang) } }
     private fun hasVoice(): Boolean = try {
         @Suppress("DEPRECATION") packageManager.queryIntentActivities(voiceIntent(), 0).isNotEmpty()
     } catch (_: Exception) { false }
-    private fun startVoice() {
-        try { voiceLauncher.launch(voiceIntent()) } catch (_: Exception) {
-            Toast.makeText(this, L.t("Voice search isn't available on this device", "Röstsökning finns inte på den här enheten"), Toast.LENGTH_SHORT).show()
+    private fun startVoice(lang: String? = null, prompt: String = "Search StreamMe") {
+        try { voiceLauncher.launch(voiceIntent(lang, prompt)) } catch (_: Exception) {
+            Toast.makeText(this, "Voice search isn't available on this device", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -104,8 +105,8 @@ class MainActivity : ComponentActivity() {
         if (uri == null || text == null) return@registerForActivityResult
         try {
             contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-            Toast.makeText(this, L.t("Backup saved", "Säkerhetskopian sparades"), Toast.LENGTH_SHORT).show()
-        } catch (_: Exception) { Toast.makeText(this, L.t("Couldn't save the backup", "Kunde inte spara säkerhetskopian"), Toast.LENGTH_LONG).show() }
+            Toast.makeText(this, "Backup saved", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { Toast.makeText(this, "Couldn't save the backup", Toast.LENGTH_LONG).show() }
     }
 
     /* ---------- reminders need notifications (asked once, Android 13+) ---------- */
@@ -176,6 +177,8 @@ class MainActivity : ComponentActivity() {
         i ?: return null
         i.getStringExtra("open")?.let { return it }
         val d = i.data ?: return null
+        // the home screen's Continue watching row: straight back into a film or episode
+        if (d.scheme == "streamme" && d.host == "play") return d.getQueryParameter("key")?.let { k -> "play:$k" }
         if (d.scheme == "streamme" && d.host == "setup") {
             val h = d.getQueryParameter("h") ?: return null; val c = d.getQueryParameter("c") ?: ""
             return "setup:$h|$c"
@@ -199,7 +202,6 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        L.init(this)
         WebView.setWebContentsDebuggingEnabled(true) // lets you inspect the page from a PC (chrome://inspect)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0A0D")) }
@@ -369,9 +371,6 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { askNotifications() }
         }
 
-        @JavascriptInterface
-        fun setLang(lang: String) { L.set(this@MainActivity, lang) }
-
         /** a link (a trailer on YouTube, a bug report on GitHub) in the app that opens it */
         @JavascriptInterface
         fun openLink(url: String): Boolean {
@@ -421,7 +420,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("StreamMe", text))
-                Toast.makeText(this@MainActivity, L.t("Copied", "Kopierat"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Copied", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -474,6 +473,33 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun voice() { runOnUiThread { startVoice() } }
 
+        /** Play on your TV, the TV side: listen on the home network while the feature is on */
+        @JavascriptInterface
+        fun remoteTv(on: Boolean): String {
+            if (!on) { Remote.stopTv(); return "off" }
+            Remote.onPlay = { json ->
+                js("window.ReelboxNative && ReelboxNative.onRemotePlay && ReelboxNative.onRemotePlay(${JSONObject.quote(json)})")
+                if (!hasWindowFocus()) try { startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+            }
+            Remote.onCode = { code -> js("window.ReelboxNative && ReelboxNative.onPairCode && ReelboxNative.onPairCode(${JSONObject.quote(code)})") }
+            return if (Remote.startTv(this@MainActivity)) Remote.deviceName(this@MainActivity) else ""
+        }
+
+        /** Play on your TV, the phone side: StreamMe on TVs on the home network */
+        @JavascriptInterface
+        fun findTvs() { runOnUiThread { Remote.discover(this@MainActivity, 4500) { list -> js("window.ReelboxNative && ReelboxNative.onTvs && ReelboxNative.onTvs(${JSONObject.quote(list.toString())})") } } }
+
+        /** a request to StreamMe on a TV (the page can't reach the home network itself) */
+        @JavascriptInterface
+        fun lanPost(id: String, url: String, body: String, token: String) {
+            if (!url.startsWith("http://")) return
+            Remote.post(url, body, token) { st, txt -> js("window.ReelboxNative && ReelboxNative.onLan && ReelboxNative.onLan(${JSONObject.quote(id)}, $st, ${JSONObject.quote(txt)})") }
+        }
+
+        /** Ask StreamMe listens in English: it understands English words */
+        @JavascriptInterface
+        fun voiceIn(lang: String) { runOnUiThread { startVoice(lang, "Ask StreamMe") } }
+
         @JavascriptInterface
         fun play(json: String) {
             runOnUiThread {
@@ -493,7 +519,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("Stream link", text))
-                Toast.makeText(this@MainActivity, L.t("Link copied", "Länken kopierad"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Link copied", Toast.LENGTH_SHORT).show()
             }
         }
 

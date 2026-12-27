@@ -92,18 +92,17 @@ object Episodes {
     }
 
     private fun notify(ctx: Context, id: String, name: String) {
-        L.init(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm?.getNotificationChannel(CHANNEL) == null)
-                nm?.createNotificationChannel(NotificationChannel(CHANNEL, L.t("New episodes", "Nya avsnitt"), NotificationManager.IMPORTANCE_DEFAULT))
+                nm?.createNotificationChannel(NotificationChannel(CHANNEL, "New episodes", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val open = Intent(ctx, MainActivity::class.java).putExtra("open", "series:$id").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pi = PendingIntent.getActivity(ctx, ("ep$id").hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(L.t("New episodes", "Nya avsnitt"))
-            .setContentText(L.t("$name has new episodes · tap to watch", "$name har nya avsnitt · tryck för att titta"))
+            .setContentTitle("New episodes")
+            .setContentText("$name has new episodes · tap to watch")
             .setContentIntent(pi).setAutoCancel(true).build()
         try { NotificationManagerCompat.from(ctx).notify(("ep$id").hashCode(), n) } catch (_: SecurityException) {}
     }

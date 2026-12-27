@@ -69,6 +69,8 @@ interface Engine {
     /** width / height of the picture, or 0 if not known yet */
     val aspect: Float get() = 0f
     fun setSpeed(f: Float) {}
+    /** 0..1, for the sleep timer's fade */
+    fun setVolume(v: Float) {}
     /** close the current stream right away (accounts that allow one connection) */
     fun stop() {}
     /** the screen went off or another app is in front: keep the sound going without a picture */
@@ -222,6 +224,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
     override val aspect: Float
         get() = player.videoSize.let { if (it.width > 0 && it.height > 0) it.width * it.pixelWidthHeightRatio / it.height else 0f }
     override fun setSpeed(f: Float) = player.setPlaybackSpeed(f)
+    override fun setVolume(v: Float) { player.volume = v.coerceIn(0f, 1f) }
     override val frameRate: Float get() = player.videoFormat?.frameRate?.takeIf { it > 0f } ?: 0f
     override val shownFrames: Int get() = player.videoDecoderCounters?.renderedOutputBufferCount ?: -1
     override fun stop() { player.stop(); player.clearMediaItems() }
@@ -229,17 +232,17 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         val out = mutableListOf<Pair<String, String>>()
         try {
             player.videoFormat?.let { f ->
-                out += L.t("Picture", "Bild") to buildString {
+                out += "Picture" to buildString {
                     append("${f.width}×${f.height}"); if (f.frameRate > 0) append(" · ${"%.0f".format(f.frameRate)} fps")
                 }
-                out += L.t("Video", "Video") to (videoCodec(f.sampleMimeType) + (f.codecs?.let { " ($it)" } ?: ""))
-                if (f.bitrate > 0) out += L.t("Video bitrate", "Videobithastighet") to "${f.bitrate / 1000} kbit/s"
+                out += "Video" to (videoCodec(f.sampleMimeType) + (f.codecs?.let { " ($it)" } ?: ""))
+                if (f.bitrate > 0) out += "Video bitrate" to "${f.bitrate / 1000} kbit/s"
             }
             player.audioFormat?.let { f ->
-                out += L.t("Sound", "Ljud") to listOfNotNull(codecName(f.sampleMimeType) ?: f.sampleMimeType, channelsName(f.channelCount), if (f.sampleRate > 0) "${f.sampleRate / 1000} kHz" else null).joinToString(" · ")
+                out += "Sound" to listOfNotNull(codecName(f.sampleMimeType) ?: f.sampleMimeType, channelsName(f.channelCount), if (f.sampleRate > 0) "${f.sampleRate / 1000} kHz" else null).joinToString(" · ")
             }
-            out += L.t("Buffered", "Buffrat") to "${player.totalBufferedDuration / 1000} s"
-            player.videoDecoderCounters?.let { if (it.droppedBufferCount > 0) out += L.t("Dropped frames", "Tappade bildrutor") to "${it.droppedBufferCount}" }
+            out += "Buffered" to "${player.totalBufferedDuration / 1000} s"
+            player.videoDecoderCounters?.let { if (it.droppedBufferCount > 0) out += "Dropped frames" to "${it.droppedBufferCount}" }
         } catch (_: Exception) {}
         return out
     }
@@ -292,7 +295,7 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             codecName(f.sampleMimeType)?.let { parts += it }
             if (f.channelCount > 2) parts += if (f.channelCount == 6) "5.1" else if (f.channelCount == 8) "7.1" else "${f.channelCount} ch"
         }
-        return parts.distinct().joinToString(" · ").ifEmpty { L.t("Track", "Spår") + " ${n + 1}" }
+        return parts.distinct().joinToString(" · ").ifEmpty { "Track" + " ${n + 1}" }
     }
 
     override fun audioTracks() = tracksOf(C.TRACK_TYPE_AUDIO)
@@ -352,11 +355,11 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
         val out = mutableListOf<Pair<String, String>>()
         try {
             mp.currentVideoTrack?.let { v ->
-                out += L.t("Picture", "Bild") to buildString {
+                out += "Picture" to buildString {
                     append("${v.width}×${v.height}"); if (v.frameRateNum > 0 && v.frameRateDen > 0) append(" · ${"%.0f".format(v.frameRateNum.toDouble() / v.frameRateDen)} fps")
                 }
-                out += L.t("Video", "Video") to (v.codec ?: "?")
-                if (v.bitrate > 0) out += L.t("Video bitrate", "Videobithastighet") to "${v.bitrate / 1000} kbit/s"
+                out += "Video" to (v.codec ?: "?")
+                if (v.bitrate > 0) out += "Video bitrate" to "${v.bitrate / 1000} kbit/s"
             }
             val m = mp.media
             if (m != null) {
@@ -365,7 +368,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
                     for (i in 0 until m.trackCount) {
                         val t = m.getTrack(i)
                         if (t is org.videolan.libvlc.interfaces.IMedia.AudioTrack && t.id == aid)
-                            out += L.t("Sound", "Ljud") to listOfNotNull(t.codec, channelsName(t.channels), if (t.rate > 0) "${t.rate / 1000} kHz" else null).joinToString(" · ")
+                            out += "Sound" to listOfNotNull(t.codec, channelsName(t.channels), if (t.rate > 0) "${t.rate / 1000} kHz" else null).joinToString(" · ")
                     }
                 } finally { m.release() }
             }
@@ -398,7 +401,7 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
             MediaPlayer.Event.Paused, MediaPlayer.Event.Stopped -> l.onState(false, false)
             MediaPlayer.Event.LengthChanged -> length = e.lengthChanged
             MediaPlayer.Event.EndReached -> l.onEnded()
-            MediaPlayer.Event.EncounteredError -> l.onError(L.t("VLC couldn't play this stream", "VLC kunde inte spela strömmen"), false)
+            MediaPlayer.Event.EncounteredError -> l.onError("VLC couldn't play this stream", false)
             MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted, MediaPlayer.Event.ESSelected -> l.onTracksChanged()
         }
     }
@@ -429,17 +432,18 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
     override fun audioTracks(): List<Track> {
         val cur = mp.getAudioTrack()
         return (mp.getAudioTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: (L.t("Track", "Spår") + " ${i + 1}"), t.id == cur, t.name ?: "") }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: ("Track" + " ${i + 1}"), t.id == cur, t.name ?: "") }
     }
 
     override fun subtitleTracks(): List<Track> {
         val cur = mp.getSpuTrack()
         return (mp.getSpuTracks() ?: emptyArray()).filter { it.id >= 0 }
-            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: (L.t("Subtitle", "Undertext") + " ${i + 1}"), t.id == cur, t.name ?: "") }
+            .mapIndexed { i, t -> Track(t.id, t.name?.takeIf { it.isNotBlank() } ?: ("Subtitle" + " ${i + 1}"), t.id == cur, t.name ?: "") }
     }
 
     override fun selectAudio(t: Track) { mp.setAudioTrack(t.id as Int) }
     override fun setSpeed(f: Float) { mp.rate = f }
+    override fun setVolume(v: Float) { mp.volume = (v.coerceIn(0f, 1f) * 100).toInt() }
     override val frameRate: Float get() = try { mp.currentVideoTrack?.let { if (it.frameRateDen > 0) it.frameRateNum.toFloat() / it.frameRateDen else 0f } ?: 0f } catch (_: Throwable) { 0f }
     override fun stop() { try { mp.stop() } catch (_: Exception) {} }
     override fun setScale(mode: Int) {

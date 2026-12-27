@@ -62,6 +62,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="streamme" android:host="setup" />
             </intent-filter>
+            <!-- the home screen's Continue watching row opens a film or episode where you left off -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="streamme" android:host="play" />
+            </intent-filter>
         </activity>
 
         <!-- The player is its own task so it can keep playing in a picture-in-picture window -->
