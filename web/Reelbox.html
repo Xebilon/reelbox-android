@@ -7165,7 +7165,7 @@ const Player = (() => {
     }
     if (k === ' ' || k === 'k' || k === 'K') togglePlay();
     else if (k === 'ArrowLeft' && !live) seekBy(-10);
-    else if (k === 'ArrowLeft' && live && canShift() && !overlay) seekBy(-30);
+    else if (k === 'ArrowLeft' && live && canShift() && !(IS_LG && overlay)) seekBy(-30);
     else if (k === 'ArrowRight' && !live) seekBy(10);
     else if (k === 'ArrowUp') { if (!overlay && live && cur.onPrev) cur.onPrev(); else setVol(m.volume + .05); }
     else if (k === 'ArrowDown') { if (!overlay && live && cur.onNext) cur.onNext(); else setVol(m.volume - .05); }
@@ -7209,7 +7209,7 @@ const Player = (() => {
     return true;
   }
   return {
-    open, close, handleKey, ctl,
+    open, close, handleKey, ctl, sleep: setSleep,
     menuOpen: () => !menu.classList.contains('hidden') || !chans.classList.contains('hidden'),
     isActive: () => !!cur,
     kind: () => cur && cur.kind,
