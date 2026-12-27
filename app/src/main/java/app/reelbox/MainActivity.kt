@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.view.inputmethod.InputMethodManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -494,6 +495,22 @@ class MainActivity : ComponentActivity() {
         fun lanPost(id: String, url: String, body: String, token: String) {
             if (!url.startsWith("http://")) return
             Remote.post(url, body, token) { st, txt -> js("window.ReelboxNative && ReelboxNative.onLan && ReelboxNative.onLan(${JSONObject.quote(id)}, $st, ${JSONObject.quote(txt)})") }
+        }
+
+        /** Android TV: a text box opens the on-screen keyboard only when you press OK on it */
+        @JavascriptInterface
+        fun showKeyboard() {
+            runOnUiThread {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                web.requestFocus()
+                imm.restartInput(web)   // the box was read-only a moment ago: let the keyboard see it as a text box now
+                imm.showSoftInput(web, 0)
+            }
+        }
+
+        @JavascriptInterface
+        fun hideKeyboard() {
+            runOnUiThread { (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(web.windowToken, 0) }
         }
 
         /** Ask StreamMe listens in English: it understands English words */

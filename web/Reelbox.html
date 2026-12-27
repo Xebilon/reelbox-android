@@ -901,6 +901,7 @@ html.zoomed .hero-dots{bottom:30px}
 .flt-g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .flt-g > span{min-width:72px;color:var(--muted);font-size:13px;font-weight:650}
 .qcat.not{text-decoration:line-through;color:var(--muted);background:rgba(var(--fg-rgb),.05);border-color:rgba(var(--fg-rgb),.18)}
+html.kbd #main :is(.card,.chan,.cat,button,a,[tabindex="0"]){scroll-margin-top:calc(var(--top) + 18px);scroll-margin-bottom:24px}
 .flt-note{flex-basis:100%;color:var(--muted);font-size:12.5px;margin:2px 0 0 78px}
 /* Ask StreamMe */
 .ask-modal{max-width:760px !important;width:min(760px,94vw) !important}
@@ -7797,6 +7798,11 @@ const Dim = {
     if ($('.modal-wrap')) { closeModal(); return true; }
     if (Panel.isOpen()) { Panel.back(); return true; }
     if (R.q || document.activeElement === $('#q')) { $('#q').value = ''; if (R.q) setSearch(''); $('#q').blur(); return true; }
+    // a TV remote: Back takes you to the menu on the left first, then Home, then out of StreamMe
+    const side = $('#side'), a = document.activeElement;
+    if (isTv && !IS_LG && side && shown(side) && !$('#app').classList.contains('hidden') && !(a && side.contains(a))) {
+      const m = $('#nav a.active') || $('#nav a'); if (m) { if (a && a !== document.body) lastInPage = a; html.classList.add('kbd'); m.focus({ preventScroll: true }); return true; }
+    }
     if (!$('#app').classList.contains('hidden') && R.view !== 'home') { go('home'); return true; }
     return false;
   };
@@ -7819,35 +7825,72 @@ const Dim = {
     // side menu: up/down stay in the menu, right goes back to where you were on the page
     if (inSide && (dir === 'up' || dir === 'down')) all = all.filter(el => side.contains(el));
     if (inSide && dir === 'right' && lastInPage && document.contains(lastInPage) && shown(lastInPage)) {
-      lastInPage.focus({ preventScroll: true }); return true;
+      lastInPage.focus({ preventScroll: true }); lastInPage.scrollIntoView({ block: 'nearest' }); return true;
     }
-    if (!cur || cur === document.body || !all.includes(cur)) { all[0].focus({ preventScroll: true }); all[0].scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
+    if (!cur || cur === document.body || !all.includes(cur)) { tvFocus(all[0]); all[0].scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    const main = $('#main'), onPage = scope() === document && main && main.contains(cur);
+    let best = pick(onPage ? all.filter(el => main.contains(el)) : all);
+    if (!best && onPage) best = pick(all);
+    function pick(list) {
     let best = null, bestScore = Infinity;
-    for (const el of all) {
+    for (const el of list) {
       if (el === cur || el.contains(cur) || cur.contains(el)) continue;
       const b = el.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
       let gap, off, overlap;
+      // only what really lies that way: not something on the same row (or column) that is a little bigger or smaller
       if (dir === 'left' || dir === 'right') {
-        if (dir === 'left' ? !(b.right <= a.left + 4 || bx < ax - 4) || bx >= ax : !(b.left >= a.right - 4 || bx > ax + 4) || bx <= ax) continue;
+        // (a button inside a text box, like the search box's microphone, counts as lying that way too)
+        const inside = b.left >= a.left - 2 && b.right <= a.right + 2 && b.top >= a.top - 2 && b.bottom <= a.bottom + 2;
+        if (dir === 'left' ? !(b.right <= a.left + 6 || bx < a.left || inside && b.right <= ax) || bx >= ax : !(b.left >= a.right - 6 || bx > a.right || inside && b.left >= ax) || bx <= ax) continue;
         gap = dir === 'left' ? a.left - b.right : b.left - a.right;
         off = Math.abs(by - ay); overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
       } else {
-        if (dir === 'up' ? !(b.bottom <= a.top + 4 || by < ay - 4) || by >= ay : !(b.top >= a.bottom - 4 || by > ay + 4) || by <= ay) continue;
+        if (dir === 'up' ? !(b.bottom <= a.top + 6 || by < a.top) || by >= ay : !(b.top >= a.bottom - 6 || by > a.bottom) || by <= ay) continue;
         gap = dir === 'up' ? a.top - b.bottom : b.top - a.bottom;
         off = Math.abs(bx - ax); overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       }
       const score = Math.max(0, gap) + off * (overlap > 0 ? 0.25 : 2.5);
       if (score < bestScore) { bestScore = score; best = el; }
     }
+    return best;
+    }
     if (!best) return false;
     if (!inSide && side && side.contains(best)) {   // into the menu: start on the page you're on
       lastInPage = cur;
       best = $('#nav a.active') || best;
     }
-    best.focus({ preventScroll: true });
-    best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    tvFocus(best);
+    // the featured banner and the top bar: show the whole banner, from the top of the page
+    if (dir === 'up' && scope() === document && (best.closest('#hero') || best.closest('.topbar'))) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     return true;
+  }
+  // Android TV: the on-screen keyboard pops up whenever a text box gets focus. Passing over one with the
+  // remote shouldn't do that, so it's read-only until you press OK on it.
+  const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea';
+  const roTv = isTv && IS_APP;
+  function tvFocus(el) {
+    if (roTv && el.matches && el.matches(TYPING) && !el.readOnly) { el.readOnly = true; el.dataset.tvro = '1'; }
+    el.focus({ preventScroll: true });
+  }
+  if (roTv) {
+    document.addEventListener('keydown', e => {
+      const t = e.target;
+      if (!t.dataset || t.dataset.tvro !== '1') return;
+      // a real keyboard (on the remote's back, or plugged in): typing just works
+      if (t.readOnly && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete')) { t.readOnly = false; return; }
+      if (e.key !== 'Enter') return;
+      if (!t.readOnly) {   // typing done: OK runs it, and the keyboard goes away
+        t.readOnly = true; try { window.ReelboxApp.hideKeyboard(); } catch {}
+        return;
+      }
+      e.preventDefault(); e.stopImmediatePropagation();
+      t.readOnly = false; t.focus({ preventScroll: true });
+      try { const n = t.value.length; t.setSelectionRange(n, n); } catch {}
+      try { window.ReelboxApp.showKeyboard(); } catch {}
+    }, true);
+    document.addEventListener('focusout', e => { const t = e.target; if (t.dataset && t.dataset.tvro === '1') t.readOnly = true; }, true);
   }
   document.addEventListener('keydown', e => {
     const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
@@ -7862,7 +7905,9 @@ const Dim = {
     }
     const tag = (e.target.tagName || '').toLowerCase();
     if (tag === 'select') return;
-    if ((tag === 'input' || tag === 'textarea') && (dir === 'left' || dir === 'right') && e.target.type !== 'checkbox') return;
+    // Android TV: the on-screen keyboard takes the D-pad while it's open, so arrows here mean it was closed (Back)
+    if (roTv && e.target.dataset && e.target.dataset.tvro === '1' && !e.target.readOnly) e.target.readOnly = true;
+    if ((tag === 'input' || tag === 'textarea') && (dir === 'left' || dir === 'right') && e.target.type !== 'checkbox' && !(e.target.readOnly && e.target.dataset.tvro === '1')) return;
     const sc = e.target.classList && e.target.classList.contains('scrolly') ? e.target : null;
     if (sc && (dir === 'up' || dir === 'down')) {
       const can = dir === 'down' ? sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2 : sc.scrollTop > 0;
@@ -7879,7 +7924,7 @@ const Dim = {
   // keep focus sensible when pages and pop-ups change
   let lastFocus = null;
   const origShowModal = showModal, origCloseModal = closeModal, origRender = render;
-  showModal = (h, cls) => { lastFocus = document.activeElement; const m = origShowModal(h, cls); if (html.classList.contains('kbd')) setTimeout(() => { const f = [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close'); f && f.focus({ preventScroll: true }); }, 60); return m; };
+  showModal = (h, cls) => { lastFocus = document.activeElement; const m = origShowModal(h, cls); if (html.classList.contains('kbd')) setTimeout(() => { const f = [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close'); f && tvFocus(f); }, 60); return m; };
   closeModal = () => { const had = !!$('.modal-wrap'); origCloseModal(); if (had && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); lastFocus = null; };
   render = () => {
     origRender();
