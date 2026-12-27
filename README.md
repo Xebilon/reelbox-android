@@ -203,7 +203,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 5. A short tour shows where things are. You can take it again from Settings → App.
 6. Optional: in **Settings → Films and series**, choose your preferred language and quality, and whether the app should ask or just play.
 
-**On a TV box:** instead of typing with the remote, choose *Set up from your phone* on the sign-in screen and sign in on your phone.
+**On a TV box:** a box you can write in is first just selected; press **OK** on it to open the keyboard (the keyboard's *Next* goes on to the next box). Or skip typing with the remote: choose *Set up from your phone* on the sign-in screen and sign in on your phone.
 
 **Where things are:** on a phone held upright, your profile is the last tab at the bottom. Everywhere else it's the round button at the top right. Both open a panel with your profiles, account, Downloads and Settings.
 
@@ -212,7 +212,9 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Where | Key | What it does |
 |---|---|---|
 | Anywhere | ↑ ↓ ← → / OK | Move / open or play |
-| Anywhere | Back | Close a pop-up, go back a page, then exit |
+| Anywhere | Back | Close a pop-up; on a page, go to the menu on the left; in the menu, go Home, then exit |
+| Menu on the left | ↑ ↓ / OK / → | Pick a page / open it / back to where you were |
+| A box you can write in | OK | Open the keyboard (OK or Back closes it again) |
 | Posters | Menu key | My List, Mark as watched, Hide, Versions |
 | Channels | Menu key | Watch, Favorites, Add to a list, Versions |
 | Browsing | 0–9 | Jump to that channel number |
@@ -244,7 +246,7 @@ Settings open from the profile panel, and are in sections:
 
 ## Versions
 
-StreamMe has version numbers: **2.2** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
+StreamMe has version numbers: **2.2a** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
 
 ## Privacy
 
@@ -294,7 +296,7 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Known bugs
 
-None known right now. The bugs found while testing 2.1 were fixed in 2.1a.
+None known right now. The remote-control problems found while testing 2.2 on a TV were fixed in 2.2a.
 
 ### Beta features
 

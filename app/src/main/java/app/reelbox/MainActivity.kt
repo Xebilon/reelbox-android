@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.view.inputmethod.InputMethodManager
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -58,6 +59,7 @@ import java.security.MessageDigest
 class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
+    private var imeShown = false
     private var webGone = false
     // the start screen stays up until the page says it's ready (or 2.5 seconds at most)
     @Volatile private var pageReady = false
@@ -221,6 +223,9 @@ class MainActivity : ComponentActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            // tell the page when the on-screen keyboard opens or closes (on a TV, Back closes it without the page knowing)
+            val ime = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (ime != imeShown) { imeShown = ime; js("window.ReelboxNative && ReelboxNative.onKeyboard && ReelboxNative.onKeyboard($ime)") }
             WindowInsetsCompat.CONSUMED
         }
 
@@ -494,6 +499,22 @@ class MainActivity : ComponentActivity() {
         fun lanPost(id: String, url: String, body: String, token: String) {
             if (!url.startsWith("http://")) return
             Remote.post(url, body, token) { st, txt -> js("window.ReelboxNative && ReelboxNative.onLan && ReelboxNative.onLan(${JSONObject.quote(id)}, $st, ${JSONObject.quote(txt)})") }
+        }
+
+        /** Android TV: a text box opens the on-screen keyboard only when you press OK on it */
+        @JavascriptInterface
+        fun showKeyboard() {
+            runOnUiThread {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                web.requestFocus()
+                imm.restartInput(web)   // the box was read-only a moment ago: let the keyboard see it as a text box now
+                imm.showSoftInput(web, 0)
+            }
+        }
+
+        @JavascriptInterface
+        fun hideKeyboard() {
+            runOnUiThread { (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(web.windowToken, 0) }
         }
 
         /** Ask StreamMe listens in English: it understands English words */
