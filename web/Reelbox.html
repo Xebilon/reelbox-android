@@ -796,7 +796,7 @@ a.btn svg{color:currentColor}
 .q-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
 .q-chips .n{opacity:.7;font-weight:600;margin-left:4px}
 .search .mic{position:absolute;right:38px;width:36px;height:36px}
-.search .clear.hidden + .mic{right:4px}
+.search .clear.hidden ~ .mic{right:4px}
 .search .mic svg{width:18px;height:18px}
 .search .mic.on{color:var(--accent);animation:pulse 1s ease infinite}
 @keyframes pulse{50%{transform:scale(1.15)}}
@@ -917,10 +917,13 @@ html.zoomed .hero-dots{bottom:30px}
 .ask-in input{flex:1;min-width:0;height:46px;border-radius:24px;border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:0 18px;font-size:15.5px;font-family:inherit}
 .ask-in .icon-btn svg{width:20px;height:20px}
 .search .ask-btn{position:absolute;right:72px;width:36px;height:36px;color:var(--accent)}
-.search:has(.mic.hidden) .ask-btn{right:38px}
+.search:has(.clear.hidden) .ask-btn,.search:has(.mic.hidden) .ask-btn{right:38px}
+.search:has(.clear.hidden):has(.mic.hidden) .ask-btn{right:4px}
 .search .ask-btn svg{width:19px;height:19px}
-.search:has(.ask-btn:not(.hidden)) input{padding-right:118px}
-.search:has(.ask-btn:not(.hidden)):has(.mic.hidden) input{padding-right:76px}
+.search:has(.ask-btn:not(.hidden)) input{padding-right:112px}
+.search:has(.ask-btn:not(.hidden)):has(.clear.hidden) input,.search:has(.ask-btn:not(.hidden)):has(.mic.hidden) input{padding-right:80px}
+.search:has(.ask-btn:not(.hidden)):has(.clear.hidden):has(.mic.hidden) input{padding-right:44px}
+@media (max-width:640px){ .search .ask-btn{display:none} .search:focus-within .ask-btn:not(.hidden){display:grid} }
 .card-menu h3{margin:0 0 12px;font-size:18px}
 .cm-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:10px;font-size:15px;text-align:left}
 .cm-row:hover,.cm-row:focus{background:var(--surface2)}
@@ -4969,8 +4972,8 @@ const Terms = {
       ['Changes', 'If these terms change, StreamMe shows them again before you go on. The latest version is in the GitHub repository.']],
     privacy: [
       ['Nothing is collected', 'StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.'],
-      ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer.'],
-      ['Only if you turn them on', 'Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone.'],
+      ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer. TheIntroDB, for the intro and recap times of the episode you watch (only the series’ TMDB number and the season and episode number are sent).'],
+      ['Only if you turn them on', 'Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone. Play on your TV talks to StreamMe on your TV over your home network only.'],
       ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider.']]
   },
   textHTML(kind) {

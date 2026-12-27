@@ -1,12 +1,15 @@
-StreamMe **2.1a** fixes the bugs found while testing 2.1 on real devices, takes each channel's guide from whichever version really has one, and adds terms of use. StreamMe is now open source under the GNU GPL version 3.
+StreamMe **2.2** switches to another version by itself when something won't play, skips intros, pauses live TV, plays on your TV from your phone, and adds themes, a genre filter and Ask StreamMe. The app is now in English only. Everything new has a **Beta** tag and its own switch in Settings → Features.
 
-### Fixed
-- **Search finds channels however the name is written:** *tv4* finds both *TV4* and *TV 4*. Spaces, dashes and dots don't count, which helps a lot with voice search.
-- **Watch trailer** no longer opens the wrong video. YouTube searches for the title, the year and "trailer", and every film and series has the button.
-- **No more "You're offline" while you're online.** StreamMe first checks that your provider really can't be reached, and takes the notice away as soon as anything gets through.
-- **The guide for every version of a channel:** an HD, HEVC or SD version without its own guide asks the other versions in turn until one has listings, in the channel list, the TV guide and the player. StreamMe remembers which version worked, so next time it goes straight there.
-- **The version list shows which versions really have a guide**, and StreamMe tells you once when channels have no guide at all: you can add a guide of your own (XMLTV). StreamMe doesn't provide one.
+### New
+- **Switch version by itself:** when a channel or film won't start, freezes or gives an error, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player: *Quick* (5 s), *Normal* (8 s) or *Patient* (15 s). A clear error switches at once; a freeze gets one reconnect first. A version that failed is skipped for 10 minutes.
+- **Skip intro** and **Skip recap**, with times per episode from TheIntroDB, a free shared database. The next episode's countdown starts when the credits do. Episodes it doesn't know get no button.
+- **Pause live TV** on channels with catch-up: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.
+- **Play on your TV:** send what you're watching on your phone to StreamMe on an Android TV box on the same home network. Pair once with a code the TV shows; then use the player's options or long-press a film or channel.
+- **Continue watching on the TV home screen** (Android TV / Google TV): films and episodes you stopped part of the way through, opening where you left off.
+- **Themes:** Dark, True black (for OLED screens) or Light, with one of 8 colours, for each profile. Settings → App.
+- **Genre filter** in Filters: pick several genres, or tap twice to rule one out. StreamMe learns films' genres a bit faster while you use it.
+- **Ask StreamMe** (✦ in the search bar): say or type what you'd like to watch — "a funny film from the 90s", "something like Interstellar" — then "only series", "newer", "something else". No AI; nothing is sent anywhere.
+- **Sleep timer:** the sound fades out over the last 45 seconds.
 
 ### Changed
-- **Terms of use:** the first time, StreamMe says what it is: a player only, with no channels, films or series of its own and no link to any provider. You press *I understand* once on each device. *Terms of use*, *Privacy* and *Open-source licences* are in Settings → App → About.
-- **No longer beta**, confirmed on real devices: sound with the screen off, downloads, TV programmes in search and voice search.
+- **English only.** The Swedish language pack is gone. Dates and times still follow your device's region, and Swedish in your provider's lists (such as *Svenskt tal*) is still understood.
