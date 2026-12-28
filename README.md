@@ -47,8 +47,6 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 | ![Home with a featured title and Continue watching](docs/screenshots/home.jpg) | ![Series details with seasons and episodes](docs/screenshots/details.jpg) |
 | **TV Guide** | **Live TV** |
 | ![TV Guide grid with programmes and recordings](docs/screenshots/guide.jpg) | ![Live TV with channel list, now and next](docs/screenshots/live.jpg) |
-| **Tonight** | |
-| ![Tonight: what's on this evening on your channels](docs/screenshots/tonight.jpg) | |
 
 <p align="center"><img src="docs/screenshots/phone.jpg" alt="StreamMe on a phone" width="240">&nbsp;&nbsp;<img src="docs/screenshots/phone-panel.jpg" alt="The profile panel on a phone" width="240">&nbsp;&nbsp;<img src="docs/screenshots/phone-features.jpg" alt="Settings → Features on a phone: a switch for every feature" width="240"><br><sub>On a phone: bottom tabs, your profile as the last tab, and a switch for every feature</sub></p>
 
@@ -91,7 +89,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Divider "channels"** from the provider (`##### SPORTS #####`) are shown as headings and skipped when you change channel.
 - **Your own channel lists** (Sport, News…) next to Favorites, in your own order. Inside a list, the number keys and channel up/down follow the list.
 - **Now and next** under every channel, plus a full **TV Guide** (grid or list) that you can scroll back three days and forward a day.
-- **Tonight:** what's on this evening on your favourite and recent channels, as a page next to the guide and a row on Home.
+- **The channel's programmes** beside the list: now and next, then the rest of the day and tomorrow to scroll through, with *Remind me*; on channels with catch-up, what was on earlier, to watch again.
 - **Search the guide** ("football") across your favourite channels and the category you are in.
 - **Replay and Start over** on channels your provider records (timeshift).
 - **Reminders:** a notification a minute before a programme starts, and (if you like) a 10-second countdown that switches to it.
@@ -205,14 +203,16 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 
 **On a TV box:** a box you can write in is first just selected; press **OK** on it to type, in a small window with the keyboard (the keyboard's *Next* goes on to the next box). Or skip typing with the remote: choose *Set up from your phone* on the sign-in screen and sign in on your phone.
 
-**Where things are:** on a phone held upright, your profile is the last tab at the bottom. Everywhere else it's the round button at the top right. Both open a panel with your profiles, account, Downloads and Settings.
+**Where things are:** Settings is the gear at the bottom of the menu on the left (on a phone held upright, the gear at the top). Your profile is the last tab at the bottom on a phone, and the round button at the top right everywhere else: it opens a panel with your profiles, account and Downloads, and Settings too.
+
+**On a TV** (2.4): a film's or series' page fills the screen, and so does Settings, with its sections on the left and the one you're in on the right. Back takes you back to where you were. The menu on the left stays a narrow strip of icons, and the one you're on shows its name.
 
 ## Remote control and touch
 
 | Where | Key | What it does |
 |---|---|---|
 | Anywhere | ↑ ↓ ← → / OK | Move / open or play |
-| Anywhere | Back | Close a pop-up; on a page, go to the menu on the left; in the menu, go Home, then exit |
+| Anywhere | Back | Close a film's or series' page, Settings or a pop-up (you're back where you were); on a page, go to the menu on the left; in the menu, go Home, then exit |
 | Menu on the left | ↑ ↓ / OK / → | Pick a page / open it / back to where you were |
 | A box you can write in | OK | Type in StreamMe's typing window, with the keyboard; the keyboard's *Next* goes on to the next box, Back cancels |
 | Posters | Menu key | My List, Mark as watched, Hide, Versions |
@@ -231,12 +231,12 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 
 ## Settings
 
-Settings open from the profile panel, and are in sections:
+Settings open from the gear in the menu on the left (on a phone, at the top), or from the profile panel. They are in sections:
 
 | Section | What you can change |
 |---|---|
 | Player, picture and sound | Picture on screen (fit, zoom, stretch, 16:9, 4:3) and whether it's remembered per title; Play on your TV; switching version by itself and how quickly (Quick, Normal, Patient); skip intro; pause live TV; frame rate matching; subtitle size and background; remembered languages; Dolby/DTS passthrough; sound with the screen off; and the buttons in the player (next episode, picture-in-picture, Cast, gestures, touch lock, sleep timer, speed, sync, stream info) |
-| Live TV and guide | Stream format (automatic, HLS or MPEG-TS); channel countries; channel versions (automatic, HD first, HEVC first, or off); your channel lists; channel numbers; the TV guide, start over, reminders and Tonight |
+| Live TV and guide | Stream format (automatic, HLS or MPEG-TS); channel countries; channel versions (automatic, HD first, HEVC first, or off); your channel lists; channel numbers; the TV guide, start over and reminders |
 | Films and series | Ask or play your preferred version; preferred language and quality; one card per title; hidden titles; More like this; badges; new-episode alerts |
 | Home and search | Home rows; featured banner; follow what you're on; Surprise me; voice search; programmes in search; where StreamMe starts |
 | Downloads and data | Downloads and whether they may use mobile data; how often the library refreshes (off, 1, 3, 6 or 12 hours); mobile data saver; storage used, and clearing the picture cache |
@@ -318,7 +318,6 @@ New in 2.2, still beta:
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
 | **Cast to a Chromecast** | Not yet tried with a real Chromecast. Some files can't be cast (a Chromecast doesn't play AVI, and most can't play MKV), and StreamMe says so. | Turn off *Cast to a Chromecast* to hide the button. |
-| **Tonight on your channels** | It reads the guide for many channels at once, which can be slow with a big provider or a thin guide. | Turn off *Tonight on your channels*; the page and the Home row go away. |
 | **Picture modes 16:9 and 4:3**, and **Remember the picture per title** | New in the TV box player, so far only tested on a computer. | Pick *Fit* again in the player, or turn off *Remember the picture per title*. |
 | **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
 | **Programme reminders** and **New-episode alerts** | Battery saving on some phones (Samsung, Xiaomi, Huawei and others) can delay or block the notifications. | Let StreamMe run without battery limits in Android's settings (Apps → StreamMe → Battery), or turn the feature off. |
