@@ -1327,6 +1327,11 @@ const DiagLog = (() => {
 
 // Your provider's address. It is only a pre-filled default on the sign-in screen.
 const DEFAULT_SERVER = '';
+// letters and digits of the world's scripts, written out: Unicode letter classes in a regex need a newer web engine
+// than older LG TVs (webOS 4) have, and one such regex stops the whole page there
+const LN = 'A-Za-z0-9\\u00AA\\u00B2\\u00B3\\u00B5\\u00B9\\u00BA\\u00BC-\\u00BE\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02C1\\u0370-\\u0373\\u0376\\u0377\\u037B-\\u037D\\u0386-\\u03FF\\u0400-\\u0481\\u048A-\\u052F\\u0531-\\u0556\\u0561-\\u0587\\u05D0-\\u05EA\\u0620-\\u064A\\u0660-\\u0669\\u066E-\\u06D3\\u06F0-\\u06FC\\u0900-\\u0DFF\\u0E01-\\u0E30\\u0E40-\\u0E46\\u0E50-\\u0E59\\u10A0-\\u10FF\\u1100-\\u11FF\\u1E00-\\u1FFF\\u3041-\\u3096\\u30A1-\\u30FA\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7A3\\uF900-\\uFAFF\\uFF10-\\uFF19\\uFF21-\\uFF3A\\uFF41-\\uFF5A';
+const NOT_LN = new RegExp('[^' + LN + ']', 'g'), NOT_LN_RUN = new RegExp('[^' + LN + ']+', 'g'), LEAD_NOT_LN = new RegExp('^[^' + LN + ']+');
+const capWords = t => String(t).replace(new RegExp('(^|[^' + LN + '])([' + LN + '])', 'g'), (m, a, b) => a + b.toUpperCase());
 
 // File types StreamMe plays in the browser. Anything else (avi, wmv, …) gets "Copy link for VLC".
 // MKV plays in Chrome and Edge when its video/audio codecs are supported; Edge on Windows also plays Dolby (AC3/E-AC3) audio.
@@ -1854,7 +1859,7 @@ function parseName(raw) {
   for (let i = 0; i < 4; i++) {
     let m = s.match(/^\s*[[|(]\s*([A-Za-z0-9+/ -]{1,14}?)\s*[\]|)]\s*(?:[-–:|]\s*)?(.+)$/);
     if (!m) m = s.match(/^\s*([A-Z0-9+]{1,6}(?:[-/][A-Z0-9+]{1,6}){0,2}|[A-Z][a-z])\s*[-–:|]\s*(.+)$/);
-    if (!m || m[2].replace(/[^\p{L}\p{N}]/gu, '').length < 1) break;
+    if (!m || m[2].replace(NOT_LN, '').length < 1) break;
     m[1].split(/[\s-]+/).filter(Boolean).forEach(t => (/^SD\/CAM$/i.test(t) ? take('CAM') : t.split('/').forEach(take)));
     s = m[2];
   }
@@ -1902,13 +1907,13 @@ function parseName(raw) {
     const m = s.match(/^(.*?\S)\s*(?:[-–|:]\s*)?\b([A-Za-z0-9+.-]{2,12})\s*$/);
     if (!m || m[1].length < 2) break;
     const w = m[2];
-    if (isYear(w) && !year && sawTag && m[1].replace(/[^\p{L}\p{N}]/gu, '').length > 1) { year = w; s = m[1]; continue; }
+    if (isYear(w) && !year && sawTag && m[1].replace(NOT_LN, '').length > 1) { year = w; s = m[1]; continue; }
     if (TAG_RE.test(w) && !/^\d{4}$/.test(w) && (w === w.toUpperCase() || /\d|^(multi|sub|dub|hdr|hevc)/i.test(w)) && (!/^[A-Z]{2,3}$/.test(w) || LANGS.has(w) || /^(HD|SD|HQ|DV|UHD|FHD|HDR|CAM|SUB|DUB|WEB|IMAX|TS)$/.test(w))) { take(w); s = m[1]; sawTag = true; continue; }
     break;
   }
   if (!/\s/.test(s.trim()) && /\.\w/.test(s)) s = s.replace(/\.(?=\w)/g, ' ');   // "Monsters.Vs.Aliens"
   let title = s.replace(/\s*[-–|:]+\s*$/, '').replace(/^\s*[-–|:]+\s*/, '').replace(/\s{2,}/g, ' ').trim();
-  if (title.replace(/[^\p{L}\p{N}]/gu, '').length < 1) title = full;
+  if (title.replace(NOT_LN, '').length < 1) title = full;
   const allTags = tags.join(' ');
   const quality = qualityOf(allTags + ' ' + full.replace(/\b(19|20)\d{2}\b/g, ''));
   const langs = [...new Set(tags.map(t => t.toUpperCase()).map(t => t === 'SV' ? 'SE' : t).filter(t => LANGS.has(t) || t === 'NORDIC'))];
@@ -1946,7 +1951,7 @@ function versionScore(v, pref) {
     + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
 }
 const _tk = new Map(), _ff = new Map();   // the same names come back again and again: remember the work
-const titleKey = t => { let v = _tk.get(t); if (v === undefined) { v = norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if (_tk.size > 250000) _tk.clear(); _tk.set(t, v); } return v; };
+const titleKey = t => { let v = _tk.get(t); if (v === undefined) { v = norm(t).replace(NOT_LN_RUN, ' ').trim(); if (_tk.size > 250000) _tk.clear(); _tk.set(t, v); } return v; };
 const franchiseFree = t => { let v = _ff.get(t); if (v === undefined) { v = titleKey(t).replace(/^(\S+(?: \S+){0,3}?) (?:\d{1,2}|[ivx]{1,4})(?= |$)/u, '$1').replace(/\s+/g, ' '); if (_ff.size > 250000) _ff.clear(); _ff.set(t, v); } return v; };   // "alien 6 covenant" -> "alien covenant"
 function groupVersions(lib) { for (const _ of groupSteps(lib)); }
 function* groupSteps(lib) {
@@ -2141,7 +2146,7 @@ function chanParse(it) {
   it._ch = CH_HEVC.test(n);
   if (!q) q = it._ch ? 2 : 1.5;   // no quality word: between SD and HD (HEVC without one is usually HD)
   it._cq = q;
-  it._cb = norm(n.replace(CH_TAGS, ' ')).replace(/[^\p{L}\p{N}+]+/gu, ' ').replace(/\s+/g, ' ').trim();   // "+1" channels stay their own
+  it._cb = norm(n.replace(CH_TAGS, ' ')).replace(new RegExp('[^' + LN + '+]+', 'g'), ' ').replace(/\s+/g, ' ').trim();   // "+1" channels stay their own
 }
 let _hevcOk = null;
 function hevcOk() {
@@ -3258,7 +3263,7 @@ function cardHTML(it, o = {}) {
   const extBadge = chan ? '' : badgesHTML(it), nv = it.versions ? it.versions.length : 0;
   const rate = it.rating && !o.prog ? `<span class="rate">★ ${it.rating.toFixed(1)}</span>` : '';
   const prog = o.prog ? `<div class="prog"><i style="width:${Math.min(100, o.prog * 100).toFixed(1)}%"></i></div>` : '';
-  const ph = chan ? esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?') : esc(it.name);
+  const ph = chan ? esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?') : esc(it.name);
   return `<div class="card${chan ? ' chan' : ''}" tabindex="0" data-act="open" data-key="${esc(o.histKey || key)}"${o.hist ? ' data-hist="1"' : ''} title="${esc(it.full || it.name)}">`
     + `<div class="art" style="--h:${hue(it.name)}"><div class="ph">${ph}</div>${imgTag(it.logo)}${extBadge}${rate}${prog}${nv > 1 && !o.hist ? `<span class="vers">${nv} versions</span>` : ''}`
     + (o.noFav ? '' : `<button class="fav-btn${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="${fav ? 'Remove from' : 'Add to'} My List">${fav ? I.check : I.plus}</button>`)
@@ -3386,7 +3391,7 @@ function onNowChannels() {
 function nowCardHTML(it) {
   const d = EPG.peek(it.id), nn = d ? nowNext(d) : null;
   const now = nn && nn.cur, next = nn && nn.next;
-  const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+  const initials = esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
   return `<div class="card ncard" tabindex="0" data-act="open" data-key="live:${esc(it.id)}" data-sid="${esc(it.id)}" title="${esc(it.name)}">`
     + `<div class="art"><div class="nlogo">${it.logo ? imgTag(it.logo) : `<span>${initials}</span>`}</div><span class="live-dot">LIVE</span>${it.num ? `<span class="nnum">${it.num}</span>` : ''}</div>`
     + `<div class="t">${esc(it.name)}</div><div class="nnow">${now ? esc(now.title || tr('Untitled')) : d ? (next ? tr('Next') + ': ' + esc(next.title) : tr('No guide info')) : '&nbsp;'}</div>`
@@ -3735,7 +3740,7 @@ const sepName = it => (it.name || '').replace(/[#=*~_\-•●★▬|]+/g, ' ').r
 function chanHTML(it, i) {
   if (isSepChannel(it)) return `<div class="chan-sep" role="heading" aria-level="3">${esc(sepName(it)) || '—'}</div>`;
   const key = 'live:' + it.id, fav = Fav.has(key);
-  const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+  const initials = esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
   return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${(R.livePos && R.livePos.get(it)) || it.num || i + 1}</span>`
     + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
     + (it.versions && it.versions.length > 1 ? `<span class="cvers" data-act="chan-vers" data-key="${esc(key)}" role="button" title="${esc(tr('Versions'))}">${it.versions.length}</span>` : '')
@@ -3956,7 +3961,7 @@ function renderMyList(m) {
 
 /* ---------- Search ---------- */
 /* spaces and dashes don't count: "tv4" finds TV4 and TV 4, "spiderman" finds Spider-Man */
-const compact = t => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+const compact = t => String(t || '').replace(NOT_LN_RUN, '');
 const looseHit = (it, terms, qc) => { for (const t of terms) if (!it._s.includes(t)) return qc.length >= 2 && (it._sc || (it._sc = compact(it._s))).includes(qc); return true; };
 function renderSearch(m) {
   const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '', qc = compact(terms.join(''));
@@ -4263,14 +4268,14 @@ const Tonight = {
   rowHTML(h, withDay) {
     const now = nowMs(), on = h.x.start <= now && h.x.end > now, rem = Feat.on('reminders') && Reminders.has(h.it.id, h.x.start);
     const day = withDay && new Date(h.x.start).toDateString() !== new Date(now).toDateString() ? `<small>${esc(dayLabel(h.x.start))}</small>` : '';
-    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+    const initials = esc((h.it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
     return `<button class="tn-row" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}"><span class="tm">${on ? `<b class="live-dot">${tr('NOW')}</b>` : day + fmtClock(h.x.start)}</span>`
       + `<span class="tn-logo">${h.it.logo ? imgTag(h.it.logo) : `<i>${initials}</i>`}</span><span class="tn-t"><b>${esc(h.x.title || tr('Untitled'))}</b><span class="muted">${esc(h.it.name)} · ${Math.round((h.x.end - h.x.start) / 60e3)} min</span></span>`
       + (rem ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '') + `</button>`;
   },
   cardHTML(h) {
     const now = nowMs(), on = h.x.start <= now && h.x.end > now;
-    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+    const initials = esc((h.it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
     return `<div class="card ncard tcard" tabindex="0" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}" title="${esc(h.x.title || '')}">`
       + `<div class="art"><div class="nlogo">${h.it.logo ? imgTag(h.it.logo) : `<span>${initials}</span>`}</div><span class="${on ? 'live-dot' : 'tn-time'}">${on ? tr('NOW') : fmtClock(h.x.start)}</span></div>`
       + `<div class="t">${esc(h.x.title || tr('Untitled'))}</div><div class="s">${esc(h.it.name)}</div></div>`;
@@ -5233,12 +5238,12 @@ const People = {
   find(t) {
     const ix = this.index(), words = t.trim().split(' ');
     for (const n of [3, 2]) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if ((ix.get(name) || 0) >= 1) return { name, said: name }; }
-    const m = t.match(/\b(?:by|with|starring|featuring|directed by)\s+([\p{L}'-]{4,})\b|\b([\p{L}'-]{4,})(?:'s)?\s+(?:films?|movies?|series)\b/u);
+    const m = t.match(this._rx || (this._rx = new RegExp("\\b(?:by|with|starring|featuring|directed by)\\s+([" + LN + "'-]{4,})\\b|\\b([" + LN + "'-]{4,})(?:'s)?\\s+(?:films?|movies?|series)\\b")));
     const w = m && (m[1] || m[2]), s = w && this._sur.get(w);
     if (s && s[1] >= 3 && s[1] >= s[2] * .7) return { name: s[0], said: w };
     return null;
   },
-  pretty: n => n.replace(/\b\p{L}/gu, c => c.toUpperCase())
+  pretty: n => capWords(n)
 };
 
 /* ---------- collections: films of the same franchise ("Alien", "Alien 2: Aliens", "Alien: Covenant"…) ---------- */
@@ -5563,7 +5568,7 @@ const Ask = {
   fresh() { return { kind: null, genres: [], not: [], from: 0, to: 0, lang: '', langName: '', min: 0, like: null, sort: '', unseen: false, page: 0, people: [], len: '', about: [] }; },
   parse(text, prev) {
     const Y = new Date().getFullYear();
-    let t = ' ' + norm(String(text || '').replace(/[’`]/g, "'")).replace(/[^\p{L}\p{N}'+.\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    let t = ' ' + norm(String(text || '').replace(/[’`]/g, "'")).replace(new RegExp("[^" + LN + "'+.\\s-]", 'g'), ' ').replace(/\s+/g, ' ').trim() + ' ';
     const words = t.trim().split(' ').filter(Boolean);
     const follow = !!prev && (/^ (only|just|and|but|also|more|less|newer|older|something else|another|other|not|no|without|in|from|with|make it|what about|how about|rather|instead|now)\b/.test(t) || words.length <= 3);
     const q = follow ? Object.assign(this.fresh(), JSON.parse(JSON.stringify(Object.assign({}, prev, { like: null }))), { like: prev.like }) : this.fresh();
@@ -5673,7 +5678,7 @@ const Ask = {
   },
   // every word in the title, the story, or the names (a little stemming: "sharks" finds "shark")
   mentions(x, words) {
-    const f = Facts.get(x) || {}, txt = ' ' + norm(`${x.name} ${f.p || x.plot || ''} ${f.d || ''} ${f.c || ''}`).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+    const f = Facts.get(x) || {}, txt = ' ' + norm(`${x.name} ${f.p || x.plot || ''} ${f.d || ''} ${f.c || ''}`).replace(NOT_LN_RUN, ' ') + ' ';
     return words.every(w => { const st = w.replace(/(ies)$/, 'y').replace(/(es|s)$/, ''); return txt.includes(' ' + st) || txt.includes(' ' + w); });
   },
   // titles like this one: the same genres first (its own, or else its category's), then the same director, the
@@ -5829,8 +5834,8 @@ function topRatedRows() {
 function peopleOf(it, info) {
   const raw = [...(it.versions || [it]).flatMap(v => (v.kw || []).flatMap(x => String(x).split(','))), ...String((info && info.director) || '').split(',').slice(0, 1),
     ...listOf((info && (info.cast || info.actors)) || vf(it, 'cast') || '').flatMap(x => String(x).split(','))];
-  return [...new Set(raw.map(x => x.trim()).filter(x => /^[\p{L}.' -]{4,40}$/u.test(x) && x.split(' ').length >= 2 && x.split(' ').length <= 4 && !/^(oscar winner|broadway musical)$/i.test(x)))]
-    .map(x => x.toLowerCase().replace(/\b\p{L}/gu, c => c.toUpperCase())).slice(0, 4);
+  return [...new Set(raw.map(x => x.trim()).filter(x => new RegExp("^[" + LN + ".' -]{4,40}$").test(x) && x.split(' ').length >= 2 && x.split(' ').length <= 4 && !/^(oscar winner|broadway musical)$/i.test(x)))]
+    .map(x => capWords(x.toLowerCase())).slice(0, 4);
 }
 function peopleRowsHTML(it, info) {
   let html = '', used = new Set((it.versions || [it]).map(v => v.id));
@@ -5914,7 +5919,7 @@ function fuzzyMatch(list, terms) {
   if (!longT.length) return [];
   const out = [];
   for (const it of list) {
-    const words = it._w || (it._w = norm(it.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+    const words = it._w || (it._w = norm(it.name).split(NOT_LN_RUN).filter(Boolean));
     let ok = true;
     for (const t of terms) {
       if (t.length < 4) { if (!it._s.includes(t)) { ok = false; break; } continue; }
@@ -7634,7 +7639,7 @@ document.addEventListener('click', e => {
       const o = a.closest('.modal')._ext; if (!o) break;
       const blob = new Blob([`#EXTM3U\n#EXTINF:-1,${o.title}\n${o.url}\n`], { type: 'audio/x-mpegurl' });
       const l = document.createElement('a'); l.href = URL.createObjectURL(blob);
-      l.download = (o.title.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'stream') + '.m3u';
+      l.download = (o.title.replace(new RegExp('[^' + LN + ' ._-]+', 'g'), ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'stream') + '.m3u';
       document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000);
       break;
     }
