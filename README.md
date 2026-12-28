@@ -76,8 +76,8 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 ### Finding something to watch
 - **Customize Home:** hide rows or change their order, for each profile.
 - Home with a rotating banner, **Continue watching** (including the next episode), **On now**, **Because you watched…**, **New episodes**, **Top rated**, **From Netflix / Disney+ / Apple TV+…** and genre rows.
-- **Filters** on Movies and Series: **genre** (pick several, or rule one out), language (Swedish speech, Swedish subtitles, Nordic, English), quality, decade, rating, streaming service and *not watched yet*. Series have their genres from your provider; for films StreamMe learns them as it goes.
-- **Ask StreamMe:** say or type what you'd like to watch, like *"a funny film from the 90s"* or *"something like Interstellar"*, then narrow it down: *only series*, *newer*, *something else*, *not scary*. It understands genres, moods, decades, languages, ratings and titles in your library. No AI and nothing sent anywhere.
+- **Advanced filters** on Movies and Series: **genre** (pick several, or rule one out), **released** (a quick span like *1980s* or *last 2 years*, or any years *from* and *to*), **length**, **with an actor or director**, language (Swedish speech, Swedish subtitles, Nordic, English), quality, rating, streaming service and *not watched yet*. They use each title's own details at your provider (what a film's page shows), not the names of its categories. Series have them in the list; for films StreamMe looks them up in the background, the films on the page you're on first, and keeps them on the device.
+- **Ask StreamMe:** say or type what you'd like to watch, like *"a funny film from the 90s"*, *"films like Alien"*, *"with Tom Cruise"*, *"by Ridley Scott"*, *"thrillers between 1985 and 1995"*, *"short comedies"* or *"films about sharks"*, then narrow it down: *only series*, *newer*, *something else*, *not scary*. *Like* a title finds titles with the same genres first (it looks the title up if it has to), then the same director and actors, about the same years. It understands genres, moods, years and spans, languages, ratings, length, people, story words and titles in your library. No AI and nothing sent anywhere.
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
 - **Search** that tolerates typos and spaces (*tv4* finds both *TV4* and *TV 4*), remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
@@ -246,7 +246,7 @@ Settings open from the profile panel, and are in sections:
 
 ## Versions
 
-StreamMe has version numbers: **2.2b** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
+StreamMe has version numbers: **2.3** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
 
 ## Privacy
 
@@ -296,13 +296,13 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Known bugs
 
-None known right now. Fixed in 2.2b: on an Android TV box, OK in the search box didn't open the keyboard. (The remote-control problems found while testing 2.2 on a TV were fixed in 2.2a.)
+None known right now. Fixed in 2.3: on an Android TV box, OK in the search box didn't open the keyboard. (The remote-control problems found while testing 2.2 on a TV were fixed in 2.2a.)
 
 ### Beta features
 
 These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. They have a **Beta** tag in **Settings → Features**, where each one can be turned off, and the rest of StreamMe keeps working. *Turn off all beta features* at the top of that page turns them all off at once.
 
-Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search**, **voice search**, and since 2.2b **switch version by itself**, **themes**, **set up a TV from a phone**, **match the frame rate** and **Dolby and DTS passthrough**.
+Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search**, **voice search**, and since 2.3 **switch version by itself**, **themes**, **set up a TV from a phone**, **match the frame rate** and **Dolby and DTS passthrough**.
 
 New in 2.2, still beta:
 
@@ -312,8 +312,8 @@ New in 2.2, still beta:
 | **Continue watching on the TV home screen** | Google TV decides which apps' rows it shows, and may not show apps from outside the Play Store. | Turn it off; StreamMe's own Continue watching row is unaffected. |
 | **Skip intro and recap** | Only episodes that are in TheIntroDB get the button, and your provider's copy can be a few seconds different from the one the times were measured on. | Turn off *Skip intro and recap*. |
 | **Pause live TV** | Needs catch-up from your provider for that channel. Some providers' catch-up lags a few minutes behind live; then StreamMe goes back to live and says so. | Turn off *Pause live TV*. |
-| **Genre filter** | Each film's own genres are looked up from its details in the background, the films on the page you're on first. Until a film's are known, a genre filter leaves it out (the panel says how many are known so far). | Turn off *Genre filter*. |
-| **Ask StreamMe** | It understands set words and phrases in English, not everything; it says when it doesn't. | Turn off *Ask StreamMe*. |
+| **Advanced filters** | Each film's own genres are looked up from its details in the background, the films on the page you're on first. Until a film's are known, a genre filter leaves it out (the panel says how many are known so far). | Turn off *Genre filter*. |
+| **Ask StreamMe** | It understands set words and phrases in English, not everything; it says when it doesn't. People, length and story words only work for films whose details StreamMe has looked up so far. | Turn off *Ask StreamMe*. |
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
@@ -326,7 +326,7 @@ New in 2.2, still beta:
 | **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
 | **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
 | **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
-| **Watch trailer** (new in 2.1; since 2.2b only your provider's own trailer) | Only films and series your provider has a trailer for get the button, and it opens that video. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
+| **Watch trailer** (new in 2.1; since 2.3 only your provider's own trailer) | Only films and series your provider has a trailer for get the button, and it opens that video. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
 | **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
 | **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
 | **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |

@@ -905,6 +905,14 @@ html.zoomed .hero-dots{bottom:30px}
 .tv-type-hint.on{opacity:1;transform:none}
 html.kbd #main :is(.card,.chan,.cat,button,a,[tabindex="0"]){scroll-margin-top:calc(var(--top) + 18px);scroll-margin-bottom:24px}
 .flt-note{flex-basis:100%;color:var(--muted);font-size:12.5px;margin:2px 0 0 78px}
+.flt-years .yr-sep{min-width:0 !important;width:1px;height:22px;background:rgba(var(--fg-rgb),.16);margin:0 4px}
+.yr-pick svg{width:14px;height:14px;vertical-align:-2px;margin-left:2px}
+.flt-in{flex:1;min-width:180px;max-width:340px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(var(--fg-rgb),.18);background:rgba(var(--fg-rgb),.06);color:var(--fg);font:inherit;font-size:14px}
+.flt-in:focus{outline:none;border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.25)}
+.yr-modal{max-width:620px !important;width:min(620px,94vw) !important}
+.yrs h3{margin:0 0 12px}
+.yr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:min(60vh,460px);overflow:auto;padding:4px}
+.yr-grid .qcat{justify-content:center}
 /* Ask StreamMe */
 .ask-modal{max-width:760px !important;width:min(760px,94vw) !important}
 .ask h2{display:flex;align-items:center;gap:10px;margin:0 0 4px}.ask h2 svg{width:22px;height:22px;color:var(--accent)}
@@ -3121,6 +3129,7 @@ function startApp(lib) {
   appReady();
   setTimeout(() => { if (Feat.on('updates')) checkUpdate(false); }, 4000);
   if (Profiles.list().length > 1 && !R.profileChosen) setTimeout(whoIsWatching, 150);
+  Facts.load(); GenreLearn.start();
   if (R.pendingOpen) { const k = R.pendingOpen; R.pendingOpen = null; setTimeout(() => window.ReelboxNative.openKey(k), 400); }
   if (!IS_LG) idle(() => loadScript(CDN.hls).catch(() => {}));
   if (!R.startedOnce) {
@@ -4047,8 +4056,8 @@ const FEATS = [
   // films and series
   { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
     get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
-  { id: 'genreFilter', sec: 'films', name: 'Genre filter', desc: 'Pick one or more genres in Filters, or rule one out. Each title’s own genres are used (from its details at your provider), not the names of your provider’s categories. Series have them in the list; for films StreamMe looks them up in the background, the ones on the page you’re on first, and remembers them.', beta: true },
-  { id: 'ask', sec: 'films', setup: () => $('#askBtn').classList.remove('hidden'), off: () => $('#askBtn').classList.add('hidden'), name: 'Ask StreamMe', desc: 'Say or type what you’d like to watch — “a funny film from the 90s”, “something like Interstellar” — and refine it as you go. It all happens on this device; nothing is sent anywhere.', beta: true },
+  { id: 'genreFilter', sec: 'films', name: 'Advanced filters', desc: 'In Filters: genres (pick several, or rule one out), released from any year to any year, length, and an actor or director. They use each title’s own details at your provider, not the names of its categories. Series have them in the list; for films StreamMe looks them up in the background, the films on the page you’re on first, and remembers them.', beta: true },
+  { id: 'ask', sec: 'films', setup: () => $('#askBtn').classList.remove('hidden'), off: () => $('#askBtn').classList.add('hidden'), name: 'Ask StreamMe', desc: 'Say or type what you’d like to watch — “a funny film from the 90s”, “films like Alien”, “with Tom Cruise”, “thrillers between 1985 and 1995”, “about sharks” — and refine it as you go. It looks in your own library, on this device; nothing is sent anywhere.', beta: true },
   { id: 'moreLike', sec: 'films', name: 'More like this and collections', desc: 'Similar titles, and the rest of a film series, on the details page.' },
   { id: 'badges', sec: 'films', name: 'Badges on posters', desc: 'Watched, New episodes, 4K and the file type on posters.' },
   { id: 'newEps', beta: true, sec: 'films', name: 'New-episode alerts', desc: 'A notification when a series in My List or Continue watching gets new episodes.', avail: inApp },
@@ -5066,7 +5075,9 @@ async function playTrailer(id) {
   if (!linkOut(ytWatchUrl(id))) toast(tr('Couldn’t open the trailer'));
 }
 
-/* ---------- genres: from the series list, from each movie's details, learned as you browse ---------- */
+/* ---------- what each title's details say: genres, year, length, director, cast, plot ----------
+   Series have it in the provider's list. Films have it only in their details (what a film's page shows), so
+   StreamMe looks those up in the background, a few at a time, and keeps them on this device. */
 function canonGenres(list) {
   const out = [];
   for (const g of genreList(list)) {
@@ -5076,67 +5087,158 @@ function canonGenres(list) {
   }
   return out;
 }
-const Genres = {
-  _m: null, _t: 0,
-  map() { if (!this._m) this._m = store.get('genres:' + S.acct, {}); return this._m; },
+const durMin = (secs, hms) => { let n = +secs || 0; if (!n && hms) { const p = String(hms).split(':').map(Number); if (p.length >= 2 && p.every(x => x >= 0)) n = p.reduce((a, b) => a * 60 + b, 0) * (p.length === 2 ? 60 : 1); } return Math.round(n / 60); };
+const Facts = {
+  m: new Map(), acct: null, loaded: false, loading: null, _t: 0,
   key: it => it.tmdb ? 't' + it.tmdb : it.k + it.id,
+  load() {
+    if (this.acct === S.acct) return this.loading || Promise.resolve();
+    const acct = this.acct = S.acct; this.loaded = false; this.m = new Map(); People._ix = null;
+    return this.loading = idb.get('facts:' + acct).then(d => {
+      if (this.acct !== acct || !d || typeof d !== 'object') return;
+      for (const k in d) if (!this.m.has(k)) this.m.set(k, d[k]);
+    }).catch(() => {}).finally(() => {
+      if (this.acct !== acct) return;
+      this.loaded = true; this.loading = null; _gch.movie = null; People._ix = null;
+      if (this.m.size && R.view === 'movies') GenreLearn.learned(true);
+    });
+  },
+  // null: not known (yet)
   get(it) {
     if (!it) return null;
-    if (it.k === 'series' && vf(it, 'genre')) return it._g || (it._g = canonGenres(vf(it, 'genre')));
-    const g = this.map()[this.key(it)];
-    return g == null ? null : g ? g.split('|') : [];
+    if (this.acct !== S.acct) this.load();
+    if (it.k === 'series' && vf(it, 'genre')) {
+      return it._fx || (it._fx = { g: canonGenres(vf(it, 'genre')), y: +String(vf(it, 'year')).slice(0, 4) || 0, rt: +vf(it, 'run') || 0, d: String(vf(it, 'dir')), c: String(vf(it, 'cast')), p: String(vf(it, 'plot')) });
+    }
+    return this.m.get(this.key(it)) || null;
   },
-  set(it, raw) {
-    const g = canonGenres(raw).join('|');
-    for (const v of it.versions || [it]) this.map()[this.key(v)] = g;
-    if (!this._t) this._t = setTimeout(() => this.save(), 8000);   // saved every few seconds while learning
+  set(it, i) {
+    i = i || {};
+    const names = (v, n) => String(v || '').split(',').map(x => x.trim()).filter(x => x && x.length < 40).slice(0, n).join(', ');
+    const f = {
+      g: canonGenres(i.genre || ''),
+      y: +String(i.releasedate || i.release_date || i.releaseDate || '').slice(0, 4) || 0,
+      rt: durMin(i.duration_secs, i.duration) || +i.episode_run_time || 0,
+      d: names(i.director, 2), c: names(i.cast || i.actors, 6),
+      p: String(i.plot || i.description || '').replace(/\s+/g, ' ').trim().slice(0, 260)
+    };
+    for (const v of it.versions || [it]) { this.m.set(this.key(v), f); v._fx = null; }
+    it._fx = null; People._ix = null;
+    if (!this._t) this._t = setTimeout(() => this.save(), 15000);   // saved every little while as it learns
   },
-  save() { clearTimeout(this._t); this._t = 0; if (this._m) store.set('genres:' + S.acct, this._m); }
+  save() {
+    clearTimeout(this._t); this._t = 0;
+    if (!this.acct) return;
+    if (!this.loaded) { (this.loading || Promise.resolve()).then(() => this.save()); return; }   // never over what's stored, before it's read
+    const acct = this.acct; idle(() => idb.set('facts:' + acct, Object.fromEntries(this.m)).catch(() => {}));   // when the page is quiet
+  }
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden && Genres._t) Genres.save(); });
-// fetch a few movies' details in the background (one at a time, slowly) to learn their genres
+const Genres = {
+  key: it => Facts.key(it),
+  get(it) { const f = Facts.get(it); return f ? f.g : null; },
+  set(it, raw) { Facts.set(it, { genre: raw }); }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && Facts._t) Facts.save(); });
+const yearOf = it => +String(it.year || '').slice(0, 4) || (Facts.get(it) || {}).y || 0;
+// films' details, looked up in the background: one at a time and slowly on its own; faster (two at a time) while
+// you filter or ask. Never while something plays or StreamMe is in the background; slower if the provider is slow,
+// and it stops for now if the provider stops answering.
 const GenreLearn = {
-  q: [], busy: false, done: 0, cbs: [],
+  q: [], active: 0, done: 0, fails: 0, gap: 900, cbs: [], fast: false, stopped: false, _w: 0,
   want(list, cb) {
-    for (const it of list) if (it.k === 'movie' && Genres.get(it) == null && !this.q.includes(it)) this.q.push(it);
+    for (const it of list) if (it.k === 'movie' && Facts.get(it) == null && !this.q.includes(it)) this.q.push(it);
     if (cb) this.cbs.push(cb);
     this.pump();
   },
   pump() {
-    if (this.busy || !LIB || LIB.mode !== 'api') return;
-    if (!this.q.length || this.done > (this.fast ? 8000 : 600)) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
-    // not while the app is in the background or something is playing: the stream comes first
-    if (document.hidden || Player.isActive()) { this.busy = true; setTimeout(() => { this.busy = false; this.pump(); }, 5000); return; }
-    const it = this.q.shift(); this.busy = true;
-    api('action=get_vod_info&vod_id=' + eu(it.id)).then(r => {
-      const i = (r && r.info) || {};
-      Genres.set(it, i.genre || '');
-      if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
-    }).catch(() => { if (!it._gfail) { it._gfail = 1; this.q.push(it); } })   // no answer: try once more later (don't mark it "no genre")
-      .finally(() => { this.busy = false; this.done++; if (this.fast && (this.done % 20 === 0 || this.done === 6)) this.learned(); setTimeout(() => this.pump(), this.fast ? 350 : 700); });
+    if (!LIB || LIB.mode !== 'api' || this.stopped) return;
+    while (this.active < (this.fast ? 2 : 1)) {
+      if (!this.q.length) { if (!this.active) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); if (this.done) this.learned(true); } return; }
+      if (document.hidden || Player.isActive()) { if (!this._w) this._w = setTimeout(() => { this._w = 0; this.pump(); }, 5000); return; }
+      const it = this.q.shift();
+      if (Facts.get(it) != null || !LIB.byKey.get('movie:' + it.id)) continue;
+      this.active++;
+      const t0 = Date.now();
+      api('action=get_vod_info&vod_id=' + eu(it.id)).then(r => {
+        if (!r || typeof r !== 'object') throw new Error('no details');
+        const i = r.info || {};
+        Facts.set(it, Array.isArray(i) ? {} : i); this.fails = 0;
+        if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
+        const min = this.fast ? 300 : 900;
+        this.gap = Date.now() - t0 > 4000 ? Math.min(this.gap * 2, 8000) : Math.max(min, Math.round(this.gap * .8));
+      }).catch(() => {
+        this.fails++; this.gap = Math.min(this.gap * 2, 15000);
+        if (!it._gfail) { it._gfail = 1; this.q.push(it); }   // no answer: once more later (it isn't marked "no genre")
+        if (this.fails >= 8) this.stopped = true;   // the provider isn't answering: leave it alone for now
+      }).finally(() => {
+        this.active--; this.done++;
+        if (this.done % 25 === 0 || this.done === 6) this.learned();
+        setTimeout(() => this.pump(), this.gap);
+      });
+    }
   },
-  // the genre filter (or Ask StreamMe) is in use: learn the films' genres a bit faster
+  order(first) {
+    const seen = new Set(), out = [];
+    const rest = (LIB.movieU || []).slice().sort((a, b) => (b.added || 0) - (a.added || 0));
+    for (const x of first.concat(rest)) if (!seen.has(x) && Facts.get(x) == null) { seen.add(x); out.push(x); }
+    return out;
+  },
+  // on its own, a little while after StreamMe opens: the newest films first
+  start() {
+    if (!LIB || LIB.mode !== 'api' || this.started || !(Feat.on('genreFilter') || Feat.on('ask'))) return;
+    this.started = true;
+    Facts.load().then(() => setTimeout(() => { this.q = this.order([]).concat(this.q); this.pump(); }, 20000));
+  },
+  // the filters or Ask StreamMe are in use: faster, and the films on the page you're on first, in its order
   hurry() {
     if (!LIB || LIB.mode !== 'api') return;
-    this.fast = true;
-    // the films on the page you're on, in its order, first; then the rest, newest first
+    this.fast = true; this.stopped = false; this.fails = 0; this.gap = 300;
     const st = R.state.movie, f = st && st.f ? Object.assign({}, st.f) : {};
-    delete f.g; delete f.ng;
+    for (const x of FACT_FILTERS) delete f[x];
     const here = st ? gridSort(st, itemsFor('movie', st.cat).filter(x => passesFilters(x, f))) : [];
-    const rest = (LIB.movieU || []).slice().sort((a, b) => (b.added || 0) - (a.added || 0));
-    const seen = new Set(), order = [];
-    for (const x of here.concat(rest)) if (!seen.has(x) && !genreKnown(x)) { seen.add(x); order.push(x); }
-    this.q = order.concat(this.q.filter(x => !seen.has(x)));
-    this.pump();
+    Facts.load().then(() => { this.q = this.order(here); this.pump(); });
   },
-  learned() {
+  learned(force) {
     _gch.movie = null;
     const st = R.state.movie, n = $('#genreNote');
-    if (R.view !== 'movies' || !st || !st.f || !(st.f.g || st.f.ng) || !n) return;
-    const all = LIB.movieU || [], known = all.filter(genreKnown).length;
-    n.textContent = `${tr('Genre known for')} ${fmtNum(known)} ${tr('of')} ${fmtNum(all.length)} ${tr('films so far. StreamMe learns more in the background.')}`;
-    if (!document.activeElement || !document.activeElement.closest('#bGrid')) fillGrid('movie');   // not while you're on a poster
+    if (n) n.textContent = factsNote();
+    if (R.view !== 'movies' || !st || !st.f || !FACT_FILTERS.some(x => st.f[x])) return;
+    if (!document.activeElement || !document.activeElement.closest('#bGrid') || force) fillGrid('movie');   // not while you're on a poster
   }
+};
+// the filters that need a film's details
+const FACT_FILTERS = ['g', 'ng', 'len', 'p', 'y1', 'y2'];
+function factsNote() {
+  const all = LIB.movieU || [], known = all.filter(x => Facts.get(x) != null).length;
+  return `${tr('Details known for')} ${fmtNum(known)} ${tr('of')} ${fmtNum(all.length)} ${tr('films so far. StreamMe looks up more in the background; until then a film without them is left out.')}`;
+}
+// people: directors and actors, from the details
+const People = {
+  _ix: null, _sur: null, _for: null, _pn: new WeakMap(),
+  of(it) {
+    const f = Facts.get(it); if (!f) return [];
+    let l = this._pn.get(f);
+    if (!l) { l = [...new Set(`${f.d || ''},${f.c || ''}`.split(',').map(x => norm(x).replace(/\s+/g, ' ').trim()).filter(x => x.includes(' ')))]; this._pn.set(f, l); }
+    return l;
+  },
+  index() {
+    if (this._ix && this._for === LIB) return this._ix;
+    const ix = new Map(), sur = new Map();
+    for (const k of ['movie', 'series']) for (const it of LIB[k + 'U'] || []) for (const n of this.of(it)) ix.set(n, (ix.get(n) || 0) + 1);
+    for (const [n, c] of ix) { const last = n.split(' ').pop(); if (last.length < 4) continue; const s = sur.get(last); if (!s || c > s[1]) sur.set(last, [n, c, (s ? s[2] : 0) + c]); else s[2] += c; }
+    this._ix = ix; this._sur = sur; this._for = LIB; return ix;
+  },
+  // "tom cruise" in a piece of text; a surname alone ("nolan") only after "by"/"with" or before "films", and only
+  // when one person with that name has most of the titles
+  find(t) {
+    const ix = this.index(), words = t.trim().split(' ');
+    for (const n of [3, 2]) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if ((ix.get(name) || 0) >= 1) return { name, said: name }; }
+    const m = t.match(/\b(?:by|with|starring|featuring|directed by)\s+([\p{L}'-]{4,})\b|\b([\p{L}'-]{4,})(?:'s)?\s+(?:films?|movies?|series)\b/u);
+    const w = m && (m[1] || m[2]), s = w && this._sur.get(w);
+    if (s && s[1] >= 3 && s[1] >= s[2] * .7) return { name: s[0], said: w };
+    return null;
+  },
+  pretty: n => n.replace(/\b\p{L}/gu, c => c.toUpperCase())
 };
 
 /* ---------- collections: films of the same franchise ("Alien", "Alien 2: Aliens", "Alien: Covenant"…) ---------- */
@@ -5315,7 +5417,10 @@ const FILTERS = {
   lang: [['sv', 'Swedish'], ['sv-dub', 'Swedish speech'], ['en', 'English'], ['nordic', 'Nordic']],
   q: [['4k', '4K']],
   decade: [['2020', '2020s'], ['2010', '2010s'], ['2000', '2000s'], ['1990', '1990s'], ['old', 'Older']],
-  rating: [['7', '7+'], ['8', '8+']],
+  // released: a quick span, or any years from–to
+  years: [['new', 'Last 2 years'], ['2020', '2020s'], ['2010', '2010s'], ['2000', '2000s'], ['1990', '1990s'], ['1980', '1980s'], ['old', 'Before 1980']],
+  len: [['short', 'Under 90 min'], ['mid', '90 min – 2 h'], ['long', 'Over 2 h']],
+  rating: [['6', '6+'], ['7', '7+'], ['8', '8+']],
   seen: [['unwatched', 'Not watched']]
 };
 // ---------- genres for filters and Ask StreamMe: the provider's or learned ones, plus a genre category's ----------
@@ -5347,23 +5452,64 @@ function passesFilters(it, f) {
   if (f.lang && !vs.some(v => langMatch(v, f.lang === 'sv' ? 'sv' : f.lang))) return false;
   if (f.q && !vs.some(v => (v.q || []).includes('4K'))) return false;
   if (f.decade) { const y = +it.year; if (!y) return false; if (f.decade === 'old' ? y >= 1990 : (y < +f.decade || y >= +f.decade + 10)) return false; }
+  if (f.y1 || f.y2) { const y = yearOf(it); if (!y || (f.y1 && y < +f.y1) || (f.y2 && y > +f.y2)) return false; }
+  if (f.len) { const m = (Facts.get(it) || {}).rt || 0; if (!m || (f.len === 'short' ? m >= 90 : f.len === 'long' ? m <= 120 : m < 90 || m > 120)) return false; }
+  if (f.p) { const q = norm(f.p).replace(/\s+/g, ' ').trim(); if (q.length >= 3 && !People.of(it).some(n => n.includes(q))) return false; }
   if (f.rating && !((it.rating || 0) >= +f.rating)) return false;
   if (f.svc && !vs.some(v => v.svc === f.svc)) return false;
   if (f.seen && isWatched(it)) return false;
   return true;
 }
+function yearSpan(v) {   // a quick span's years
+  const Y = new Date().getFullYear();
+  return v === 'new' ? [Y - 1, 0] : v === 'old' ? [0, 1979] : [+v, +v + 9];
+}
 function filtersHTML(kind) {
   const f = R.state[kind].f || {}, svcs = [...new Set((LIB[kind + 'U'] || []).map(x => x.svc).filter(Boolean))].sort();
   const grp = (id, label, opts) => `<div class="flt-g"><span>${label}</span>${opts.map(([v, l]) => `<button class="qcat${f[id] === v ? ' active' : ''}" data-act="flt" data-kind="${kind}" data-f="${id}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
   const gin = new Set(gsplit(f.g)), gout = new Set(gsplit(f.ng)), gch = Feat.on('genreFilter') ? genreChoices(kind) : [];
-  let gnote = '';
-  if (gch.length && kind === 'movie') {
-    const all = LIB.movieU || [], known = all.filter(genreKnown).length;
-    if (known < all.length * .9) gnote = `<small class="flt-note" id="genreNote">${tr('Genre known for')} ${fmtNum(known)} ${tr('of')} ${fmtNum(all.length)} ${tr('films so far. StreamMe learns more in the background.')}</small>`;
-  }
-  const ggrp = gch.length ? `<div class="flt-g flt-genres"><span>Genre</span>${gch.map(g => `<button class="qcat${gin.has(g) ? ' active' : gout.has(g) ? ' not' : ''}" data-act="flt-genre" data-kind="${kind}" data-v="${esc(g)}" title="${esc(tr('Once to include, twice to rule out'))}">${gout.has(g) ? tr('Not') + ' ' : ''}${esc(tr(g))}</button>`).join('')}${gnote}</div>` : '';
-  return `<div class="flt" id="flt">${ggrp}${grp('lang', 'Language', FILTERS.lang)}${grp('q', 'Quality', FILTERS.q)}${grp('decade', 'Years', FILTERS.decade)}${LIB.mode === 'api' ? grp('rating', 'Rating', FILTERS.rating) : ''}${svcs.length ? grp('svc', 'Service', svcs.map(x => [x, x])) : ''}${grp('seen', 'Show', FILTERS.seen)}`
+  const ggrp = gch.length ? `<div class="flt-g flt-genres"><span>Genre</span>${gch.map(g => `<button class="qcat${gin.has(g) ? ' active' : gout.has(g) ? ' not' : ''}" data-act="flt-genre" data-kind="${kind}" data-v="${esc(g)}" title="${esc(tr('Once to include, twice to rule out'))}">${gout.has(g) ? tr('Not') + ' ' : ''}${esc(tr(g))}</button>`).join('')}</div>` : '';
+  // released: quick spans, and From / To for any span
+  const y1 = +f.y1 || 0, y2 = +f.y2 || 0;
+  const yq = FILTERS.years.map(([v, l]) => { const [a, b] = yearSpan(v); return `<button class="qcat${y1 === a && y2 === b ? ' active' : ''}" data-act="flt-years" data-kind="${kind}" data-v="${v}">${esc(l)}</button>`; }).join('');
+  const ybtn = (w, y) => `<button class="qcat yr-pick${y ? ' active' : ''}" data-act="flt-yrpick" data-kind="${kind}" data-w="${w}">${w === 'y1' ? 'From' : 'To'} ${y || 'any year'} ${I.chevD || '▾'}</button>`;
+  const ygrp = `<div class="flt-g flt-years"><span>Released</span>${yq}<span class="yr-sep"></span>${ybtn('y1', y1)}${ybtn('y2', y2)}</div>`;
+  const pgrp = Feat.on('genreFilter') || kind === 'series' ? `<div class="flt-g flt-person"><span>With</span><input id="fltPerson" class="flt-in" type="search" data-kind="${kind}" value="${esc(f.p || '')}" placeholder="${esc('An actor or a director')}" aria-label="With an actor or a director" autocomplete="off" enterkeyhint="search"></div>` : '';
+  const needs = kind === 'movie' && LIB.mode === 'api' && FACT_FILTERS.some(x => f[x]);
+  const note = needs && (LIB.movieU || []).some(x => Facts.get(x) == null) ? `<small class="flt-note" id="genreNote">${esc(factsNote())}</small>` : '';
+  return `<div class="flt" id="flt">${ggrp}${ygrp}${kind === 'movie' && LIB.mode === 'api' ? grp('len', 'Length', FILTERS.len) : ''}${pgrp}${note}`
+    + `${grp('lang', 'Language', FILTERS.lang)}${grp('q', 'Quality', FILTERS.q)}${LIB.mode === 'api' ? grp('rating', 'Rating', FILTERS.rating) : ''}${svcs.length ? grp('svc', 'Service', svcs.map(x => [x, x])) : ''}${grp('seen', 'Show', FILTERS.seen)}`
     + `${Object.keys(f).length ? `<button class="linkish" data-act="flt-clear" data-kind="${kind}">Clear filters</button>` : ''}</div>`;
+}
+// after a change to the filters: the panel, the button's count, the grid, and the details lookups if they're needed
+function filtersChanged(kind, focusSel) {
+  const st = R.state[kind]; st.fOpen = true;
+  const a = document.activeElement, keep = focusSel || (a && a.closest && a.closest('#fltBox') && a.dataset && a.dataset.act ? `#fltBox [data-act="${a.dataset.act}"][data-v="${a.dataset.v || ''}"][data-w="${a.dataset.w || ''}"]`.replace(/\[data-(v|w)=""\]/g, '') : '');
+  $('#fltBox').innerHTML = filtersHTML(kind);
+  $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f || {}).length ? ` (${Object.keys(st.f).length})` : ''}`;
+  fillGrid(kind);
+  if (kind === 'movie' && FACT_FILTERS.some(x => st.f && st.f[x])) GenreLearn.hurry();
+  if (keep && document.documentElement.classList.contains('kbd')) setTimeout(() => { const b = $(keep); if (b) b.focus({ preventScroll: true }); }, 30);
+}
+// With: an actor or a director, as you type (the panel stays as it is, so you keep typing)
+document.addEventListener('input', debounce(e => {
+  const t = e.target; if (!t || t.id !== 'fltPerson') return;
+  const kind = t.dataset.kind, st = R.state[kind]; if (!st) return; st.f = st.f || {};
+  const v = t.value.trim(); if (v.length >= 3) st.f.p = v; else delete st.f.p;
+  $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f).length ? ` (${Object.keys(st.f).length})` : ''}`;
+  fillGrid(kind);
+  if (kind === 'movie' && st.f.p) GenreLearn.hurry();
+}, 350));
+// From / To: a list of years to pick from (easy with a remote)
+function pickYear(kind, w) {
+  const st = R.state[kind]; st.f = st.f || {};
+  const Y = new Date().getFullYear(), cur = +st.f[w] || 0, other = +st.f[w === 'y1' ? 'y2' : 'y1'] || 0;
+  let ys = []; for (let y = Y; y >= 1920; y--) ys.push(y);
+  if (w === 'y1' && other) ys = ys.filter(y => y <= other); else if (w === 'y2' && other) ys = ys.filter(y => y >= other);
+  const m = showModal(`<div class="m-pad yrs"><h3>${w === 'y1' ? 'Released from' : 'Released up to'}</h3><div class="yr-grid">`
+    + `<button class="qcat${!cur ? ' active' : ''}" data-act="flt-yrset" data-kind="${kind}" data-w="${w}" data-v="">Any year</button>`
+    + ys.map(y => `<button class="qcat${y === cur ? ' active' : ''}" data-act="flt-yrset" data-kind="${kind}" data-w="${w}" data-v="${y}">${y}</button>`).join('') + `</div></div>`, 'yr-modal');
+  setTimeout(() => { const b = $('.yr-grid .active', m) || $('.yr-grid button', m); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center' }); } }, 40);
 }
 
 // ---------- Surprise me: something you haven't seen, in a genre you like ----------
@@ -5410,23 +5556,33 @@ const ASK_WORDS = { eighties: 1980, seventies: 1970, sixties: 1960, nineties: 19
 const ASK_STOP = new Set(('a an the i me my we us our you your some any something anything one ones to of in on at for from with and or but about that this these those is are be '
   + 'want wanna would like watch see show find give get got have has had please can could should tonight today now really very bit little kind sort type stuff thing things what which '
   + 'good great nice cool best fun mood feel feeling feels let lets let\'s maybe perhaps also just only more less make it its it\'s im i\'m i\'d id there here new old who where when how '
-  + 'film films movie movies series show shows tv watching recommend recommendation suggest suggestion them they he she yes no not').split(' '));
+  + 'film films movie movies series show shows tv watching recommend recommendation suggest suggestion them they he she yes no not '
+  + 'by starring featuring directed director actor actress involving based set during minutes minute hours hour around between till until than').split(' '));
 const Ask = {
   ctx: null, log: [],
-  fresh() { return { kind: null, genres: [], not: [], from: 0, to: 0, lang: '', langName: '', min: 0, like: null, sort: '', unseen: false, page: 0 }; },
+  fresh() { return { kind: null, genres: [], not: [], from: 0, to: 0, lang: '', langName: '', min: 0, like: null, sort: '', unseen: false, page: 0, people: [], len: '', about: [] }; },
   parse(text, prev) {
     const Y = new Date().getFullYear();
-    let t = ' ' + String(text || '').toLowerCase().replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}'+.\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    let t = ' ' + norm(String(text || '').replace(/[’`]/g, "'")).replace(/[^\p{L}\p{N}'+.\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
     const words = t.trim().split(' ').filter(Boolean);
     const follow = !!prev && (/^ (only|just|and|but|also|more|less|newer|older|something else|another|other|not|no|without|in|from|with|make it|what about|how about|rather|instead|now)\b/.test(t) || words.length <= 3);
     const q = follow ? Object.assign(this.fresh(), JSON.parse(JSON.stringify(Object.assign({}, prev, { like: null }))), { like: prev.like }) : this.fresh();
     const take = re => { let hit = false; t = t.replace(re, () => { hit = true; return ' '; }); return hit; };
     q.page = follow && take(/\b(something else|anything else|another one|another|others?|different ones?|different|next|more of (these|that|them)|more)\b/g) ? (prev.page || 0) + 1 : 0;
-    // "like Interstellar", "similar to Friends"
-    const lm = t.match(/\b(?:like|similar to|such as|same as|in the style of)\s+(.{2,60}?)\s*$/);
+    // "like Interstellar", "similar to Friends", "like Alien but funnier": the longest title it knows, the rest is read as usual
+    const lm = t.match(/\b(?:like|similar to|such as|same as|in the style of|along the lines of)\s+(.{2,80}?)\s*$/);
     if (lm && !/\b(i'?d|would|i)\s+$/.test(t.slice(0, lm.index))) {
-      const it = this.findTitle(lm[1], q.kind);
-      if (it) { q.like = { k: it.k, id: it.id, name: it.name }; t = t.slice(0, lm.index) + ' '; }
+      const ws = lm[1].trim().split(' ');
+      for (let n = Math.min(ws.length, 8); n >= 1; n--) {
+        const it = this.findTitle(ws.slice(0, n).join(' '), q.kind, n < ws.length);
+        if (it) { q.like = { k: it.k, id: it.id, name: it.name }; t = t.slice(0, lm.index) + ' ' + ws.slice(n).join(' ') + ' '; break; }
+      }
+    }
+    // people: "with Tom Cruise", "by Ridley Scott", "Nolan films"
+    const pf = LIB && People.find(t);
+    if (pf) {
+      q.people = [...new Set([...(follow ? q.people || [] : []), pf.name])];
+      t = t.replace(new RegExp("\\b(?:(?:films?|movies?|series)\\s+)?(?:by|with|starring|featuring|directed by)?\\s*" + pf.said.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "(?:'s)?\\b"), ' ');
     }
     if (take(/\b(series|shows?|tv shows?|seasons?|episodes?)\b/g)) q.kind = 'series';
     else if (take(/\b(films?|movies?|cinema)\b/g)) q.kind = 'movie';
@@ -5441,13 +5597,20 @@ const Ask = {
     if (gIn.length) q.genres = follow && /^ (and|also|with|plus)\b/.test(' ' + text.toLowerCase()) ? [...new Set([...q.genres, ...gIn])] : [...new Set(gIn)];
     q.not = [...new Set([...q.not.filter(g => !gIn.includes(g)), ...gOut])];
     q.genres = q.genres.filter(g => !q.not.includes(g));
-    // years
+    // years: "between 1985 and 1995", "1985-1995", "the 80s and 90s"
     let m;
-    if ((m = t.match(/\b(?:from |in |the )?(?:19|20)?(\d0)'?s\b/))) { let d = +m[1]; d += d >= 30 ? 1900 : 2000; q.from = d; q.to = d + 9; t = t.replace(m[0], ' '); }
+    const dec = d => { d = +d; return d >= 1900 ? d : d + (d >= 30 ? 1900 : 2000); };
+    if ((m = t.match(/\b(?:between|from)\s+((?:19|20)\d\d)\s+(?:and|to|till|until|-)\s+((?:19|20)\d\d)\b/)) || (m = t.match(/\b((?:19|20)\d\d)\s*(?:-|to|until|till)\s*((?:19|20)\d\d)\b/))) {
+      q.from = Math.min(+m[1], +m[2]); q.to = Math.max(+m[1], +m[2]); t = t.replace(m[0], ' ');
+    } else if ((m = t.match(/\b(?:the\s+)?((?:19|20)?\d0)'?s\s+(?:and|or|to|through|-)\s+(?:the\s+)?((?:19|20)?\d0)'?s\b/))) {
+      const a = dec(m[1]), b = dec(m[2]); q.from = Math.min(a, b); q.to = Math.max(a, b) + 9; t = t.replace(m[0], ' ');
+    } else if ((m = t.match(/\b(seventies|sixties|eighties|nineties|fifties)\s+(?:and|or|to|through)\s+(seventies|sixties|eighties|nineties|fifties)\b/))) {
+      q.from = Math.min(ASK_WORDS[m[1]], ASK_WORDS[m[2]]); q.to = Math.max(ASK_WORDS[m[1]], ASK_WORDS[m[2]]) + 9; t = t.replace(m[0], ' ');
+    } else if ((m = t.match(/\b(?:from |in |the )?(?:19|20)?(\d0)'?s\b/))) { let d = +m[1]; d += d >= 30 ? 1900 : 2000; q.from = d; q.to = d + 9; t = t.replace(m[0], ' '); }
     else if ((m = t.match(new RegExp('\\b(' + Object.keys(ASK_WORDS).join('|') + ')\\b')))) { q.from = ASK_WORDS[m[1]]; q.to = q.from + 9; t = t.replace(m[0], ' '); }
     if ((m = t.match(/\b(?:from|after|since|newer than)\s+((?:19|20)\d\d)\b/))) { q.from = +m[1]; q.to = 0; t = t.replace(m[0], ' '); }
     if ((m = t.match(/\b(?:before|older than|until)\s+((?:19|20)\d\d)\b/))) { q.to = +m[1] - 1; if (q.from > q.to) q.from = 0; t = t.replace(m[0], ' '); }
-    if ((m = t.match(/\b(?:in\s+)?((?:19|20)\d\d)\b/))) { q.from = q.to = +m[1]; t = t.replace(m[0], ' '); }
+    if (!(q.from && q.to && q.to > q.from) && (m = t.match(/\b(?:in\s+)?((?:19|20)\d\d)\b/))) { q.from = q.to = +m[1]; t = t.replace(m[0], ' '); }
     if (take(/\b(newer|more recent|later)\b/g)) { if (q.to && q.from) { q.from += 10; q.to = q.from + 9; } else { q.from = Math.max(q.from || 0, Y - 5); q.to = 0; } q.sort = q.sort || 'new'; }
     else if (take(/\b(new|recent|latest|this year|brand new|just out)\b/g)) { q.from = Y - 2; q.to = 0; q.sort = 'new'; }
     if (take(/\b(older|earlier)\b/g)) { if (q.from && q.to) { q.from -= 10; q.to = q.from + 9; } else { q.to = (q.from || Y) - 10; q.from = 0; } }
@@ -5458,64 +5621,121 @@ const Ask = {
     if (take(/\b(top[- ]rated|highly rated|best rated|acclaimed|award[- ]winning|good reviews|the best|masterpieces?|top)\b/g)) { q.min = Math.max(q.min, 7.5); q.sort = 'rating'; }
     // language
     for (const [re, code, name] of ASK_LANG) if (re.test(t)) { q.lang = code; q.langName = name; t = t.replace(re, ' '); }
+    if (take(/\b(not too long|under (an|1|one) hour and a half|under 90 min(ute)?s?|under (an|1|one) hour|short|quick)\b/g)) q.len = 'short';
+    else if (take(/\b(over (2|two) hours|more than (2|two) hours|long|epic|longer)\b/g)) q.len = 'long';
+    else if (take(/\b(under (2|two) hours|less than (2|two) hours)\b/g)) q.len = 'max2';
     if (take(/\b(haven'?t seen|not seen|never seen|unwatched|new to me|i haven'?t watched)\b/g)) q.unseen = true;
     if (take(/\b(surprise me|surprise|random|anything|whatever|dealer'?s choice)\b/g)) q.sort = 'random';
+    // "about sharks", "set in Paris": words to find in the title and the story
+    if ((m = t.match(/\b(?:about|involving|set in|set during|based on|with lots of)\s+(.+)$/))) {
+      q.about = m[1].split(' ').filter(w => w.length > 2 && !ASK_STOP.has(w) && !/^\d+$/.test(w)).slice(0, 4); t = t.slice(0, m.index) + ' ';
+    } else if (!follow) q.about = [];
     q.unknown = t.split(' ').filter(w => w.length > 2 && !ASK_STOP.has(w) && !/^\d+$/.test(w));
     q.lost = q.unknown.length > 0 && JSON.stringify(Object.assign({}, q, { unknown: 0, lost: 0, page: 0 })) === JSON.stringify(Object.assign({}, follow ? Object.assign(this.fresh(), prev) : this.fresh(), { unknown: 0, lost: 0, page: 0 }));
     return q;
   },
   // a title in the library from a few words of its name
-  findTitle(words, kind) {
-    const key = titleKey(words); if (!key || key.length < 2) return null;
+  findTitle(words, kind, strict) {
+    const key = titleKey(words); if (!key || key.length < 2 || (strict && key.length < 3)) return null;
     let best = null, bestScore = 0;
     for (const k of kind ? [kind] : ['movie', 'series']) for (const it of LIB[k + 'U'] || []) {
       const tk = titleKey(it.name); if (!tk) continue;
       const sc = tk === key ? 3 : tk.startsWith(key + ' ') || tk.startsWith(key) ? 2 : (' ' + tk + ' ').includes(' ' + key + ' ') ? 1 : 0;
       if (sc > bestScore || sc && sc === bestScore && (it.rating || 0) > (best.rating || 0)) { best = it; bestScore = sc; }
     }
-    return best;
+    return strict && bestScore < 2 ? null : best;
   },
   langOk(it, code) {
     const codes = code.split(' ');
     return (it.versions || [it]).some(v => codes.length === 1 && ['sv', 'en', 'nordic'].includes(code) ? langMatch(v, code) : (v.lang || []).some(x => codes.includes(x)));
   },
   run(q) {
-    const kinds = q.kind ? [q.kind] : ['movie', 'series'];
     const like = q.like && LIB.byKey.get(q.like.k + ':' + q.like.id);
-    let pool = like ? moreLike(like) : kinds.flatMap(k => LIB[k + 'U'] || []);
+    const kinds = q.kind ? [q.kind] : like ? [like.k] : ['movie', 'series'];
+    let pool = like ? this.similar(like) : kinds.flatMap(k => LIB[k + 'U'] || []);
     pool = pool.filter(x => x && kinds.includes(x.k) && itemVisible(x) && !x.cam && x !== like);
     if (q.genres.length || q.not.length) pool = pool.filter(x => { const gs = genresOf(x, true); return q.genres.every(g => gs.has(g)) && !q.not.some(g => gs.has(g)); });
-    if (q.from) pool = pool.filter(x => +x.year >= q.from);
-    if (q.to) pool = pool.filter(x => +x.year && +x.year <= q.to);
+    if (q.from) pool = pool.filter(x => yearOf(x) >= q.from);
+    if (q.to) pool = pool.filter(x => { const y = yearOf(x); return y && y <= q.to; });
     if (q.min) pool = pool.filter(x => (x.rating || 0) >= q.min);
     if (q.lang) pool = pool.filter(x => this.langOk(x, q.lang));
     if (q.unseen) pool = pool.filter(x => !isWatched(x));
+    for (const p of q.people || []) pool = pool.filter(x => People.of(x).includes(p));
+    if (q.len) pool = pool.filter(x => { const m = x.k === 'movie' ? (Facts.get(x) || {}).rt || 0 : 0; return m && (q.len === 'short' ? m < 95 : q.len === 'long' ? m > 130 : m <= 120); });
+    const words = (q.about || []).concat(q.kw || []);
+    if (words.length) pool = pool.filter(x => this.mentions(x, words));
     const seed = JSON.stringify([q.genres, q.kind, q.from, q.to, q.lang]).length + (q.page || 0) * 7919;
     const jit = x => ((+x.id * 2654435761 + seed) % 1000) / 1000;
-    const score = x => q.sort === 'rating' ? (x.rating || 0) : q.sort === 'new' ? (+x.year || 0) * 10 + (x.added || 0) / 1e9
-      : q.sort === 'random' ? jit(x) : (x.rating || 6) + (+x.year >= new Date().getFullYear() - 5 ? .8 : 0) + (isWatched(x) ? -2 : 0) + jit(x) * 1.2;
+    const score = x => q.sort === 'rating' ? (x.rating || 0) : q.sort === 'new' ? yearOf(x) * 10 + (x.added || 0) / 1e9
+      : q.sort === 'random' ? jit(x) : (x.rating || 6) + (yearOf(x) >= new Date().getFullYear() - 5 ? .8 : 0) + (isWatched(x) ? -2 : 0) + jit(x) * 1.2;
     if (!like || q.sort) pool = pool.map(x => [score(x), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]);
     return pool;
   },
+  // every word in the title, the story, or the names (a little stemming: "sharks" finds "shark")
+  mentions(x, words) {
+    const f = Facts.get(x) || {}, txt = ' ' + norm(`${x.name} ${f.p || x.plot || ''} ${f.d || ''} ${f.c || ''}`).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+    return words.every(w => { const st = w.replace(/(ies)$/, 'y').replace(/(es|s)$/, ''); return txt.includes(' ' + st) || txt.includes(' ' + w); });
+  },
+  // titles like this one: the same genres first (its own, or else its category's), then the same director, the
+  // same actors, the same film series, about the same years, and well rated
+  similar(it) {
+    const mine = new Set(it.versions || [it]), coll = new Set(collectionOf(it));
+    const lg = [...genresOf(it, true)], lf = Facts.get(it) || {}, ly = yearOf(it);
+    const split = v => String(v || '').split(',').map(x => norm(x).trim()).filter(Boolean);
+    const ld = split(lf.d), lc = split(lf.c), out = [];
+    for (const x of LIB[it.k + 'U'] || []) {
+      if (mine.has(x) || x.mv || x.cam || !itemVisible(x)) continue;
+      const own = Genres.get(x), xg = own ? new Set(own) : genresOf(x, true), xf = Facts.get(x) || {};
+      const shared = lg.filter(g => xg.has(g)).length;
+      const sameDir = ld.length && split(xf.d).some(n => ld.includes(n));
+      const cast = lc.length ? split(xf.c).filter(n => lc.includes(n)).length : 0, inColl = coll.has(x);
+      if (!shared && !sameDir && !inColl && cast < 2) continue;
+      let sc = shared * 3 - Math.max(0, xg.size - shared) * .4 + (lg.length && shared === lg.length ? 1.5 : 0);
+      if (!own) sc *= .6;   // only guessed from the category
+      if (sameDir) sc += 2.5;
+      sc += Math.min(cast, 2) * 1.2 + (inColl ? 5 : 0);
+      const xy = yearOf(x); if (ly && xy) { const d = Math.abs(ly - xy); sc += d <= 5 ? .8 : d <= 12 ? .4 : 0; }
+      sc += (x.rating || 6) / 10 + ((+x.id * 2654435761) % 1000) / 4000;
+      out.push([sc, x]);
+    }
+    return out.sort((a, b) => b[0] - a[0]).map(z => z[1]);
+  },
+  // a title's own details, looked up now (for "like …")
+  async details(it) {
+    if (Facts.get(it) != null || LIB.mode !== 'api') return;
+    const r = await Promise.race([api(it.k === 'movie' ? 'action=get_vod_info&vod_id=' + eu(it.id) : 'action=get_series_info&series_id=' + eu(it.id)), new Promise((_, no) => setTimeout(no, 7000))]);
+    const i = r && (r.info || {}); if (i && !Array.isArray(i)) Facts.set(it, i);
+  },
   // "24 Swedish comedy films from the 1990s"
   describe(q, n, shown) {
-    const kindW = q.kind === 'series' ? 'series' : q.kind === 'movie' ? (n === 1 ? 'film' : 'films') : (n === 1 ? 'title' : 'titles');
+    const kindW = q.kind === 'series' ? 'series' : q.kind === 'movie' || (q.like && q.like.k === 'movie') ? (n === 1 ? 'film' : 'films') : q.like ? 'series' : (n === 1 ? 'title' : 'titles');
     const g = q.genres.map(x => x.toLowerCase()).join(' and ');
     let d = [q.langName, g, kindW].filter(Boolean).join(' ');
-    if (q.like) d += ` like ${q.like.name}`;
+    if (q.like) {
+      const it = LIB.byKey.get(q.like.k + ':' + q.like.id), lg = it ? [...genresOf(it, true)].slice(0, 3).map(x => x.toLowerCase()) : [];
+      d += ` like ${q.like.name}` + (lg.length ? ` (${lg.join(', ')})` : '');
+    }
+    for (const p of q.people || []) d += (this.isDirector(p) ? ' by ' : ' with ') + People.pretty(p);
     if (q.from && q.to && q.to - q.from === 9 && q.from % 10 === 0) d += ` from the ${q.from}s`;
     else if (q.from && q.to && q.from === q.to) d += ` from ${q.from}`;
+    else if (q.from && q.to && q.from % 10 === 0 && (q.to + 1) % 10 === 0) d += ` from the ${q.from}s to the ${q.to - 9}s`;
+    else if (q.from && q.to) d += ` from ${q.from} to ${q.to}`;
     else if (q.from) d += ` from ${q.from} on`;
     else if (q.to) d += ` before ${q.to + 1}`;
+    if (q.len) d += q.len === 'short' ? ' under about an hour and a half' : q.len === 'long' ? ' over two hours' : ' under two hours';
+    if ((q.about || []).length) d += ` about “${q.about.join(' ')}”`;
+    if ((q.kw || []).length) d += ` that mention “${q.kw.join(' ')}”`;
     if (q.not.length) d += ` without ${q.not.map(x => x.toLowerCase()).join(' or ')}`;
     if (q.min) d += ` rated ${q.min} or more`;
     if (q.unseen) d += ' you haven’t seen';
     return (shown < n ? `Here are ${fmtNum(shown)} of ${fmtNum(n)} ` : `Here ${n === 1 ? 'is' : 'are'} ${fmtNum(n)} `) + d + '.';
   },
+  isDirector(p) { let d = 0, c = 0; for (const k of ['movie', 'series']) for (const x of LIB[k + 'U'] || []) { const f = Facts.get(x); if (!f) continue; if (norm(f.d || '').includes(p)) d++; else if (norm(f.c || '').includes(p)) c++; } return d > c; },
   chips(q) {
     if (!q) {
       const h = Hist.list().find(x => x.k === 'movie' || x.k === 'ep'), last = h && (h.k === 'ep' ? LIB.byKey.get('series:' + h.seriesId) : LIB.byKey.get(h.key));
-      return ['Something funny', 'A thriller from the 90s', 'Top rated series', last ? 'Something like ' + last.name : 'A family film', 'Swedish films', 'Surprise me'];
+      const dir = last && (Facts.get(last) || {}).d ? String(Facts.get(last).d).split(',')[0].trim() : '';
+      return ['Something funny', 'A thriller from the 80s and 90s', 'Top rated series', last ? 'Something like ' + last.name : 'A family film', dir ? (last.k === 'series' ? 'Series by ' : 'Films by ') + dir : 'Films about sharks', 'Surprise me'];
     }
     const c = [q.kind === 'series' ? 'Only films' : 'Only series', 'Newer', 'Older', 'Something else'];
     if (!q.not.includes('Horror') && !q.genres.includes('Horror')) c.push('Not scary');
@@ -5525,7 +5745,7 @@ const Ask = {
   },
   open() {
     if (!Feat.on('ask') || !LIB) return;
-    const m = showModal(`<div class="m-pad ask"><h2>${I.spark} Ask StreamMe</h2><p class="muted" style="margin:0">${esc('Say what you’d like to watch, in your own words. Then narrow it down: “only series”, “newer”, “something else”.')}</p>
+    const m = showModal(`<div class="m-pad ask"><h2>${I.spark} Ask StreamMe</h2><p class="muted" style="margin:0">${esc('Say what you’d like to watch, in your own words: a mood or genre, “like” a title, an actor or director, years, a language, what it’s about. Then narrow it down: “only series”, “newer”, “something else”.')}</p>
       <div class="ask-log" id="askLog" aria-live="polite"></div><div class="ask-chips" id="askChips"></div>
       <form class="ask-in" id="askForm"><input id="askQ" type="text" placeholder="${esc('A funny film from the 90s…')}" autocomplete="off" enterkeyhint="send" aria-label="Ask StreamMe">`
       + (Voice.available() ? `<button type="button" class="icon-btn" id="askMic" title="Ask by voice (in English)" aria-label="Ask by voice">${I.mic}</button>` : '')
@@ -5536,21 +5756,45 @@ const Ask = {
     GenreLearn.hurry();
     setTimeout(() => { const i = $('#askQ', m); if (i && !document.documentElement.classList.contains('tv')) i.focus(); }, 60);
   },
-  say(text) {
+  async say(text) {
     text = String(text || '').trim(); if (!text) return;
-    const q = this.parse(text, this.ctx), all = this.run(q), per = 24, page = all.length ? (q.page * per) % Math.max(per, all.length) : 0, items = all.slice(page, page + per);
-    let a;
-    if (q.lost) {
-      a = `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), a decade, a language, or “like” and a title you know.`;
-      this.log.push({ me: text }, { bot: a, items: [] }); this.render(true); return;
+    const q = this.parse(text, this.ctx);
+    this.log.push({ me: text });
+    // "like Alien": Alien's own genres, director and cast first, when StreamMe hasn't looked them up yet
+    const like = q.like && LIB.byKey.get(q.like.k + ':' + q.like.id);
+    if (like && Facts.get(like) == null && LIB.mode === 'api') {
+      const wait = { bot: `Looking at ${like.name}…`, items: [] };
+      this.log.push(wait); this.render(true);
+      try { await this.details(like); } catch {}
+      this.log = this.log.filter(e => e !== wait);
     }
+    this.answer(q);
+  },
+  answer(q) {
+    let all = null, a;
+    // words it doesn't know as wishes: maybe they're in the titles, stories or names ("sharks", "heist", "Paris")
+    if (q.unknown && q.unknown.length) {
+      const kq = Object.assign({}, q, { kw: q.unknown.slice(0, 3) }), hit = this.run(kq);
+      if (hit.length) { q = kq; all = hit; }
+    }
+    if (!all && q.lost) {
+      a = `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), years, a language, an actor or director, or “like” and a title you know.`;
+      this.log.push({ bot: a, items: [] }); this.render(true); return;
+    }
+    if (!all) all = this.run(q);
+    const per = 24, page = all.length ? (q.page * per) % Math.max(per, all.length) : 0, items = all.slice(page, page + per);
     if (!all.length) {
-      a = q.unknown && q.unknown.length && !q.genres.length && !q.like && !q.lang && !q.from && !q.to ? `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), a decade, a language, or “like” and a title you know.`
-        : `I couldn’t find any ${this.describe(q, 2, 2).replace(/^Here are 2 /, '').replace(/\.$/, '')}. Try fewer wishes, or another decade.`;
-      if (q.genres.length && (q.kind !== 'series') && (LIB.movieU || []).some(x => !genreKnown(x))) a += ' StreamMe is still learning the genres of your films, so try again in a while too.';
+      a = q.unknown && q.unknown.length && !q.genres.length && !q.like && !q.lang && !q.from && !q.to && !(q.people || []).length ? `I didn’t catch “${q.unknown.slice(0, 3).join(' ')}”. Try a genre or a mood (funny, scary, exciting), years, a language, an actor or director, or “like” and a title you know.`
+        : `I couldn’t find any ${this.describe(q, 2, 2).replace(/^Here are 2 /, '').replace(/\.$/, '')}. Try fewer wishes, or other years.`;
     } else a = this.describe(q, all.length, items.length);
+    // films whose details StreamMe hasn't looked up yet can't be found by genre, people, length or story yet
+    const needs = q.genres.length || q.not.length || q.like || (q.people || []).length || q.len || (q.about || []).length || (q.kw || []).length;
+    if (needs && q.kind !== 'series' && LIB.mode === 'api' && all.length < per) {
+      const fl = LIB.movieU || [], known = fl.filter(x => Facts.get(x) != null).length;
+      if (known < fl.length * .9) a += ` StreamMe is still looking up your films’ details (${fmtNum(known)} of ${fmtNum(fl.length)} so far), so ask again later for more.`;
+    }
     this.ctx = all.length ? q : this.ctx || null;
-    this.log.push({ me: text }, { bot: a, items: items.map(x => x.k + ':' + x.id) });
+    this.log.push({ bot: a, items: items.map(x => x.k + ':' + x.id) });
     if (this.log.length > 30) this.log = this.log.slice(-30);
     this.render(true);
   },
@@ -5608,7 +5852,8 @@ const GENRES = [
   ['Action', /\b(action|akcija|akció)\b/], ['Adventure', /\b(adventure|äventyr|eventyr|abenteuer|aventure|aventura)\b/],
   ['Comedy', /\b(comed(y|ie)|komedi|komödie|komedie|commedia|comedia|humor)\b/], ['Drama', /\b(drama|dram)\b/],
   ['Horror', /\b(horror|skräck|skrekk|gyser|terror|épouvante)\b/], ['Thriller', /\b(thriller|spänning|spænding|suspense)\b/],
-  ['Crime', /\b(crime|krim|kriminal|deckare|krimi|policier)\b/], ['Sci-Fi', /\b(sci-?fi|science fiction|fantasy|fantasi)\b/],
+  ['Crime', /\b(crime|krim|kriminal|deckare|krimi|policier)\b/], ['Sci-Fi', /\b(sci-?fi|science[- ]fiction|science-fiction)\b/], ['Fantasy', /\b(fantasy|fantasi|fantastique)\b/],
+  ['Mystery', /\b(myster(y|ies)|mysteri\w*)\b/], ['History', /\b(history|historical|histori\w*)\b/],
   ['Romance', /\b(romance|romantik|romantisk|romantic|romantique)\b/], ['Family', /\b(family|familj|familie|famille|familia)\b/],
   ['Kids', /\b(kids|children|barn|børn|kinder|enfants|niños|cartoons?|tecknat)\b/], ['Animation', /\b(animat\w*|animerad|anime)\b/],
   ['Documentary', /\b(documentar\w*|dokument\w*|docs?)\b/], ['War', /\b(war|krig|krieg|guerre)\b/], ['Western', /\bwestern\b/],
@@ -6172,7 +6417,7 @@ async function openMovie(it) {
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
     if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, i));
-    if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
+    if (i.genre != null || i.plot || i.releasedate) { Facts.set(it, i); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
     if (av.dolby && !TV_PLAYER && !/Edg\//.test(navigator.userAgent)) $('.m-body .acts', m).insertAdjacentHTML('afterend', `<div class="note">${I.info}<span>This movie has Dolby or DTS sound, which Chrome can’t play. Microsoft Edge plays it, or open it in VLC.</span></div>`);
@@ -6257,7 +6502,7 @@ async function openSeries(it) {
   if (inf.cast) $('#sKv', m).innerHTML = `<div><b>Cast:</b> ${esc(String(inf.cast).split(',').slice(0, 6).join(', '))}</div>` + (dir0 ? `<div><b>Created by:</b> ${esc(dir0)}</div>` : '');
   const bd = firstUrl(inf.backdrop_path);
   if (bd && bd !== it.bd) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => m.isConnected && setBg($('.bg', m), bd, false); pre.src = imgSize(bd, 'bg'); }
-  if (inf.genre && !it.genre) { Genres.set(it, inf.genre); refreshMoreLike(m, it); }
+  if (inf.genre && !it.genre) { Facts.set(it, inf); refreshMoreLike(m, it); }
   { const pr = peopleRowsHTML(it, inf); if (pr && !$('.m-people', m)) $('.m-body', m).insertAdjacentHTML('beforeend', `<div class="m-people">${pr}</div>`); }
 
   if (!data.flat.length) { $('#sActs', m).innerHTML = favBtnHTML(key); $('#sEps', m).innerHTML = '<div class="empty small">No episodes available.</div>'; return; }
@@ -7406,8 +7651,19 @@ document.addEventListener('click', e => {
     case 'gs-open': { const d = progList(a.dataset.sid), i = d.findIndex(x => String(x.start) === a.dataset.start); if (i >= 0) openProg(a.dataset.sid, i); break; }
     case 'secure': setSecure(a.dataset.on === '1').then(() => Panel.refresh()); break;
     case 'flt-toggle': { const st = R.state[a.dataset.kind]; st.fOpen = !st.fOpen; $('#fltBox').classList.toggle('hidden', !st.fOpen && !Object.keys(st.f || {}).length); break; }
-    case 'flt': { const st = R.state[a.dataset.kind]; st.f = st.f || {}; if (st.f[a.dataset.f] === a.dataset.v) delete st.f[a.dataset.f]; else st.f[a.dataset.f] = a.dataset.v; st.fOpen = true;
-      $('#fltBox').innerHTML = filtersHTML(a.dataset.kind); $('#fltBtn').innerHTML = `${I.list} Filters${Object.keys(st.f).length ? ` (${Object.keys(st.f).length})` : ''}`; fillGrid(a.dataset.kind); break; }
+    case 'flt': { const st = R.state[a.dataset.kind]; st.f = st.f || {}; if (st.f[a.dataset.f] === a.dataset.v) delete st.f[a.dataset.f]; else st.f[a.dataset.f] = a.dataset.v;
+      filtersChanged(a.dataset.kind, `#fltBox [data-act="flt"][data-f="${a.dataset.f}"][data-v="${a.dataset.v}"]`); break; }
+    case 'flt-years': {   // a quick span: on, or off again
+      const st = R.state[a.dataset.kind]; st.f = st.f || {}; delete st.f.decade;
+      const [y1, y2] = yearSpan(a.dataset.v);
+      if ((+st.f.y1 || 0) === y1 && (+st.f.y2 || 0) === y2) { delete st.f.y1; delete st.f.y2; }
+      else { if (y1) st.f.y1 = String(y1); else delete st.f.y1; if (y2) st.f.y2 = String(y2); else delete st.f.y2; }
+      filtersChanged(a.dataset.kind, `#fltBox [data-act="flt-years"][data-v="${a.dataset.v}"]`); break; }
+    case 'flt-yrpick': pickYear(a.dataset.kind, a.dataset.w); break;
+    case 'flt-yrset': {
+      const st = R.state[a.dataset.kind]; st.f = st.f || {}; delete st.f.decade;
+      if (a.dataset.v) st.f[a.dataset.w] = a.dataset.v; else delete st.f[a.dataset.w];
+      closeModal(); filtersChanged(a.dataset.kind, `#fltBox [data-act="flt-yrpick"][data-w="${a.dataset.w}"]`); break; }
     case 'flt-genre': {   // off → include → rule out → off
       const kind = a.dataset.kind, st = R.state[kind], g = a.dataset.v; st.f = st.f || {};
       const inc = new Set(gsplit(st.f.g)), exc = new Set(gsplit(st.f.ng));
@@ -7967,7 +8223,7 @@ const Dim = {
       hint(null);
       try {
         A.editText(JSON.stringify({ id: ed.id, value: t.value, type, label: labelOf(t) || (t.id === 'q' ? 'Search' : 'Type'), hint: t.placeholder || '',
-          action: ed.nx ? 'next' : (t.id === 'q' || t.type === 'search') ? 'search' : 'done', multi: t.tagName === 'TEXTAREA', max: t.maxLength > 0 ? t.maxLength : 0 }));
+          action: ed.nx ? 'next' : (t.id === 'q' || t.type === 'search') ? 'search' : t.form && near.length === 1 ? 'go' : 'done', multi: t.tagName === 'TEXTAREA', max: t.maxLength > 0 ? t.maxLength : 0 }));
         return true;
       } catch { editing = null; return false; }
     }
@@ -7985,6 +8241,8 @@ const Dim = {
         setTimeout(() => { if (document.activeElement === ed.nx && !editing) editBox(ed.nx); }, 250);
         return;
       }
+      // a form with one box (Ask StreamMe): Go sends it
+      if (state === 'go' && t.form) { if (t.form.requestSubmit) t.form.requestSubmit(); else t.form.dispatchEvent(new Event('submit', { cancelable: true })); return; }
       // the last box of a form (the password at sign-in): on to its button, so OK signs in
       const f = state === 'done' && t.form, sub = f && f.querySelector('button[type=submit], button:not([type])');
       if (sub && shown(sub)) { sub.focus({ preventScroll: true }); sub.scrollIntoView({ block: 'nearest' }); return; }
