@@ -127,7 +127,9 @@ h1,h2,h3,h4{letter-spacing:-.2px}
 .nav a:hover,.nav-btn:hover{color:var(--text);background:rgba(var(--fg-rgb),.06)}
 .nav a.active{color:var(--text);background:linear-gradient(90deg,rgba(var(--accent-rgb),.30),rgba(var(--accent-rgb),.10));box-shadow:inset 0 0 0 1.5px rgba(var(--accent-rgb),.55)}
 .nav a.active i{color:var(--accent)}
-.nav-btn{margin-top:auto}
+.nav-btn{margin-top:auto;border:0;background:none;cursor:pointer;font-family:inherit}
+#setBtn{display:none}
+.set-btn i{display:grid;place-items:center}
 .side .wm,.nav a span,.nav-btn span{opacity:0;transition:opacity .15s}
 /* slim until you point at it with a mouse or move onto it with the remote (a tap on a touch screen just opens the page) */
 @media (hover:hover) and (pointer:fine){
@@ -187,6 +189,18 @@ body{overflow-x:hidden}
 @keyframes slideL{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
 @keyframes slideU{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 .panel .grab{display:none}
+/* a TV: Settings fills the screen, its sections on the left and the one you're in on the right */
+#panelWrap.tvfull{background:var(--bg);animation:fade .12s}
+#panel.tvset{left:0;width:auto;max-width:none;border:0;box-shadow:none;animation:none;display:flex;padding:0;overflow:hidden}
+.tvs-nav{flex:none;width:340px;padding:34px 18px 24px 30px;border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+.tvs-nav h2{margin:0 0 18px 12px;font-size:28px}
+.tvs-nav .set-sec{padding:13px 14px;color:var(--muted)}
+.tvs-nav .set-sec b{font-weight:650}
+.tvs-nav .set-sec.on{background:rgba(var(--accent-rgb),.18);color:var(--text)}
+.tvs-hint{margin:auto 0 0 12px;padding-top:16px;font-size:13px}
+.tvs-main{flex:1;min-width:0;overflow-y:auto;padding:34px 48px 60px}
+.tvs-main .pnl-set{max-width:940px}
+.tvs-title{font-size:28px;margin:0 0 14px}
 .pnl-head{display:flex;align-items:center;gap:6px;margin:0 -6px 10px;position:sticky;top:-14px;z-index:2;background:var(--bg2);padding:6px 0}
 .pnl-head h2{margin:0 auto 0 6px;font-size:21px}
 .pnl-head .icon-btn{width:40px;height:40px}
@@ -397,12 +411,28 @@ main{padding-bottom:70px}
 .dock-head h2{margin:0;font-size:21px}
 .dock-head .acts{margin-left:auto}
 .epg{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.epg-item{background:var(--surface);border-radius:10px;padding:14px 16px;min-width:0}
+.epg-item{display:block;width:100%;text-align:left;color:var(--text);background:var(--surface);border-radius:10px;padding:14px 16px;min-width:0;cursor:pointer}
+.epg-item .lbl,.epg-item .h4,.epg-item .tm,.epg-item .p,.epg-item .epg-bar{display:block}
+.epg-item:hover{background:var(--surface2)}
 .epg-item .lbl{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--accent)}
 .epg-item.next .lbl{color:var(--muted)}
-.epg-item h4{margin:5px 0 3px;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epg-item .h4{margin:5px 0 3px;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-item .tm{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.epg-item p{font-size:13px;color:#c4c4ce;line-height:1.5;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.epg-item .p{font-size:13px;color:#c4c4ce;line-height:1.5;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.epg-later,.epg-earlier{grid-column:1/-1;background:var(--surface);border-radius:10px;padding:12px 10px 10px}
+.epg-later > .lbl{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted);padding:2px 8px 6px}
+.epg-rows{display:flex;flex-direction:column}
+.epg-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--text);padding:9px 8px;border-radius:8px;font-size:14.5px;cursor:pointer}
+.epg-row:hover{background:var(--surface2)}
+.epg-row .tm{flex:none;min-width:52px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13.5px}
+.epg-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epg-row.past .t{color:var(--muted)}
+.epg-row .tn-rem svg{width:15px;height:15px;color:var(--accent)}
+.epg-day{font-size:12.5px;font-weight:750;color:var(--accent);padding:12px 8px 4px;text-transform:capitalize}
+.epg-more{display:flex;align-items:center;gap:8px;width:100%;text-align:left;color:var(--text);padding:6px 8px;border-radius:8px;font-weight:650;font-size:14px;cursor:pointer}
+.epg-more:hover{background:var(--surface2)}
+.epg-more svg{width:16px;height:16px;color:var(--muted)}
+.epg-more[aria-expanded=true]{margin-bottom:6px}
 .epg-bar{height:3px;background:var(--surface2);border-radius:3px;margin-top:10px;overflow:hidden}
 .epg-bar i{display:block;height:100%;background:var(--accent)}
 .epg-none{grid-column:1/-1;color:var(--dim);font-size:13.5px;padding:4px 2px}
@@ -527,7 +557,7 @@ main{padding-bottom:70px}
 .p-next{position:absolute;right:26px;bottom:100px;background:rgba(20,20,26,.95);border:1px solid var(--line);border-radius:12px;padding:14px 16px;z-index:4;animation:pop .2s}
 .p-next .lbl{font-size:12px;color:var(--muted);margin-bottom:10px}
 .p-next .lbl b{color:var(--text);font-size:15px;display:block;margin-top:2px}
-.p-menu{position:absolute;right:16px;bottom:64px;background:rgba(20,20,26,.97);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;z-index:5}
+.p-menu{position:absolute;right:16px;bottom:64px;background:rgba(20,20,26,.97);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;z-index:5;max-height:calc(calc(100vh / var(--z, 1)) - 84px);overflow-y:auto;overscroll-behavior:contain}
 .p-menu h5{margin:6px 10px 6px;font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .p-menu button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;font-size:14px;text-align:left}
 .p-menu button:hover{background:rgba(var(--fg-rgb),.08)}
@@ -603,9 +633,6 @@ main{padding-bottom:70px}
 .dock-hint p{margin:0;color:var(--text);font-size:17px}
 .dock-acts{margin-top:14px}
 .dock-head h2 .ch-no{color:var(--muted);font-weight:500;margin-right:8px}
-.epg-later{grid-column:1/-1;background:var(--surface);border-radius:10px;padding:12px 16px;font-size:13.5px;display:grid;gap:6px}
-.epg-later .lbl{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
-.epg-later .tm{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:10px}
 html.app .dock-video{display:none}
 
 /* ---------- TV guide ---------- */
@@ -789,6 +816,14 @@ a.btn svg{color:currentColor}
 .modal.full{max-width:min(1180px,100%);width:100%}
 .modal.full .m-hero{height:min(calc(56vh / var(--z, 1)),520px);min-height:340px}
 .modal.full .m-hero .bg:not(.blur){background-position:center 20%}
+/* TVs: a film's or a series' page fills the screen, and Back goes back to the poster you came from */
+html.tv .modal-wrap.w-full{padding:0;background:var(--bg2);align-items:stretch;animation:none}
+html.tv .modal-wrap.w-full .modal.full{max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none;animation:fade .15s}
+html.tv .modal-wrap.w-full .modal.full .m-hero{height:calc(60vh / var(--z, 1));min-height:0;padding:40px calc(5vw / var(--z, 1)) 26px}
+html.tv .modal-wrap.w-full .modal.full .m-hero::after{background:linear-gradient(90deg,var(--bg2) 0%,rgba(17,17,22,.78) 38%,rgba(17,17,22,.12) 78%),linear-gradient(0deg,var(--bg2) 0%,rgba(17,17,22,0) 48%)}
+html.tv .modal-wrap.w-full .modal.full .m-inner .poster{width:180px}
+html.tv .modal-wrap.w-full .modal.full .m-body{padding:4px calc(5vw / var(--z, 1)) 56px}
+html.tv .modal-wrap.w-full .modal.full > .close{top:20px;right:calc(3vw / var(--z, 1))}
 .m-more{margin-top:28px}
 .m-more h4,.m-vers h4{margin:0 0 6px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
 .m-more .rail{padding-right:0}
@@ -973,6 +1008,32 @@ html.tv .ep:focus .th-play{opacity:1}
 html.webos [data-act=ext-movie],html.webos [data-act=copy-ep],html.webos .player [data-p=copy],html.webos .player [data-p=pip],html.webos .player [data-p=fs],html.webos .player .p-vol,html.webos .p-msg [data-p=copy]{display:none}
 html.webos .player .p-ctrls .icon-btn:focus{outline:3px solid var(--accent);outline-offset:2px}
 html.webos .player .p-menu button:focus{background:rgba(var(--fg-rgb),.16);outline:2px solid var(--accent)}
+/* LG TV: no frosted glass. Over the TV's own video it draws a black box, and a TV draws blur slowly anyway */
+html.webos .btn.ghost,html.webos .login-card,html.webos .topbar.solid,html.webos .search input,html.webos .modal-wrap,html.webos .p-skip,html.webos .p-zap,html.webos .p-chans,html.webos .tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.webos .p-zap{background:rgba(12,12,18,.9)}
+/* the LG TV's small player beside the channel list: small enough that the programmes fit below it */
+html.webos .dock-video{width:min(100%,calc(calc(44vh / var(--z, 1)) * 16 / 9))}
+html.webos .player.docked .p-top,html.webos .player.docked .p-bottom,html.webos .player.docked .p-big,html.webos .player.docked .p-skip,html.webos .player.docked .p-next{display:none!important}
+html.webos .hero .bg.blur,html.webos .m-hero .bg.blur{filter:brightness(.5) saturate(1.3)}
+html.webos .wcard .wbg{filter:brightness(.5) saturate(1.2)}
+html.webos .fb-layer.blur{filter:none}
+/* TVs: the menu on the left stays a narrow strip of icons. The one you're on is lit up and shows its name beside it;
+   the page you're in keeps a soft mark. Nothing slides, nothing covers the page */
+html.tv{--rail:78px}
+html.tv .side{transition:none;overflow:visible;padding:14px 11px 16px}
+html.tv .side-logo{padding-left:0;justify-content:center;margin-bottom:18px}
+html.tv .side-logo .lm{width:48px;height:48px}
+html.tv .side .wm{display:none}
+html.tv .nav a,html.tv .nav-btn{position:relative;justify-content:center;padding:0;width:56px;height:52px}
+html.tv .nav a span,html.tv .nav-btn span{position:absolute;left:calc(100% + 16px);top:50%;margin-top:-17px;height:34px;line-height:34px;padding:0 14px;border-radius:10px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;opacity:1;visibility:hidden;pointer-events:none;box-shadow:0 6px 22px rgba(0,0,0,.55);transition:none;z-index:2}
+html.tv.kbd .side:focus-within,html.tv .side:hover{width:var(--rail);box-shadow:none}
+html.tv.kbd .nav a:focus span,html.tv.kbd .nav-btn:focus span{visibility:visible}
+html.tv .nav a.active{background:rgba(var(--accent-rgb),.2);box-shadow:none}
+html.tv.kbd .nav a:focus,html.tv.kbd .nav-btn:focus{background:var(--accent);color:#fff;outline:none!important;box-shadow:none}
+html.tv.kbd .nav a:focus i,html.tv.kbd .nav-btn:focus i{color:#fff}
+@media (hover:hover) and (pointer:fine){
+  html.tv .nav a:hover span,html.tv .nav-btn:hover span{visibility:visible}
+}
 #devBox .ta{min-width:0;font:13px/1.3 ui-monospace,monospace}
 
 /* ---------- responsive ---------- */
@@ -1009,6 +1070,7 @@ html.webos .player .p-menu button:focus{background:rgba(var(--fg-rgb),.16);outli
   /* phones: bottom tabs instead of the side menu */
   :root{--rail:0px;--top:58px}
   .side{display:none}
+  #setBtn{display:grid}
   .top-logo{display:flex}
   .topbar{padding:0 12px;gap:10px}
   .search{margin-right:0;margin-left:auto}
@@ -1116,8 +1178,7 @@ html.kbd .sw-row:focus{outline-offset:-2px;border-radius:8px}
 .about-logo .wm{font-size:22px;font-weight:800;letter-spacing:-.3px}
 .about-logo .wm b{color:var(--accent)}
 .about p{margin:6px 0;line-height:1.5}
-/* tonight and programmes in search */
-.tonight-page .tn-win{font-size:15px;font-weight:600;margin-left:6px}
+/* programmes in search */
 .tn-sub{margin:-4px 0 16px;font-size:14px}
 .tn-hour{font-size:13px;letter-spacing:.8px;color:var(--muted);margin:18px 0 6px;font-weight:700}
 .tn-list{display:flex;flex-direction:column;gap:4px;max-width:900px}
@@ -1170,7 +1231,7 @@ label.fl{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
 label.chk{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:14px;cursor:pointer}
 @media (max-width:640px){ .ts-body{flex-direction:column} }
 /* features that are turned off */
-.no-tonight #nav a[data-v=tonight],.no-tonight .lt-tabs a[href="#tonight"],.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
+.no-guide #nav a[data-v=guide],.no-guide .lt-tabs a[href="#guide"],.no-guide .lt-tabs{display:none!important}
 .no-startOver [data-act=start-over],.no-startOver [data-act=replay-list],.no-startOver [data-act=replay-play],.no-startOver .gl-rp{display:none!important}
 .no-reminders [data-act=remind]{display:none!important}
 .no-surprise [data-act=surprise]{display:none!important}
@@ -1269,11 +1330,11 @@ html.kbd .th-sw button:focus-visible{outline:3px solid var(--text);outline-offse
       <a href="#home" data-v="home"><i data-ic="home"></i><span>Home</span></a>
       <a href="#live" data-v="live"><i data-ic="tv"></i><span>Live TV</span></a>
       <a href="#guide" data-v="guide"><i data-ic="guide"></i><span>TV Guide</span></a>
-      <a href="#tonight" data-v="tonight"><i data-ic="moon"></i><span>Tonight</span></a>
       <a href="#movies" data-v="movies"><i data-ic="film"></i><span>Movies</span></a>
       <a href="#series" data-v="series"><i data-ic="series"></i><span>Series</span></a>
       <a href="#mylist" data-v="mylist"><i data-ic="star"></i><span>My List</span></a>
     </nav>
+    <button class="nav-btn" id="navSet" data-act="settings" aria-label="Settings"><i data-ic="gear"></i><span>Settings</span></button>
   </aside>
   <header class="topbar" id="topbar">
     <a class="top-logo" href="#home" aria-label="StreamMe home"><span class="lm" data-logo="mark"></span><span class="wm">Stream<b>Me</b></span></a>
@@ -1286,12 +1347,13 @@ html.kbd .th-sw button:focus-visible{outline:3px solid var(--text);outline-offse
       <div class="recent-q hidden" id="recentQ"></div>
     </div>
     <span class="pill hidden" id="updPill" title="Updating library…" role="status"><i class="mini-spin"></i><span class="pl-t">Updating library…</span></span>
+    <button class="icon-btn set-btn" id="setBtn" data-act="settings" title="Settings" aria-label="Settings"><i data-ic="gear"></i></button>
     <button class="avatar" id="avatarBtn" title="Profile and settings" aria-label="Profile and settings"></button>
   </header>
   <main id="main"></main>
   <nav class="tabbar" id="tabbar">
     <a href="#home" data-v="home"><i data-ic="home"></i>Home</a>
-    <a href="#live" data-v="live" data-also="guide tonight"><i data-ic="tv"></i>Live TV</a>
+    <a href="#live" data-v="live" data-also="guide"><i data-ic="tv"></i>Live TV</a>
     <a href="#movies" data-v="movies"><i data-ic="film"></i>Movies</a>
     <a href="#series" data-v="series"><i data-ic="series"></i>Series</a>
     <a href="#mylist" data-v="mylist"><i data-ic="star"></i>My List</a>
@@ -1327,6 +1389,11 @@ const DiagLog = (() => {
 
 // Your provider's address. It is only a pre-filled default on the sign-in screen.
 const DEFAULT_SERVER = '';
+// letters and digits of the world's scripts, written out: Unicode letter classes in a regex need a newer web engine
+// than older LG TVs (webOS 4) have, and one such regex stops the whole page there
+const LN = 'A-Za-z0-9\\u00AA\\u00B2\\u00B3\\u00B5\\u00B9\\u00BA\\u00BC-\\u00BE\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02C1\\u0370-\\u0373\\u0376\\u0377\\u037B-\\u037D\\u0386-\\u03FF\\u0400-\\u0481\\u048A-\\u052F\\u0531-\\u0556\\u0561-\\u0587\\u05D0-\\u05EA\\u0620-\\u064A\\u0660-\\u0669\\u066E-\\u06D3\\u06F0-\\u06FC\\u0900-\\u0DFF\\u0E01-\\u0E30\\u0E40-\\u0E46\\u0E50-\\u0E59\\u10A0-\\u10FF\\u1100-\\u11FF\\u1E00-\\u1FFF\\u3041-\\u3096\\u30A1-\\u30FA\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uAC00-\\uD7A3\\uF900-\\uFAFF\\uFF10-\\uFF19\\uFF21-\\uFF3A\\uFF41-\\uFF5A';
+const NOT_LN = new RegExp('[^' + LN + ']', 'g'), NOT_LN_RUN = new RegExp('[^' + LN + ']+', 'g'), LEAD_NOT_LN = new RegExp('^[^' + LN + ']+');
+const capWords = t => String(t).replace(new RegExp('(^|[^' + LN + '])([' + LN + '])', 'g'), (m, a, b) => a + b.toUpperCase());
 
 // File types StreamMe plays in the browser. Anything else (avi, wmv, …) gets "Copy link for VLC".
 // MKV plays in Chrome and Edge when its video/audio codecs are supported; Edge on Windows also plays Dolby (AC3/E-AC3) audio.
@@ -1339,7 +1406,8 @@ const CDN = {
 const FRESH_MS = 12 * 3600e3;   // re-download the library when the cache is older than this
 const IS_APP = !!window.ReelboxApp;   // running inside the StreamMe Android app (its bridge keeps the old name)
 const IS_LG = window.STREAMME_PLATFORM === 'lg';   // the LG webOS TV app (packaged in the StreamMe-lg repository)
-const TV_PLAYER = IS_APP || IS_LG;   // the player fills the screen: no small preview next to the channel list
+const TV_PLAYER = IS_APP || IS_LG;   // the TV's own player: it plays every format, and fills the screen when you watch
+const DOCK_VIDEO = !IS_APP;   // a small player beside the channel list (a computer; the LG TV, after a second on a channel)
 const SEARCH_LIMIT = 60;
 
 /* ---------- helpers ---------- */
@@ -1854,7 +1922,7 @@ function parseName(raw) {
   for (let i = 0; i < 4; i++) {
     let m = s.match(/^\s*[[|(]\s*([A-Za-z0-9+/ -]{1,14}?)\s*[\]|)]\s*(?:[-–:|]\s*)?(.+)$/);
     if (!m) m = s.match(/^\s*([A-Z0-9+]{1,6}(?:[-/][A-Z0-9+]{1,6}){0,2}|[A-Z][a-z])\s*[-–:|]\s*(.+)$/);
-    if (!m || m[2].replace(/[^\p{L}\p{N}]/gu, '').length < 1) break;
+    if (!m || m[2].replace(NOT_LN, '').length < 1) break;
     m[1].split(/[\s-]+/).filter(Boolean).forEach(t => (/^SD\/CAM$/i.test(t) ? take('CAM') : t.split('/').forEach(take)));
     s = m[2];
   }
@@ -1902,13 +1970,13 @@ function parseName(raw) {
     const m = s.match(/^(.*?\S)\s*(?:[-–|:]\s*)?\b([A-Za-z0-9+.-]{2,12})\s*$/);
     if (!m || m[1].length < 2) break;
     const w = m[2];
-    if (isYear(w) && !year && sawTag && m[1].replace(/[^\p{L}\p{N}]/gu, '').length > 1) { year = w; s = m[1]; continue; }
+    if (isYear(w) && !year && sawTag && m[1].replace(NOT_LN, '').length > 1) { year = w; s = m[1]; continue; }
     if (TAG_RE.test(w) && !/^\d{4}$/.test(w) && (w === w.toUpperCase() || /\d|^(multi|sub|dub|hdr|hevc)/i.test(w)) && (!/^[A-Z]{2,3}$/.test(w) || LANGS.has(w) || /^(HD|SD|HQ|DV|UHD|FHD|HDR|CAM|SUB|DUB|WEB|IMAX|TS)$/.test(w))) { take(w); s = m[1]; sawTag = true; continue; }
     break;
   }
   if (!/\s/.test(s.trim()) && /\.\w/.test(s)) s = s.replace(/\.(?=\w)/g, ' ');   // "Monsters.Vs.Aliens"
   let title = s.replace(/\s*[-–|:]+\s*$/, '').replace(/^\s*[-–|:]+\s*/, '').replace(/\s{2,}/g, ' ').trim();
-  if (title.replace(/[^\p{L}\p{N}]/gu, '').length < 1) title = full;
+  if (title.replace(NOT_LN, '').length < 1) title = full;
   const allTags = tags.join(' ');
   const quality = qualityOf(allTags + ' ' + full.replace(/\b(19|20)\d{2}\b/g, ''));
   const langs = [...new Set(tags.map(t => t.toUpperCase()).map(t => t === 'SV' ? 'SE' : t).filter(t => LANGS.has(t) || t === 'NORDIC'))];
@@ -1946,7 +2014,7 @@ function versionScore(v, pref) {
     + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
 }
 const _tk = new Map(), _ff = new Map();   // the same names come back again and again: remember the work
-const titleKey = t => { let v = _tk.get(t); if (v === undefined) { v = norm(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); if (_tk.size > 250000) _tk.clear(); _tk.set(t, v); } return v; };
+const titleKey = t => { let v = _tk.get(t); if (v === undefined) { v = norm(t).replace(NOT_LN_RUN, ' ').trim(); if (_tk.size > 250000) _tk.clear(); _tk.set(t, v); } return v; };
 const franchiseFree = t => { let v = _ff.get(t); if (v === undefined) { v = titleKey(t).replace(/^(\S+(?: \S+){0,3}?) (?:\d{1,2}|[ivx]{1,4})(?= |$)/u, '$1').replace(/\s+/g, ' '); if (_ff.size > 250000) _ff.clear(); _ff.set(t, v); } return v; };   // "alien 6 covenant" -> "alien covenant"
 function groupVersions(lib) { for (const _ of groupSteps(lib)); }
 function* groupSteps(lib) {
@@ -2141,7 +2209,7 @@ function chanParse(it) {
   it._ch = CH_HEVC.test(n);
   if (!q) q = it._ch ? 2 : 1.5;   // no quality word: between SD and HD (HEVC without one is usually HD)
   it._cq = q;
-  it._cb = norm(n.replace(CH_TAGS, ' ')).replace(/[^\p{L}\p{N}+]+/gu, ' ').replace(/\s+/g, ' ').trim();   // "+1" channels stay their own
+  it._cb = norm(n.replace(CH_TAGS, ' ')).replace(new RegExp('[^' + LN + '+]+', 'g'), ' ').replace(/\s+/g, ' ').trim();   // "+1" channels stay their own
 }
 let _hevcOk = null;
 function hevcOk() {
@@ -3179,8 +3247,6 @@ const GuideTick = {
     const di = $('#dockInfo');
     if (di && di.dataset.key && !di.contains(document.activeElement)) { const it = LIB.byKey.get(di.dataset.key); if (it) renderDockInfo(it, di.dataset.pv === '1'); }
     if (R.view === 'guide') moveNowLine();
-    if (back && R.view === 'tonight' && !$('.modal-wrap') && !Panel.isOpen()) render();
-    if (back && $('#row-tonight')) Tonight.fillRow();
   }
 };
 function autoTick() {
@@ -3220,9 +3286,11 @@ function toast(msg) {
 }
 function showModal(html, cls = '') {
   closeModal();
-  const w = document.createElement('div'); w.className = 'modal-wrap';
+  const w = document.createElement('div'); w.className = 'modal-wrap' + (/\bfull\b/.test(cls) ? ' w-full' : '');
   w.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true"><button class="icon-btn close" data-act="close-modal" title="Close (Esc)">${I.x}</button>${html}</div>`;
-  w.addEventListener('mousedown', e => { if (e.target === w && !/\blocked\b/.test(cls) && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press
+  w.addEventListener('mousedown', e => { if (e.target === w && !IS_LG && !/\blocked\b/.test(cls) && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press (on an LG TV only Back and ✕ close it: the pointer is easy to press by mistake)
+  w._shownAt = 0; const seen = () => { if (!w._shownAt) w._shownAt = performance.now(); };   // on screen from about now (the LG TV ignores presses made before)
+  requestAnimationFrame(() => setTimeout(seen)); setTimeout(seen, 1500);
   document.body.appendChild(w);
   document.body.classList.add('noscroll');
   return w.firstElementChild;
@@ -3258,7 +3326,7 @@ function cardHTML(it, o = {}) {
   const extBadge = chan ? '' : badgesHTML(it), nv = it.versions ? it.versions.length : 0;
   const rate = it.rating && !o.prog ? `<span class="rate">★ ${it.rating.toFixed(1)}</span>` : '';
   const prog = o.prog ? `<div class="prog"><i style="width:${Math.min(100, o.prog * 100).toFixed(1)}%"></i></div>` : '';
-  const ph = chan ? esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?') : esc(it.name);
+  const ph = chan ? esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?') : esc(it.name);
   return `<div class="card${chan ? ' chan' : ''}" tabindex="0" data-act="open" data-key="${esc(o.histKey || key)}"${o.hist ? ' data-hist="1"' : ''} title="${esc(it.full || it.name)}">`
     + `<div class="art" style="--h:${hue(it.name)}"><div class="ph">${ph}</div>${imgTag(it.logo)}${extBadge}${rate}${prog}${nv > 1 && !o.hist ? `<span class="vers">${nv} versions</span>` : ''}`
     + (o.noFav ? '' : `<button class="fav-btn${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="${fav ? 'Remove from' : 'Add to'} My List">${fav ? I.check : I.plus}</button>`)
@@ -3298,15 +3366,15 @@ function metaBits(it, extra = []) {
 /* =====================================================================
    ROUTING
    ===================================================================== */
-const VIEWS = ['home', 'live', 'guide', 'tonight', 'movies', 'series', 'mylist', 'downloads'];
+const VIEWS = ['home', 'live', 'guide', 'movies', 'series', 'mylist', 'downloads'];
 function route() {
   if (!LIB) return;
   const om = location.hash.match(/^#open=(.+)$/);
   if (om) { history.replaceState(null, '', location.pathname); window.ReelboxNative.openKey(decodeURIComponent(om[1])); if (R.view) return; }
   let v = location.hash.slice(1) || 'home';
+  if (v === 'tonight') v = 'guide';   // Tonight was folded into Live TV and the guide in 2.4
   if (!VIEWS.includes(v)) v = 'home';
   if (v === 'guide' && !Feat.on('guide')) v = 'live';
-  if (v === 'tonight' && !Feat.on('tonight')) v = 'live';
   if (v === 'downloads' && !Downloads.ok()) v = 'home';
   if (R.q) { R.q = ''; $('#q').value = ''; $('#qClear').classList.add('hidden'); }
   if (Player.isDocked() && v !== 'live') Player.close();
@@ -3326,7 +3394,7 @@ function render() {
   const m = $('#main');
   m.dataset.view = R.q ? 'search' : R.view;
   if (R.q) return renderSearch(m);
-  ({ home: renderHome, live: renderLive, guide: renderGuide, tonight: renderTonight, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList, downloads: renderDownloads })[R.view](m);
+  ({ home: renderHome, live: renderLive, guide: renderGuide, movies: () => renderBrowse('movie'), series: () => renderBrowse('series'), mylist: renderMyList, downloads: renderDownloads })[R.view](m);
   Tips.maybe(R.view);
 }
 
@@ -3386,7 +3454,7 @@ function onNowChannels() {
 function nowCardHTML(it) {
   const d = EPG.peek(it.id), nn = d ? nowNext(d) : null;
   const now = nn && nn.cur, next = nn && nn.next;
-  const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+  const initials = esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
   return `<div class="card ncard" tabindex="0" data-act="open" data-key="live:${esc(it.id)}" data-sid="${esc(it.id)}" title="${esc(it.name)}">`
     + `<div class="art"><div class="nlogo">${it.logo ? imgTag(it.logo) : `<span>${initials}</span>`}</div><span class="live-dot">LIVE</span>${it.num ? `<span class="nnum">${it.num}</span>` : ''}</div>`
     + `<div class="t">${esc(it.name)}</div><div class="nnow">${now ? esc(now.title || tr('Untitled')) : d ? (next ? tr('Next') + ': ' + esc(next.title) : tr('No guide info')) : '&nbsp;'}</div>`
@@ -3522,11 +3590,12 @@ function startHeroTimer() {
     const h = $('#hero');
     if (!h) { clearInterval(R.heroTimer); return; }
     if (document.hidden || h.matches(':hover') || h.contains(document.activeElement) || $('.modal-wrap') || Player.isOverlay()) return;
+    if (IS_LG && Date.now() - (R.inputAt || 0) < 9000) return;   // an LG TV: not while you're moving around (it slows the TV down)
     showHero(R.heroIdx + 1);
   }, 9000);
 }
 /* Home rows: each profile can hide rows and change their order */
-const HOME_ROWS = [['continue', 'Continue watching'], ['channels', 'On now and your channels'], ['tonight', 'Tonight on your channels'], ['mylist', 'My List'], ['recent', 'Recently added'], ['because', 'Because you watched'],
+const HOME_ROWS = [['continue', 'Continue watching'], ['channels', 'On now and your channels'], ['mylist', 'My List'], ['recent', 'Recently added'], ['because', 'Because you watched'],
   ['collection', 'Collections'], ['newep', 'New episodes'], ['services', 'From Netflix, Disney+ and more'], ['toprated', 'Top rated'], ['genres', 'Genres and categories']];
 const HomeRows = {
   get() {
@@ -3584,7 +3653,6 @@ function renderHome(m) {
   const recentCh = Hist.list().filter(h => h.k === 'live' && histVisible(h)).slice(0, 20);
   if (recentCh.length && !onNow.length) ch += rowHTML('Recently watched channels', recentCh.map(histCardHTML).join(''), { view: 'live', k: 'live', cat: '__recent' }, '', I.tv);
   sec.channels = ch;
-  if (LIB.mode === 'api' && Feat.on('tonight') && Tonight.chans(1).mine) sec.tonight = '<div id="row-tonight" style="min-height:40px"></div>';   // only once you have channels of your own
   if (LIB.hasDates && (LIB.movie.length || LIB.series.length)) {
     // movies and series together, newest first
     const fresh = [...LIB.recentMovies.slice(0, 30), ...LIB.recentSeries.slice(0, 30)].sort((a, b) => b.added - a.added).slice(0, 36);
@@ -3621,7 +3689,6 @@ function renderHome(m) {
   parts.push(`<div class="home-end"><button class="btn sm ghost" data-act="home-rows">${I.gear} Customize Home</button></div>`);
   m.innerHTML = parts.join('');
   fillContinue();
-  if ($('#row-tonight')) Tonight.fillRow();
   const on = $('#row-onnow .rail');
   if (on) watchEpg(on, on, '.ncard', 4, (el, it) => { const t = document.createElement('div'); t.innerHTML = nowCardHTML(it); el.innerHTML = t.firstElementChild.innerHTML; });
 
@@ -3709,8 +3776,9 @@ function renderLive(m) {
       <div class="chan-list" id="chanList"><div id="chanItems"></div><div class="sentinel" id="chanSent"></div></div>
     </section>
     <section class="dock">
-      ${TV_PLAYER ? '' : `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute · type a number to jump</small></div></div>`}
-      <div id="dockInfo">${TV_PLAYER ? `<div class="dock-hint">${I.tv}<p>Choose a channel</p><small>What’s on now and next shows here. Type a channel number to jump straight to it.</small></div>` : ''}</div>
+      ${!DOCK_VIDEO ? '' : IS_LG ? `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>${tr('Stop on a channel to watch it here')}</p><small>${tr('OK: full screen · Back: back to the list')}</small></div></div>`
+        : `<div class="dock-video" id="dockVideo"><div class="dock-empty">${I.tv}<p>Pick a channel to start watching</p><small>↑ ↓ switch channels · F fullscreen · M mute · type a number to jump</small></div></div>`}
+      <div id="dockInfo">${!DOCK_VIDEO ? `<div class="dock-hint">${I.tv}<p>Choose a channel</p><small>What’s on now and next shows here. Type a channel number to jump straight to it.</small></div>` : ''}</div>
     </section></div>`;
   $('#chanFilter').addEventListener('input', debounce(fillChannels, 120));
   // remote / keyboard: show the guide for the channel you move to, without playing it
@@ -3718,11 +3786,29 @@ function renderLive(m) {
     const b = e.target.closest && e.target.closest('.chan'); if (!b || !document.contains(b)) return;
     const it = LIB.byKey.get(b.dataset.key); if (it && $('#dockInfo') && $('#dockInfo').dataset.key !== b.dataset.key) renderDockInfo(it, true);
   }, 260));
+  // the LG TV: stop on a channel for a second and it plays beside the list (each start takes the TV a moment, and
+  // providers don't like a stream opened for every channel you pass)
+  if (IS_LG) $('#chanItems').addEventListener('focusin', e => {
+    const b = e.target.closest && e.target.closest('.chan'); clearTimeout(R.pvT); if (!b) return;
+    R.pvT = setTimeout(() => {
+      if (document.activeElement !== b || R.view !== 'live' || R.q || $('.modal-wrap') || Panel.isOpen() || Player.isOverlay()) return;
+      if (R.curLiveKey === b.dataset.key && Player.isDocked()) return;
+      const it = LIB.byKey.get(b.dataset.key); if (it) selectChannel(it, true);
+    }, 1000);
+  });
   fillChannels();
   const st = R.state.live, pending = st.pending; st.pending = null;
   if (pending) selectChannel(pending);
-  else if (R.curLiveKey && TV_PLAYER) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
+  else if (R.curLiveKey && !DOCK_VIDEO) { const it = LIB.byKey.get(R.curLiveKey); if (it) renderDockInfo(it); }
 }
+let leftKey = false;   // (only Left with the remote or keyboard: a click on a channel goes to that channel)
+document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { leftKey = true; setTimeout(() => { leftKey = false; }); } }, true);
+document.addEventListener('focusin', e => {
+  const t = e.target.closest && e.target.closest('#chanItems .chan'), from = e.relatedTarget;
+  if (!leftKey || !t || !from || !from.closest || !from.closest('.dock')) return;
+  const key = ($('#dockInfo') || {}).dataset ? $('#dockInfo').dataset.key : '', own = key && $$('#chanItems .chan').find(b => b.dataset.key === key);
+  if (own && own !== t) { e.stopImmediatePropagation(); own.focus({ preventScroll: true }); own.scrollIntoView({ block: 'nearest' }); }
+}, true);
 function chanEpgHTML(it) {
   if (LIB.mode !== 'api' || !Feat.on('guide')) return '';
   const d = EPG.peek(it.id); if (!d) return '<i class="cn-wait"></i>';
@@ -3735,7 +3821,7 @@ const sepName = it => (it.name || '').replace(/[#=*~_\-•●★▬|]+/g, ' ').r
 function chanHTML(it, i) {
   if (isSepChannel(it)) return `<div class="chan-sep" role="heading" aria-level="3">${esc(sepName(it)) || '—'}</div>`;
   const key = 'live:' + it.id, fav = Fav.has(key);
-  const initials = esc((it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+  const initials = esc((it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
   return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${(R.livePos && R.livePos.get(it)) || it.num || i + 1}</span>`
     + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
     + (it.versions && it.versions.length > 1 ? `<span class="cvers" data-act="chan-vers" data-key="${esc(key)}" role="button" title="${esc(tr('Versions'))}">${it.versions.length}</span>` : '')
@@ -3782,21 +3868,23 @@ function playLive(it) {
   if (R.view === 'live' && !R.q) { st.pending = null; refreshCatBar('live', 'live'); fillChannels(); selectChannel(it); }
   else go('live');
 }
-function selectChannel(it) {
+function selectChannel(it, quiet) {   // quiet: the LG TV's small player, while you stay in the list
   const key = 'live:' + it.id;
+  if (IS_LG && !quiet && R.curLiveKey === key && Player.isDocked()) { Player.expand(); return; }   // already playing beside the list: full screen
   if (R.curLiveKey && R.curLiveKey !== key) R.prevLiveKey = R.curLiveKey;
   R.curLiveKey = key;
   $$('#chanItems .chan.active').forEach(b => b.classList.remove('active'));
   const btn = $$('#chanItems .chan').find(b => b.dataset.key === key);
-  if (btn) { btn.classList.add('active'); btn.scrollIntoView({ block: 'nearest' }); }
+  if (btn) { btn.classList.add('active'); if (!quiet) btn.scrollIntoView({ block: 'nearest' }); }
   const pv = verStart(it, 'live'), urls = liveUrls(pv);
   Player.open({
-    kind: 'live', dock: true, title: pv.name, sub: catName('live', it.cat),
+    kind: 'live', dock: true, quiet: !!quiet, title: pv.name, sub: catName('live', it.cat),
     url: urls[0].url, ext: urls[0].ext, alts: urls.slice(1), vers: verList(pv, 'live'),
     hist: { key, k: 'live', id: it.id, name: it.name, logo: it.logo },
     onNext: () => stepChannel(1), onPrev: () => stepChannel(-1),
     shiftFrom: pv.arc && LIB.mode === 'api' ? at => shiftLive(pv, at) : null
   });
+  if (IS_LG && !quiet) Player.expand();
   renderDockInfo(it);
 }
 // carry on from a moment in the past, through the provider's catch-up; Back (or Back to live) returns to the channel
@@ -3831,16 +3919,43 @@ async function loadEpg(it) {
   if (!Feat.on('guide')) { el.innerHTML = ''; return; }
   if (LIB.mode !== 'api') { el.innerHTML = ''; return; }
   if (!EPG.peek(it.id)) el.innerHTML = '<div class="skel" style="height:92px"></div><div class="skel" style="height:92px"></div>';
-  const d = await EPG.get(it.id, 6);
-  const box = $('#dockInfo');
-  if (!$('#epg') || !box || box.dataset.key !== 'live:' + it.id) return;
-  const { cur, next, later } = nowNext(d);
-  if (!cur && !next) { $('#epg').innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.')}` : ''}</div>`; return; }
-  const item = (x, lbl, cls) => `<div class="epg-item ${cls}"><div class="lbl">${lbl}</div><h4 title="${esc(x.title)}">${esc(x.title || 'Untitled')}</h4><div class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</div>`
-    + (cls === 'now' ? `<div class="epg-bar"><i style="width:${progPct(x)}%"></i></div>` : '') + (x.desc ? `<p>${esc(x.desc)}</p>` : '') + '</div>';
+  const still = () => { const box = $('#dockInfo'); return !!$('#epg') && !!box && box.dataset.key === 'live:' + it.id; };
+  await EPG.get(it.id, 6);
+  if (!still()) return;
+  drawEpg(it);
+  // then the rest of the day and tomorrow (and, on a channel you can watch again, what was on earlier)
+  const more = () => { if (still() && !$('#epg').contains(document.activeElement)) drawEpg(it); };
+  EPG.get(it.id, 40).then(more);
+  if (it.arc) EPG.fullGet(it.id).then(more).catch(() => {});
+}
+/* what's on now and next, then the channel's later programmes to move down through (a heading where a new day
+   starts), and on a channel with catch-up its earlier ones, to watch again */
+function drawEpg(it) {
+  const el = $('#epg'); if (!el) return;
+  const d = progList(it.id), now = nowMs(), { cur, next } = nowNext(d), at = x => d.indexOf(x);
+  if (!cur && !next) { el.innerHTML = `<div class="epg-none">${tr('No programme guide for this channel.')}${!Xmltv.on() && Feat.on('guide') ? ` ${tr('None of its versions has one from your provider. You can add a guide of your own (XMLTV) in Settings → Live TV and guide; StreamMe doesn’t provide one.')}` : ''}</div>`; return; }
+  const key = 'live:' + it.id;
+  const card = (x, lbl, cls) => `<button class="epg-item ${cls}" ${cls === 'now' ? `data-act="chan" data-key="${esc(key)}"` : `data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"`}><span class="lbl">${lbl}</span><span class="h4" title="${esc(x.title)}">${esc(x.title || 'Untitled')}</span><span class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</span>`
+    + (cls === 'now' ? `<span class="epg-bar"><i style="width:${progPct(x)}%"></i></span>` : '') + (x.desc ? `<span class="p">${esc(x.desc)}</span>` : '') + '</button>';
+  const rem = x => Feat.on('reminders') && Reminders.has(it.id, x.start) ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '';
+  const row = (x, cls = '') => `<button class="epg-row${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"><span class="tm">${fmtClock(x.start)}</span><span class="t">${esc(x.title || tr('Untitled'))}</span>${rem(x)}</button>`;
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
-  $('#epg').innerHTML = (cur ? item(cur, 'NOW', 'now') : '') + (next ? item(next, 'NEXT', 'next') : '')
-    + (later.length ? `<div class="epg-later"><div class="lbl">LATER</div>${later.slice(0, 4).map(x => `<div><span class="tm">${fmtClock(x.start)}</span>${esc(x.title || 'Untitled')}</div>`).join('')}</div>` : '');
+  const later = d.filter(x => x.start >= (next ? next.end : now) && x.start > now).slice(0, 40);
+  const earlier = it.arc ? d.filter(x => x.end <= now && x.end > now - 18 * 3600e3).slice(-24) : [];
+  let h = '';
+  // (a button and a hidden list, not <details>: a current Chromium still lays out a closed one, and the remote would land in it)
+  if (earlier.length) h += `<div class="epg-earlier"><button class="epg-more" data-act="epg-earlier" aria-expanded="false">${I.clock} ${tr('Earlier')} <span class="muted">${tr('watch again')} · ${earlier.length}</span></button><div class="epg-rows hidden">${earlier.map(x => row(x, ' past')).join('')}</div></div>`;
+  h += (cur ? card(cur, tr('NOW'), 'now') : '') + (next ? card(next, tr('NEXT'), 'next') : '');
+  if (later.length) {
+    let day = new Date(now).toDateString(), rows = '';
+    for (const x of later) {
+      const dd = new Date(x.start).toDateString();
+      if (dd !== day) { day = dd; rows += `<div class="epg-day">${esc(dayLabel(x.start))}</div>`; }
+      rows += row(x);
+    }
+    h += `<div class="epg-later"><div class="lbl">${tr('LATER')}</div><div class="epg-rows">${rows}</div></div>`;
+  }
+  el.innerHTML = h;
 }
 
 /* ---------- TV Guide ---------- */
@@ -3956,7 +4071,7 @@ function renderMyList(m) {
 
 /* ---------- Search ---------- */
 /* spaces and dashes don't count: "tv4" finds TV4 and TV 4, "spiderman" finds Spider-Man */
-const compact = t => String(t || '').replace(/[^\p{L}\p{N}]+/gu, '');
+const compact = t => String(t || '').replace(NOT_LN_RUN, '');
 const looseHit = (it, terms, qc) => { for (const t of terms) if (!it._s.includes(t)) return qc.length >= 2 && (it._sc || (it._sc = compact(it._s))).includes(qc); return true; };
 function renderSearch(m) {
   const terms = norm(R.q).split(/\s+/).filter(Boolean), t0 = terms[0] || '', qc = compact(terms.join(''));
@@ -4052,7 +4167,6 @@ const FEATS = [
   { id: 'countries', sec: 'live', name: 'Channel countries', desc: 'Only channels from the countries you chose are shown.', re: true },
   { id: 'chanLists', sec: 'live', name: 'Your channel lists', desc: 'Lists of your own, like Sport or News, next to Favorites.' },
   { id: 'numKeys', sec: 'live', name: 'Jump by channel number', desc: 'Type a channel number with the remote or the keyboard to go straight to it.' },
-  { id: 'tonight', beta: true, sec: 'live', name: 'Tonight on your channels', desc: 'What’s on this evening on your favourite and recent channels, as a page and a row on Home.', needs: 'guide' },
   // films and series
   { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
     get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
@@ -4064,7 +4178,7 @@ const FEATS = [
   // Home and search
   { id: 'hero', sec: 'home', name: 'Featured banner', desc: 'Large pictures of films and series at the top of Home.',
     get: () => !S.acct || HomeRows.get().banner, set: v => { const h = HomeRows.get(); h.banner = v; HomeRows.set(h); } },
-  { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
+  { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.' + (IS_LG ? ' Off at first on an LG TV, where it makes moving around slower.' : ''), avail: () => window.innerWidth > 640, def: () => !IS_LG },
   { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
   { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
   { id: 'guideSearch', sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
@@ -4100,7 +4214,7 @@ const FEAT_SHOW = {
   moreLike: () => { const it = (LIB.movieU || []).find(x => x.logo && Genres.get(x)) || (LIB.movieU || [])[0]; if (it) openMovie(it); },
   newEps: () => go('mylist'), hero: () => go('home'), focusBg: () => go('home'), surprise: () => surprise(''),
   voice: () => { go('home'); setTimeout(() => { const q = $('#q'); q && q.focus(); }, 300); }, downloads: () => go('downloads'),
-  tvSetup: () => isTvUi() ? TvSetup.open() : TvSetup.send(), devRenew: () => Panel.open('set:app'), updates: () => checkUpdate(true), tonight: () => go('tonight'), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
+  tvSetup: () => isTvUi() ? TvSetup.open() : TvSetup.send(), devRenew: () => Panel.open('set:app'), updates: () => checkUpdate(true), guideSearch: () => { go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 300); }
 };
 const Feat = (() => {
   const by = new Map(FEATS.map(f => [f.id, f]));
@@ -4224,15 +4338,9 @@ const Tips = {
   reset() { store.del('tips'); }
 };
 /* =====================================================================
-   TONIGHT — what's on this evening on your channels (a page and a row on Home)
+   YOUR CHANNELS — the ones a search of the TV guide looks through, and a programme as a row
    ===================================================================== */
-const Tonight = {
-  win() {
-    const d = new Date(nowMs()); d.setHours(20, 0, 0, 0);
-    let from = d.getTime(), to = from + 3.5 * 3600e3, label = 'Tonight';
-    if (nowMs() >= to - 30 * 60e3) { from += 864e5; to += 864e5; label = 'Tomorrow evening'; }
-    return { from, to, label };
-  },
+const MyChans = {
   chans(n = 40) {   // your channels: Favorites, your lists and the ones you watched, then the first of the list
     const out = [], seen = new Set();
     const add = it => { if (it && itemVisible(it) && !isSepChannel(it) && !seen.has(String(it.id))) { seen.add(String(it.id)); out.push(it); } };
@@ -4243,73 +4351,17 @@ const Tonight = {
     if (out.length < 12) (R.liveList && R.liveList.length ? R.liveList : LIB.live).slice(0, 60).forEach(add);
     return { list: out.slice(0, n), mine };
   },
-  _tok: 0,
-  async load(progress, n = 40) {
-    const tok = ++this._tok, { from, to } = this.win(), now = nowMs(), { list } = this.chans(n);
-    const hits = [];
-    for (let i = 0; i < list.length; i += 8) {
-      await Promise.all(list.slice(i, i + 8).map(it => EPG.get(it.id, 30)));
-      if (tok !== this._tok) return null;
-      progress && progress(Math.min(list.length, i + 8), list.length);
-    }
-    for (const it of list) {
-      progList(it.id).forEach((x, i) => {
-        const inWin = x.start >= from && x.start < to, onNow = now >= from && now < to && x.start <= now && x.end > now;
-        if (inWin || onNow) hits.push({ it, x, i });
-      });
-    }
-    return hits.sort((a, b) => a.x.start - b.x.start || list.indexOf(a.it) - list.indexOf(b.it));
-  },
   rowHTML(h, withDay) {
     const now = nowMs(), on = h.x.start <= now && h.x.end > now, rem = Feat.on('reminders') && Reminders.has(h.it.id, h.x.start);
     const day = withDay && new Date(h.x.start).toDateString() !== new Date(now).toDateString() ? `<small>${esc(dayLabel(h.x.start))}</small>` : '';
-    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
+    const initials = esc((h.it.name || '?').replace(LEAD_NOT_LN, '').slice(0, 2) || '?');
     return `<button class="tn-row" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}"><span class="tm">${on ? `<b class="live-dot">${tr('NOW')}</b>` : day + fmtClock(h.x.start)}</span>`
       + `<span class="tn-logo">${h.it.logo ? imgTag(h.it.logo) : `<i>${initials}</i>`}</span><span class="tn-t"><b>${esc(h.x.title || tr('Untitled'))}</b><span class="muted">${esc(h.it.name)} · ${Math.round((h.x.end - h.x.start) / 60e3)} min</span></span>`
       + (rem ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '') + `</button>`;
-  },
-  cardHTML(h) {
-    const now = nowMs(), on = h.x.start <= now && h.x.end > now;
-    const initials = esc((h.it.name || '?').replace(/^[^\p{L}\p{N}]+/u, '').slice(0, 2) || '?');
-    return `<div class="card ncard tcard" tabindex="0" data-act="gprog" data-sid="${esc(h.it.id)}" data-i="${h.i}" title="${esc(h.x.title || '')}">`
-      + `<div class="art"><div class="nlogo">${h.it.logo ? imgTag(h.it.logo) : `<span>${initials}</span>`}</div><span class="${on ? 'live-dot' : 'tn-time'}">${on ? tr('NOW') : fmtClock(h.x.start)}</span></div>`
-      + `<div class="t">${esc(h.x.title || tr('Untitled'))}</div><div class="s">${esc(h.it.name)}</div></div>`;
-  },
-  fillRow() {   // only once the row comes near the screen, so Home doesn't ask for guides it may never show
-    const box = $('#row-tonight'); if (!box || !Feat.on('tonight') || LIB.mode !== 'api') return;
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); this._fill(box); } }, { rootMargin: '300px 0px' });
-    io.observe(box); OBS.push(io);
-  },
-  async _fill(box) {
-    const hits = await this.load(null, 24); if (!hits || !box.isConnected) return;
-    const per = new Map(), pick = [];
-    for (const h of hits) { const n = per.get(h.it.id) || 0; if (n < 2) { per.set(h.it.id, n + 1); pick.push(h); } if (pick.length >= 16) break; }
-    if (!pick.length) { box.innerHTML = ''; return; }
-    const w = this.win();
-    box.innerHTML = rowHTML(tr(w.label === 'Tonight' ? 'Tonight on your channels' : 'Tomorrow evening on your channels'), pick.map(h => this.cardHTML(h)).join(''), { view: 'tonight', k: '', cat: '' }, '', I.moon);
   }
 };
 function ltTabsHTML(v) {
-  return `<div class="lt-tabs"><a href="#live"${v === 'live' ? ' class="active"' : ''}>Channels</a><a href="#guide"${v === 'guide' ? ' class="active"' : ''}>TV Guide</a><a href="#tonight"${v === 'tonight' ? ' class="active"' : ''}>Tonight</a></div>`;
-}
-async function renderTonight(m) {
-  const w = Tonight.win(), { list, mine } = Tonight.chans();
-  m.innerHTML = `<div class="page tonight-page">${ltTabsHTML('tonight')}<h2 class="page-title">${w.label} <span class="muted tn-win">${fmtClock(w.from)}–${fmtClock(w.to)}</span></h2>`
-    + `<p class="muted tn-sub">${mine ? tr('On your favourite and recent channels.') : tr('Add channels to Favorites to see what’s on them tonight. Until then, here are the first channels in your list.')}</p>`
-    + `<div id="tnList"><p class="muted">${tr('Looking through your channels…')}</p></div></div>`;
-  if (LIB.mode !== 'api' || !list.length) { $('#tnList').innerHTML = `<div class="empty">${I.moon}<p>${tr('The TV guide needs your provider’s login.')}</p></div>`; return; }
-  const hits = await Tonight.load((d, t) => { const b = $('#tnList p'); if (b) b.textContent = `${tr('Looking through your channels…')} ${d}/${t}`; });
-  const box = $('#tnList'); if (!hits || !box || R.view !== 'tonight') return;
-  if (!hits.length) { box.innerHTML = `<div class="empty">${I.moon}<p>${tr('Nothing listed for this evening yet.')}</p><small>${tr('The guide usually fills in during the day.')}</small></div>`; return; }
-  let html = '', hour = -1;
-  for (const h of hits) {
-    const hh = new Date(Math.max(h.x.start, w.from)).getHours();
-    if (hh !== hour) { hour = hh; html += `<h3 class="tn-hour">${fmtClock(new Date(Math.max(h.x.start, w.from)).setMinutes(0, 0, 0))}</h3>`; }
-    html += Tonight.rowHTML(h);
-  }
-  box.innerHTML = `<div class="tn-list">${html}</div>`;
-  const a = document.activeElement;   // with a remote: start on the first programme
-  if (document.documentElement.classList.contains('kbd') && (!a || a === document.body || !document.contains(a))) { const f = $('.tn-row', box); if (f) f.focus({ preventScroll: true }); }
+  return `<div class="lt-tabs"><a href="#live"${v === 'live' ? ' class="active"' : ''}>Channels</a><a href="#guide"${v === 'guide' ? ' class="active"' : ''}>TV Guide</a></div>`;
 }
 
 /* =====================================================================
@@ -4320,7 +4372,7 @@ async function searchGuide(q) {
   const box = $('#qGuide'); if (!box) return;
   const terms = norm(q).trim().split(/\s+/).filter(t => t.length > 1), tok = ++_qgTok;
   if (!terms.length || norm(q).trim().length < 3) { box.innerHTML = ''; return; }
-  const { list } = Tonight.chans(120), now = nowMs(), hits = [];
+  const { list } = MyChans.chans(120), now = nowMs(), hits = [];
   box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')}</h3></div><p class="muted">${tr('Looking through the TV guide…')}</p>`;
   for (let i = 0; i < list.length; i += 20) {
     await Promise.all(list.slice(i, i + 20).map(it => EPG.get(it.id, 24)));
@@ -4331,7 +4383,7 @@ async function searchGuide(q) {
   hits.sort((a, b) => (a.x.end <= now) - (b.x.end <= now) || a.x.start - b.x.start);
   if (!hits.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')} <span class="muted">${fmtNum(hits.length)}</span></h3>${Feat.on('guide') ? `<button class="more" data-act="gs-full" data-q="${esc(q)}">${tr('Search the whole TV guide')} ›</button>` : ''}</div>`
-    + `<div class="tn-list q-guide">${hits.slice(0, 12).map(h => Tonight.rowHTML(h, true)).join('')}</div>`;
+    + `<div class="tn-list q-guide">${hits.slice(0, 12).map(h => MyChans.rowHTML(h, true)).join('')}</div>`;
 }
 
 /* =====================================================================
@@ -4546,7 +4598,7 @@ const NoGuideHint = {
     this.n.add(String(sid)); if (this.n.size >= 5) setTimeout(() => this.show(), 1200);
   },
   show() {
-    if (store.get('xmHint:' + S.acct, 0) || $('.tip-card') || $('.modal-wrap') || Panel.isOpen() || Player.isActive() || !['live', 'guide', 'tonight'].includes(R.view)) return;
+    if (store.get('xmHint:' + S.acct, 0) || $('.tip-card') || $('.modal-wrap') || Panel.isOpen() || Player.isActive() || !['live', 'guide'].includes(R.view)) return;
     store.set('xmHint:' + S.acct, Date.now());
     const txt = tr('Some of your channels have no guide from your provider. You can add a guide of your own (XMLTV) as a backup. StreamMe doesn’t provide one: the address comes from your provider or another source you trust.');
     if (isTvUi()) {   // on a TV: a small question, so the remote's focus doesn't jump to a card
@@ -5154,7 +5206,9 @@ const GenreLearn = {
     if (!LIB || LIB.mode !== 'api' || this.stopped) return;
     while (this.active < (this.fast ? 2 : 1)) {
       if (!this.q.length) { if (!this.active) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); if (this.done) this.learned(true); } return; }
-      if (document.hidden || Player.isActive()) { if (!this._w) this._w = setTimeout(() => { this._w = 0; this.pump(); }, 5000); return; }
+      // an LG TV has little to spare: there it also waits while you're moving around (unless you asked for a filter just now)
+      const busy = IS_LG && !this.fast && Date.now() - (R.inputAt || 0) < 6000;
+      if (document.hidden || Player.isActive() || busy) { if (!this._w) this._w = setTimeout(() => { this._w = 0; this.pump(); }, busy ? 3000 : 5000); return; }
       const it = this.q.shift();
       if (Facts.get(it) != null || !LIB.byKey.get('movie:' + it.id)) continue;
       this.active++;
@@ -5164,7 +5218,7 @@ const GenreLearn = {
         const i = r.info || {};
         Facts.set(it, Array.isArray(i) ? {} : i); this.fails = 0;
         if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
-        const min = this.fast ? 300 : 900;
+        const min = this.fast ? 300 : IS_LG ? 2500 : 900;
         this.gap = Date.now() - t0 > 4000 ? Math.min(this.gap * 2, 8000) : Math.max(min, Math.round(this.gap * .8));
       }).catch(() => {
         this.fails++; this.gap = Math.min(this.gap * 2, 15000);
@@ -5233,12 +5287,12 @@ const People = {
   find(t) {
     const ix = this.index(), words = t.trim().split(' ');
     for (const n of [3, 2]) for (let i = 0; i + n <= words.length; i++) { const name = words.slice(i, i + n).join(' '); if ((ix.get(name) || 0) >= 1) return { name, said: name }; }
-    const m = t.match(/\b(?:by|with|starring|featuring|directed by)\s+([\p{L}'-]{4,})\b|\b([\p{L}'-]{4,})(?:'s)?\s+(?:films?|movies?|series)\b/u);
+    const m = t.match(this._rx || (this._rx = new RegExp("\\b(?:by|with|starring|featuring|directed by)\\s+([" + LN + "'-]{4,})\\b|\\b([" + LN + "'-]{4,})(?:'s)?\\s+(?:films?|movies?|series)\\b")));
     const w = m && (m[1] || m[2]), s = w && this._sur.get(w);
     if (s && s[1] >= 3 && s[1] >= s[2] * .7) return { name: s[0], said: w };
     return null;
   },
-  pretty: n => n.replace(/\b\p{L}/gu, c => c.toUpperCase())
+  pretty: n => capWords(n)
 };
 
 /* ---------- collections: films of the same franchise ("Alien", "Alien 2: Aliens", "Alien: Covenant"…) ---------- */
@@ -5563,7 +5617,7 @@ const Ask = {
   fresh() { return { kind: null, genres: [], not: [], from: 0, to: 0, lang: '', langName: '', min: 0, like: null, sort: '', unseen: false, page: 0, people: [], len: '', about: [] }; },
   parse(text, prev) {
     const Y = new Date().getFullYear();
-    let t = ' ' + norm(String(text || '').replace(/[’`]/g, "'")).replace(/[^\p{L}\p{N}'+.\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    let t = ' ' + norm(String(text || '').replace(/[’`]/g, "'")).replace(new RegExp("[^" + LN + "'+.\\s-]", 'g'), ' ').replace(/\s+/g, ' ').trim() + ' ';
     const words = t.trim().split(' ').filter(Boolean);
     const follow = !!prev && (/^ (only|just|and|but|also|more|less|newer|older|something else|another|other|not|no|without|in|from|with|make it|what about|how about|rather|instead|now)\b/.test(t) || words.length <= 3);
     const q = follow ? Object.assign(this.fresh(), JSON.parse(JSON.stringify(Object.assign({}, prev, { like: null }))), { like: prev.like }) : this.fresh();
@@ -5673,7 +5727,7 @@ const Ask = {
   },
   // every word in the title, the story, or the names (a little stemming: "sharks" finds "shark")
   mentions(x, words) {
-    const f = Facts.get(x) || {}, txt = ' ' + norm(`${x.name} ${f.p || x.plot || ''} ${f.d || ''} ${f.c || ''}`).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+    const f = Facts.get(x) || {}, txt = ' ' + norm(`${x.name} ${f.p || x.plot || ''} ${f.d || ''} ${f.c || ''}`).replace(NOT_LN_RUN, ' ') + ' ';
     return words.every(w => { const st = w.replace(/(ies)$/, 'y').replace(/(es|s)$/, ''); return txt.includes(' ' + st) || txt.includes(' ' + w); });
   },
   // titles like this one: the same genres first (its own, or else its category's), then the same director, the
@@ -5829,8 +5883,8 @@ function topRatedRows() {
 function peopleOf(it, info) {
   const raw = [...(it.versions || [it]).flatMap(v => (v.kw || []).flatMap(x => String(x).split(','))), ...String((info && info.director) || '').split(',').slice(0, 1),
     ...listOf((info && (info.cast || info.actors)) || vf(it, 'cast') || '').flatMap(x => String(x).split(','))];
-  return [...new Set(raw.map(x => x.trim()).filter(x => /^[\p{L}.' -]{4,40}$/u.test(x) && x.split(' ').length >= 2 && x.split(' ').length <= 4 && !/^(oscar winner|broadway musical)$/i.test(x)))]
-    .map(x => x.toLowerCase().replace(/\b\p{L}/gu, c => c.toUpperCase())).slice(0, 4);
+  return [...new Set(raw.map(x => x.trim()).filter(x => new RegExp("^[" + LN + ".' -]{4,40}$").test(x) && x.split(' ').length >= 2 && x.split(' ').length <= 4 && !/^(oscar winner|broadway musical)$/i.test(x)))]
+    .map(x => capWords(x.toLowerCase())).slice(0, 4);
 }
 function peopleRowsHTML(it, info) {
   let html = '', used = new Set((it.versions || [it]).map(v => v.id));
@@ -5914,7 +5968,7 @@ function fuzzyMatch(list, terms) {
   if (!longT.length) return [];
   const out = [];
   for (const it of list) {
-    const words = it._w || (it._w = norm(it.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+    const words = it._w || (it._w = norm(it.name).split(NOT_LN_RUN).filter(Boolean));
     let ok = true;
     for (const t of terms) {
       if (t.length < 4) { if (!it._s.includes(t)) { ok = false; break; } continue; }
@@ -6276,7 +6330,7 @@ async function connectionProblem() {
 
 /* ---------- text size (TV screens, sofa distance) ---------- */
 const UI_SCALE = { s: .9, m: 1, l: 1.15, xl: 1.3 };
-const uiScaleKey = () => prefs().uiScale || (IS_LG ? 'l' : 'm');   // an LG TV starts one size up
+const uiScaleKey = () => prefs().uiScale || (IS_LG ? 's' : 'm');   // an LG TV starts at Small: its screen is already scaled up for the distance
 // LG: the app runs at the TV's full 1920×1080 for sharp text; everything is drawn 1.5× so it has the same layout as at 1280×720
 const LG_BASE = IS_LG ? Math.max(1, Math.round(window.innerWidth / 1280 * 100) / 100) : 1;
 function applyUiScale() {
@@ -6607,7 +6661,7 @@ function diagText() {
   L.push(`App: ${IS_LG ? 'StreamMe for LG ' + appVersionName() + ' · ' + navigator.userAgent.replace(/.*(Web0S|webOS)/i, '$1').slice(0, 60) : window.ReelboxApp ? 'StreamMe ' + appVersionName() : nat.app || 'web page'} · library format ${LIB_V}`);
   if (nat.device) L.push(`Device: ${nat.device} · Android ${nat.android} (SDK ${nat.sdk}) · WebView ${nat.webview || '?'}`);
   else L.push(`Browser: ${navigator.userAgent}`);
-  L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${p.uiScale || 'm'} (${z})`);
+  L.push(`Screen: ${mode} · ${innerWidth}×${innerHeight} · pixel ratio ${devicePixelRatio} · text size ${uiScaleKey()} (${z})`);
   L.push(`Network: ${nat.network || (navigator.connection && navigator.connection.type) || '?'}${DataSaver.metered() ? ' (mobile data)' : ''} · data saver ${DataSaver.enabled() ? 'on' : 'off'}${nat.freeMB != null ? ` · free space ${nat.freeMB} MB` : ''}${nat.notifications != null ? ` · notifications ${nat.notifications ? 'on' : 'off'}` : ''}`);
   if (LIB) {
     L.push(`Account: ${ui.status || '?'} · expires ${ui.exp_date ? fmtDate(ui.exp_date) : '?'} · connections ${ui.active_cons ?? '?'}/${ui.max_connections ?? '?'} · ${S.fileMode ? 'playlist file' : LIB.mode}${store.get('secure:' + S.acct, '') ? ' · secure' : ''} · backups ${(S.settings.backups || []).length} · clock offset ${Math.round((S.skew || 0) / 1000)} s`);
@@ -6739,12 +6793,30 @@ async function fillStorage(root) {
    PROFILE & SETTINGS PANEL — slides up from the bottom on phones, in from the right everywhere else
    ===================================================================== */
 const Panel = (() => {
-  let view = 'main', lastFocus = null;
+  let view = 'main', lastFocus = null, tvSec = 'player', secT = 0, fromMain = false;   // (Settings opened from the profile panel)
   const wrap = () => $('#panelWrap'), box = () => $('#panel');
   const isOpen = () => !!wrap() && !wrap().classList.contains('hidden');
   const secOf = v => v.startsWith('set:') ? v.slice(4) : '';
+  // a TV: Settings fills the screen, its sections on the left and the one you're in on the right
+  const tvFull = () => isTvUi() && (view === 'settings' || !!secOf(view));
+  const tvMain = () => $('#tvsMain', box());
+  function drawTv(keepScroll) {
+    const b = box();
+    if (!$('.tvs-nav', b)) {
+      b.innerHTML = `<div class="tvs-nav"><h2>${esc(tr('Settings'))}</h2><div class="set-secs">${SET_SECS.map(([id, name, ic]) => `<button class="set-sec" data-act="set-sec" data-sec="${id}">${I[ic] || ''}<span class="sw-t"><b>${esc(tr(name))}</b></span></button>`).join('')}</div>`
+        + `<p class="muted tvs-hint">${esc(tr('Back closes Settings'))}</p></div><div class="tvs-main" id="tvsMain"></div>`;
+      keepScroll = false;
+    }
+    const mEl = tvMain(), st = mEl.scrollTop, a = document.activeElement, was = a && mEl.contains(a) ? focusKey(a) : '';
+    mEl.innerHTML = `<h2 class="tvs-title">${esc(tr(secName(tvSec)))}</h2>` + settingsHTML(tvSec);
+    bindSettings(mEl); mEl.scrollTop = keepScroll ? st : 0;
+    $$('.tvs-nav .set-sec', b).forEach(x => x.classList.toggle('on', x.dataset.sec === tvSec));
+    if (was) { const f = $$(FOCUS_SEL, mEl).find(x => focusKey(x) === was); if (f) f.focus({ preventScroll: true }); }   // the same control as before the redraw
+  }
   function draw(keepScroll) {
     const b = box(), st = b.scrollTop, sec = secOf(view), set = view === 'settings' || !!sec;
+    const full = tvFull(); wrap().classList.toggle('tvfull', full); b.classList.toggle('tvset', full);
+    if (full) { if (sec) tvSec = sec; drawTv(keepScroll); return; }
     const head = set
       ? `<div class="pnl-head"><button class="icon-btn" data-act="panel-back" title="Back">${I.back}</button><h2>${esc(tr(sec ? secName(sec) : 'Settings'))}</h2><button class="icon-btn" data-act="panel-close" title="Close">${I.x}</button></div>`
       : `<div class="pnl-head"><h2>Profile</h2><button class="icon-btn" data-act="panel-close" title="Close">${I.x}</button></div>`;
@@ -6754,11 +6826,13 @@ const Panel = (() => {
   }
   function focusFirst(sel) {
     if (!document.documentElement.classList.contains('kbd')) return;
+    if (tvFull() && !sel) sel = secOf(view) ? '#tvsMain button:not([disabled]), #tvsMain input' : '.tvs-nav .set-sec.on';
     setTimeout(() => { const f = (sel && box().querySelector(sel)) || [...box().querySelectorAll('button:not([disabled]), input, a[href], textarea')].find(x => x.offsetParent && !x.matches('[data-act=panel-close], [data-act=panel-back]')); f && f.focus({ preventScroll: true }); }, 60);
   }
   function open(v = 'main') {
     if ((v === 'settings' || v.startsWith('set:')) && kidsLocked()) { kidsUnlock().then(ok => ok && open(v)); return; }
-    if (!isOpen()) lastFocus = document.activeElement;
+    if (!isOpen()) { lastFocus = document.activeElement; fromMain = false; }
+    else if (view === 'main' && v !== 'main') fromMain = true;
     view = v; wrap().classList.remove('hidden'); document.body.classList.add('noscroll');
     const tc = $('.tip-card'); if (tc) tc.remove();
     const t = $('#tabMe'); if (t) t.classList.add('active');
@@ -6766,7 +6840,8 @@ const Panel = (() => {
   }
   function close() {
     if (!isOpen()) return;
-    wrap().classList.add('hidden'); box().innerHTML = ''; box().style.transform = '';
+    clearTimeout(secT);
+    wrap().classList.add('hidden'); wrap().classList.remove('tvfull'); box().classList.remove('tvset'); box().innerHTML = ''; box().style.transform = '';
     const t = $('#tabMe'); if (t) t.classList.remove('active');
     if (!$('.modal-wrap') && !Player.isOverlay()) document.body.classList.remove('noscroll');
     if (R.needRender) { R.needRender = false; render(); }
@@ -6774,6 +6849,12 @@ const Panel = (() => {
     lastFocus = null;
   }
   function back() {
+    if (tvFull()) {   // from the options back to the list of sections, from there out of Settings
+      const a = document.activeElement, on = $('.tvs-nav .set-sec.on', box());
+      if (a && tvMain() && tvMain().contains(a) && on) { on.focus({ preventScroll: true }); return; }
+      if (fromMain) { fromMain = false; view = 'main'; draw(); focusFirst('[data-act=settings]'); return; }   // back to the profile panel it came from
+      close(); return;
+    }
     const sec = secOf(view);
     if (sec) { view = 'settings'; draw(); focusFirst(`[data-sec="${sec}"]`); }
     else if (view === 'settings') { view = 'main'; draw(); focusFirst('[data-act=settings]'); }
@@ -6781,6 +6862,14 @@ const Panel = (() => {
   }
   function refresh() { if (isOpen()) draw(true); }
   function toggle() { isOpen() ? close() : open('main'); }
+  // a TV: moving down the sections shows each one on the right; coming back from the options lands on the one you were in
+  box().addEventListener('focusin', e => {
+    const t = e.target.closest && e.target.closest('.tvs-nav .set-sec'); if (!t || !tvFull()) return;
+    const on = $('.tvs-nav .set-sec.on', box());
+    if (on && t !== on && e.relatedTarget && tvMain() && tvMain().contains(e.relatedTarget)) { on.focus({ preventScroll: true }); return; }
+    clearTimeout(secT);
+    secT = setTimeout(() => { if (document.activeElement === t && t.dataset.sec !== tvSec) { tvSec = t.dataset.sec; view = 'set:' + tvSec; drawTv(); } }, 220);
+  });
   // tap outside closes; on phones you can also pull the sheet down
   {
     const w = wrap(), b = box();
@@ -6792,6 +6881,9 @@ const Panel = (() => {
   }
   return { open, close, back, refresh, toggle, isOpen, get view() { return view; } };
 })();
+const FOCUS_SEL = 'button, input, select, textarea, a[href], [tabindex="0"]';
+// which control this is, so it can be found again after its section is drawn anew
+const focusKey = el => [el.tagName, el.dataset.act || '', el.dataset.id || '', el.dataset.v || '', el.dataset.sec || '', el.id || '', el.name || '', el.value && el.type === 'radio' ? el.value : '', el.closest && el.closest('[data-pref]') ? el.closest('[data-pref]').dataset.pref : ''].join('|');
 function renderMenu() { Panel.open('main'); }
 function openSettings() { Panel.open('settings'); }
 const SET_SECS = [
@@ -6992,7 +7084,7 @@ const Player = (() => {
   }
   const m = v;   // the browser's own video player does all decoding
   let engine = '', menuItems = [];
-  let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0;   // switch version by itself: this attempt, picture yet, last movement
+  let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0, lastProg = 0;   // switch version by itself: this attempt, picture yet, last movement, last data in
   let cur = null, hls = null, mpg = null, token = 0, retries = 0, idleT = 0, lastSave = 0, nextT = 0, toastT = 0, drag = false, checked = false, hovering = false;
 
   v.volume = store.get('vol', 1); v.muted = store.get('muted', false);
@@ -7021,7 +7113,7 @@ const Player = (() => {
   }
   async function load(url, ext, opt = {}) {
     const tok = ++token;
-    tryAt = Date.now(); got = false; lastCT = -1; lastMove = tryAt;
+    tryAt = Date.now(); got = false; lastCT = -1; lastMove = tryAt; lastProg = 0;
     destroyEngines(); clearSrc(v);
     hideMsg(); spin.classList.remove('hidden'); big.classList.add('hidden'); checked = false;
     menu.classList.add('hidden'); q('[data-p=audio]').classList.add('hidden'); q('[data-p=subs]').classList.add('hidden');
@@ -7085,7 +7177,9 @@ const Player = (() => {
     if (ct !== lastCT) { lastCT = ct; lastMove = now; }
     if (!got) {
       if (!big.classList.contains('hidden')) { tryAt = now; return; }   // waiting for a press on Play (autoplay blocked)
-      if (now - tryAt > w.start) { tryAt = 0; switchVer('no picture'); }
+      // an LG TV's own player is slower to start, a film most of all: more time there, and more again while it's still loading
+      const wait = IS_LG ? w.start * (cur.kind === 'live' ? 1.5 : 2) : w.start;
+      if (now - tryAt > wait && !(IS_LG && now - lastProg < 3000 && now - tryAt < wait * 2.5)) { tryAt = 0; switchVer('no picture'); }
       return;
     }
     if (m.paused || m.seeking) { lastMove = now; return; }
@@ -7126,7 +7220,7 @@ const Player = (() => {
     if (cur.vers && cur.verTried && cur.verTried.size > 1) t[1] += ' ' + `Tried: ${[...cur.verTried].map(i => cur.vers[i].name).join(', ')}.`;
     q('.p-msg h3').textContent = tr(t[0]); q('.p-msg p').textContent = tr(t[1]);
     msg.classList.remove('hidden'); showControls();
-    if (IS_LG) { const b = q('.p-msg [data-p=retry]'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 50); }
+    if (IS_LG && el.classList.contains('overlay')) { const b = q('.p-msg [data-p=retry]'); if (b) setTimeout(() => b.focus({ preventScroll: true }), 50); }   // (not from the small player: you're in the list)
     const tk = token;
     if (kind === 'network') connectionProblem().then(why => { if (why && tk === token && !msg.classList.contains('hidden')) { q('.p-msg h3').textContent = 'Your account is busy'; q('.p-msg p').textContent = why; } });
   }
@@ -7143,6 +7237,22 @@ const Player = (() => {
       document.body.classList.add('noscroll');
     }
     el.classList.remove('hidden');
+  }
+  // the LG TV's small player beside the channel list: OK makes it fill the screen, Back puts it back
+  function expand() {
+    if (!cur || !el.classList.contains('docked')) return;
+    place(false); el.focus({ preventScroll: true }); showControls();
+    if (cur.hist) Hist.touch(cur.hist);
+    if (cur.kind === 'live') setTimeout(zapInfo, 30);
+  }
+  function shrink() {
+    if (!cur || !el.classList.contains('overlay') || !$('#dockVideo') || R.view !== 'live') return false;
+    menu.classList.add('hidden'); chans.classList.add('hidden');
+    place(true);
+    if (!$('.modal-wrap') && !Panel.isOpen()) document.body.classList.remove('noscroll');
+    const b = $('#chanItems .chan.active');
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+    return true;
   }
   /* live TV: the channel with what's on now and next for a moment, and the channel list inside the player */
   let zapT = 0;
@@ -7178,12 +7288,13 @@ const Player = (() => {
     const c = LIB.byKey.get(n.dataset.k); if (c && !EPG.peek(c.id)) EPG.get(c.id).then(x => { const nn = nowNext(x || []); const sm = n.querySelector('small'); if (sm && nn.cur) sm.textContent = nn.cur.title || ''; }).catch(() => {});
   }
   function open(o) {
+    const wasBig = !!cur && el.classList.contains('overlay');   // the LG TV: a channel changed in full screen stays full screen
     if (cur) { save(); clearInterval(nextT); }
     chans.classList.add('hidden');
     cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice(), verIdx: 0, verTried: new Set([0]) };
     const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
-    place(!!o.dock && !!$('#dockVideo'));   // no preview area (LG): full screen
+    place(!!o.dock && !!$('#dockVideo') && !(IS_LG && wasBig));   // no preview area: full screen
     el.classList.toggle('is-live', o.kind === 'live');
     q('.p-title b').textContent = o.title || '';
     q('.p-title span').textContent = o.sub || '';
@@ -7196,10 +7307,9 @@ const Player = (() => {
     skipBtn.classList.add('hidden'); liveBtn.classList.toggle('hidden', !o.onLive); creditsDone = false; unfade();
     if (o.skip && o.skip.tmdb) { const want = o.skip; IntroDB.get(want.tmdb, want.s, want.e).then(sg => { if (cur && cur.skip === want) cur.segs = sg; }); }
     fill.style.width = buf.style.width = '0%'; knob.style.left = '0%'; timeEl.textContent = '0:00 / 0:00';
-    if (o.hist) Hist.touch(o.hist);
+    if (o.hist && !o.quiet) Hist.touch(o.hist);   // (a channel you only stop on in the list isn't one you watched)
     updateVolUI(); updatePlayUI(); applyPic();
-    el.focus({ preventScroll: true });
-    showControls();
+    if (!o.quiet) { el.focus({ preventScroll: true }); showControls(); }   // (quiet: the LG TV's small player; you stay in the list)
     load(cur.curUrl, cur.curExt);
     q('[data-p=chans]').classList.toggle('hidden', !(o.kind === 'live' && Feat.on('zapList')));
     if (o.kind === 'live') setTimeout(zapInfo, 30);
@@ -7410,6 +7520,7 @@ const Player = (() => {
     on('seeking', () => cur && spin.classList.remove('hidden'));
     on('seeked', () => { if (m.readyState >= 3) spin.classList.add('hidden'); });
     on('canplaythrough', () => spin.classList.add('hidden'));
+    on('progress', () => { lastProg = Date.now(); });
     on('playing', () => { spin.classList.add('hidden'); big.classList.add('hidden'); hideMsg(); got = true; goodSince = Date.now(); if (cur && cur.kind !== 'live') retries = 0; });
     on('canplay', () => { if (m.paused) spin.classList.add('hidden'); });
     on('play', () => { updatePlayUI(); showControls(); });
@@ -7521,6 +7632,7 @@ const Player = (() => {
     if (!cur) return false;
     const overlay = el.classList.contains('overlay');
     if (!overlay && (typing || $('.modal-wrap'))) return false;
+    if (IS_LG && !overlay) return false;   // the small player beside the list: the arrows move through the list
     const k = e.key, live = cur.kind === 'live';
     let handled = true;
     if (!chans.classList.contains('hidden')) {   // the channel list in the player
@@ -7570,19 +7682,19 @@ const Player = (() => {
       else if (!chans.classList.contains('hidden')) chanList(false);
       else if (!nextBox.classList.contains('hidden')) { clearInterval(nextT); nextBox.classList.add('hidden'); el.focus({ preventScroll: true }); }
       else if (cur.onLive) cur.onLive();
-      else close();
+      else if (!(IS_LG && cur.dock && shrink())) close();   // the LG TV: a channel from the list goes back to its small player
       return true;
     }
     else if (a === 'fwd' && cur.kind !== 'live') seekBy(30);
     else if (a === 'rew') seekBy(-30);
     else if (a === 'next' && cur.onNext) { clearInterval(nextT); cur.onNext(); }
     else if (a === 'prev' && cur.onPrev) cur.onPrev();
-    else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) f.focus({ preventScroll: true }); }
+    else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) { f.focus({ preventScroll: true }); try { f.scrollIntoView({ block: 'nearest' }); } catch {} } }
     showControls();
     return true;
   }
   return {
-    open, close, handleKey, ctl, sleep: setSleep,
+    open, close, handleKey, ctl, sleep: setSleep, expand, shrink,
     menuOpen: () => !menu.classList.contains('hidden') || !chans.classList.contains('hidden'),
     isActive: () => !!cur,
     kind: () => cur && cur.kind,
@@ -7634,7 +7746,7 @@ document.addEventListener('click', e => {
       const o = a.closest('.modal')._ext; if (!o) break;
       const blob = new Blob([`#EXTM3U\n#EXTINF:-1,${o.title}\n${o.url}\n`], { type: 'audio/x-mpegurl' });
       const l = document.createElement('a'); l.href = URL.createObjectURL(blob);
-      l.download = (o.title.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'stream') + '.m3u';
+      l.download = (o.title.replace(new RegExp('[^' + LN + ' ._-]+', 'g'), ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'stream') + '.m3u';
       document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000);
       break;
     }
@@ -7742,6 +7854,7 @@ document.addEventListener('click', e => {
     case 'qcat': setCat(a.dataset.sk, a.dataset.k, a.dataset.cat); break;
     case 'gch': if (it) { closeModal(); guidePlay(it); } break;
     case 'gprog': openProg(a.dataset.sid, a.dataset.i); break;
+    case 'epg-earlier': { const l = a.nextElementSibling, open = l.classList.toggle('hidden') === false; a.setAttribute('aria-expanded', String(open)); break; }
     case 'replay-list': if (it) openReplay(it); break;
     case 'replay-play': {
       const mm = a.closest('.modal');
@@ -7754,7 +7867,7 @@ document.addEventListener('click', e => {
     case 'pin-toggle': Panel.close(); toggleLock(); break;
     case 'refresh': Panel.close(); refreshLibrary(false); break;
     case 'settings': Panel.open('settings'); break;
-    case 'set-sec': Panel.open('set:' + a.dataset.sec); break;
+    case 'set-sec': Panel.open('set:' + a.dataset.sec); break;   // (a TV: the section on the right, and into its options)
     case 'feat-beta-off': { const n = Feat.betaOff(); syncFeatRows(); toast(n ? tr('Beta features turned off') + ` (${n})` : tr('No beta features are on')); break; }
     case 'feat': {
       const id = a.dataset.id, f = Feat.get(id); if (!f || a.disabled) break;
@@ -8024,6 +8137,45 @@ const Dim = {
   BROWSER_EXT.has = () => true;
   // the Magic Remote's pointer: hover look while it's on screen, focus rings when you use the arrows
   document.addEventListener('cursorStateChange', e => { const vis = !!(e.detail && e.detail.visibility); html.classList.toggle('kbd', !vis); });
+  // one press, one action, where you are:
+  // - with the pointer on screen, what it points at gets the focus, so OK and the pointer never mean two different things
+  // - the TV can report one press of OK both as the key and as a click: it counts once
+  // - while a window is open nothing behind it reacts, and a press made before the window was on screen (a busy TV
+  //   catching up with presses) doesn't act in it either
+  const topWin = () => { const ws = $$('.modal-wrap'); return ws.length ? ws[ws.length - 1] : null; };
+  const evAt = e => {   // when the press was made (Chromium 53 gives the time of day; anything odd counts as now)
+    const now = performance.now(); let t = e.timeStamp;
+    if (t > 1e12) t -= Date.now() - now;
+    return t > 0 && t <= now + 50 && now - t < 10000 ? t : now;
+  };
+  const early = (e, w) => !!w && w._shownAt !== undefined && (!w._shownAt || evAt(e) < w._shownAt);
+  let actAt = -1e9, actBy = '';
+  const twice = by => { const n = performance.now(), dup = !!actBy && actBy !== by && n - actAt < 250; actAt = n; actBy = by; return dup; };
+  const typingIn = t => !!t && (/^(TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit)$/.test(t.type)));
+  let held = false, downAt = 0;   // OK still down: the TV repeats it, and those repeats mustn't act in a window that opened meanwhile
+  document.addEventListener('keydown', e => {
+    R.inputAt = Date.now();
+    if (e.key !== 'Enter' || typingIn(e.target)) return;
+    const n = performance.now(), again = e.isTrusted && (e.repeat || (held && n - downAt < 700));   // (a lost key-up doesn't count for long)
+    if (e.isTrusted) { held = true; downAt = n; }
+    const w = topWin();
+    if (again) { if (w) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (twice('key') || (w && (!w.contains(e.target) || early(e, w)))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener('keyup', e => { if (e.key === 'Enter') held = false; }, true);
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !e.detail) return;   // only the pointer's own clicks (OK on a focused button makes one without a count)
+    if (twice('ptr') || early(e, topWin())) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  const POINTABLE = 'a[href], button, [tabindex]:not([tabindex="-1"]), summary';
+  document.addEventListener('mouseover', e => {
+    R.inputAt = Date.now();
+    if (html.classList.contains('kbd')) return;   // the pointer is hidden: the arrows are in charge
+    const t = e.target.closest && e.target.closest(POINTABLE), a = document.activeElement;
+    if (!t || t === a || t.disabled || typingIn(t) || typingIn(a) || t.closest('.player')) return;   // (the player has its own pointer ways)
+    const w = topWin(); if (w && !w.contains(t)) return;
+    try { t.focus({ preventScroll: true }); } catch {}
+  }, true);
   const CARD = '.card, .chan, .gd-ch, .gl-ch, .ncard';
   const menuOn = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
   // the remote's own buttons
@@ -8304,8 +8456,15 @@ const Dim = {
   // keep focus sensible when pages and pop-ups change
   let lastFocus = null;
   const origShowModal = showModal, origCloseModal = closeModal, origRender = render;
-  showModal = (h, cls) => { lastFocus = document.activeElement; const m = origShowModal(h, cls); if (html.classList.contains('kbd')) setTimeout(() => { const f = [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close'); f && tvFocus(f); }, 60); return m; };
-  closeModal = () => { const had = !!$('.modal-wrap'); origCloseModal(); if (had && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); lastFocus = null; };
+  showModal = (h, cls) => {
+    lastFocus = document.activeElement; const m = origShowModal(h, cls);
+    const first = () => [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close');
+    if (IS_LG) { const f = first(); if (f) try { f.focus({ preventScroll: true }); } catch {} }   // at once: OK pressed again before the window is drawn mustn't reach the poster behind it
+    if (html.classList.contains('kbd')) setTimeout(() => { const f = first(); f && tvFocus(f); }, 60);
+    return m;
+  };
+  // (showModal closes any window first: that mustn't forget where you came from, so only a window that was open counts)
+  closeModal = () => { const had = !!$('.modal-wrap'); origCloseModal(); if (!had) return; if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); lastFocus = null; };
   render = () => {
     origRender();
     if (!html.classList.contains('kbd')) return;
