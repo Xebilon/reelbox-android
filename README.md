@@ -81,7 +81,7 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
 - **Search** that tolerates typos and spaces (*tv4* finds both *TV4* and *TV 4*), remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
-- **Watch trailer** on every film and series: YouTube searches for the title, the year and "trailer".
+- **Watch trailer** on films and series where your provider includes the trailer: it opens that exact video in YouTube.
 
 ### Live TV
 - **One row per channel:** "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version (HEVC first on devices that decode it in hardware). Pick another version from the channel's menu, and StreamMe remembers it.
@@ -167,7 +167,7 @@ Providers fill in the Xtream API in very different ways. StreamMe reads what is 
 | TMDB ID | Reads `tmdb`, `tmdb_id`, `tmdbId` and similar fields, or a themoviedb.org link. Without one, titles are grouped by cleaned-up name and year. |
 | Lists such as genres, cast and backdrops | Accepts real lists, JSON text, `"['a', 'b']"` text or comma-separated text. |
 | Language and quality | Read from prefixes (`EN -`, `SE -`, `NF -`, `4K-SC -`), brackets and notes such as *(Svenskt Tal)* or *(Svensk Text)*, and from category names. |
-| Genres | Taken from the list when present. Otherwise the app learns them quietly in the background, one title at a time. |
+| Genres | Each title's own genres: for series from the list, for films from their details, looked up quietly in the background (the films on the page you're on first) and remembered. The names of the provider's categories aren't used as genres in the filter. |
 | Clock and time zone | Taken from `server_info`, so the guide does not drift. |
 | Missing fields | Everything is optional. Missing posters, plots or guides simply aren't shown. |
 
@@ -203,7 +203,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 5. A short tour shows where things are. You can take it again from Settings → App.
 6. Optional: in **Settings → Films and series**, choose your preferred language and quality, and whether the app should ask or just play.
 
-**On a TV box:** a box you can write in is first just selected; press **OK** on it to open the keyboard (the keyboard's *Next* goes on to the next box). Or skip typing with the remote: choose *Set up from your phone* on the sign-in screen and sign in on your phone.
+**On a TV box:** a box you can write in is first just selected; press **OK** on it to type, in a small window with the keyboard (the keyboard's *Next* goes on to the next box). Or skip typing with the remote: choose *Set up from your phone* on the sign-in screen and sign in on your phone.
 
 **Where things are:** on a phone held upright, your profile is the last tab at the bottom. Everywhere else it's the round button at the top right. Both open a panel with your profiles, account, Downloads and Settings.
 
@@ -214,7 +214,7 @@ You can also copy the APK to the box with a USB stick or an app such as *Send Fi
 | Anywhere | ↑ ↓ ← → / OK | Move / open or play |
 | Anywhere | Back | Close a pop-up; on a page, go to the menu on the left; in the menu, go Home, then exit |
 | Menu on the left | ↑ ↓ / OK / → | Pick a page / open it / back to where you were |
-| A box you can write in | OK | Open the keyboard (OK or Back closes it again) |
+| A box you can write in | OK | Type in StreamMe's typing window, with the keyboard; the keyboard's *Next* goes on to the next box, Back cancels |
 | Posters | Menu key | My List, Mark as watched, Hide, Versions |
 | Channels | Menu key | Watch, Favorites, Add to a list, Versions |
 | Browsing | 0–9 | Jump to that channel number |
@@ -246,7 +246,7 @@ Settings open from the profile panel, and are in sections:
 
 ## Versions
 
-StreamMe has version numbers: **2.2a** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
+StreamMe has version numbers: **2.2b** is the current version. Smaller updates are **2.1**, **2.2** and so on, and bug fixes get a letter, like **2.1a**. Every build also has a build number that goes up by one; it's shown in brackets in Settings → App and in each release.
 
 ## Privacy
 
@@ -296,33 +296,28 @@ StreamMe is tested a lot, but not on every device. This list shows what's known 
 
 ### Known bugs
 
-None known right now. The remote-control problems found while testing 2.2 on a TV were fixed in 2.2a.
+None known right now. Fixed in 2.2b: on an Android TV box, OK in the search box didn't open the keyboard. (The remote-control problems found while testing 2.2 on a TV were fixed in 2.2a.)
 
 ### Beta features
 
 These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. They have a **Beta** tag in **Settings → Features**, where each one can be turned off, and the rest of StreamMe keeps working. *Turn off all beta features* at the top of that page turns them all off at once.
 
-Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search** and **voice search**.
+Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search**, **voice search**, and since 2.2b **switch version by itself**, **themes**, **set up a TV from a phone**, **match the frame rate** and **Dolby and DTS passthrough**.
 
-New in 2.2, all beta:
+New in 2.2, still beta:
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
-| **Switch version by itself** | A provider that's slow to start every channel can make it switch too soon on *Quick*. It only switches between versions of the same channel or film. | Choose *Patient* in Settings → Player, or turn it off. |
 | **Play on your TV** | StreamMe has to be open on the TV box, and the phone and TV on the same home network; some routers keep devices apart (guest networks, "AP isolation"). If StreamMe is in the background, newer Android versions may not let it come to the front by itself. | Open StreamMe on the TV, or turn the feature off. |
 | **Continue watching on the TV home screen** | Google TV decides which apps' rows it shows, and may not show apps from outside the Play Store. | Turn it off; StreamMe's own Continue watching row is unaffected. |
 | **Skip intro and recap** | Only episodes that are in TheIntroDB get the button, and your provider's copy can be a few seconds different from the one the times were measured on. | Turn off *Skip intro and recap*. |
 | **Pause live TV** | Needs catch-up from your provider for that channel. Some providers' catch-up lags a few minutes behind live; then StreamMe goes back to live and says so. | Turn off *Pause live TV*. |
-| **Themes** | Light is new: some corner of a page may still look like it was made for a dark background. | Pick Dark again, or turn off *Themes*. |
-| **Genre filter** | Films' genres are learned as you go; until then, a filter shows only the films whose genre is known (the panel says how many). | Turn off *Genre filter*. |
+| **Genre filter** | Each film's own genres are looked up from its details in the background, the films on the page you're on first. Until a film's are known, a genre filter leaves it out (the panel says how many are known so far). | Turn off *Genre filter*. |
 | **Ask StreamMe** | It understands set words and phrases in English, not everything; it says when it doesn't. | Turn off *Ask StreamMe*. |
 
 | Feature | Where it may go wrong | If it does |
 |---|---|---|
 | **Cast to a Chromecast** | Not yet tried with a real Chromecast. Some files can't be cast (a Chromecast doesn't play AVI, and most can't play MKV), and StreamMe says so. | Turn off *Cast to a Chromecast* to hide the button. |
-| **Set up a TV from a phone** | The phone and TV must be on the same home network; some routers keep devices apart (guest networks, "AP isolation"). | Sign in on the TV with the remote instead. |
-| **Match the frame rate** (Android TV) | Depends on the TV box and the TV. The screen goes black for a second or two when it switches; on some boxes it may not switch at all. | Turn off *Match the frame rate*. |
-| **Dolby and DTS passthrough** | Off unless you turn it on. Depends on the TV or sound system understanding the format. | If there's no sound, turn it off again. |
 | **Tonight on your channels** | It reads the guide for many channels at once, which can be slow with a big provider or a thin guide. | Turn off *Tonight on your channels*; the page and the Home row go away. |
 | **Picture modes 16:9 and 4:3**, and **Remember the picture per title** | New in the TV box player, so far only tested on a computer. | Pick *Fit* again in the player, or turn off *Remember the picture per title*. |
 | **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
@@ -331,7 +326,7 @@ New in 2.2, all beta:
 | **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
 | **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
 | **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
-| **Watch trailer** (new in 2.1, a YouTube search since 2.1a) | YouTube picks the results, so a film with a common name can show other trailers too. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
+| **Watch trailer** (new in 2.1; since 2.2b only your provider's own trailer) | Only films and series your provider has a trailer for get the button, and it opens that video. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
 | **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
 | **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
 | **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |

@@ -51,6 +51,14 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import java.security.MessageDigest
+import android.app.AlertDialog
+import android.widget.EditText
+import android.text.InputType
+import android.text.InputFilter
+import android.text.TextWatcher
+import android.text.Editable
+import android.view.inputmethod.EditorInfo
+import android.view.WindowManager
 
 /**
  * Shows the Reelbox interface (web/Reelbox.html) in a WebView.
@@ -121,6 +129,65 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun js(code: String) { if (::web.isInitialized && !webGone) web.post { if (!webGone) web.evaluateJavascript(code, null) } }
+
+    /* ---------- Android TV: typing into the page's boxes ---------- */
+    private var textDlg: AlertDialog? = null
+    /** the page gets every change as you type ("live"), then how it ended: done / next / search / go, or cancel (Back) */
+    private fun textDialog(o: JSONObject) {
+        if (textDlg?.isShowing == true) return
+        val id = o.optString("id"); val orig = o.optString("value"); val action = o.optString("action", "done")
+        val multi = o.optBoolean("multi")
+        fun send(v: String, state: String) =
+            js("window.ReelboxNative && ReelboxNative.onTextEdit && ReelboxNative.onTextEdit(${JSONObject.quote(id)}, ${JSONObject.quote(v)}, ${JSONObject.quote(state)})")
+        val d = resources.displayMetrics.density
+        val edit = EditText(this).apply {
+            val cls = when (o.optString("type")) {
+                "password" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                "number" -> InputType.TYPE_CLASS_NUMBER
+                "url" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                "email" -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                else -> InputType.TYPE_CLASS_TEXT
+            }
+            inputType = if (multi) cls or InputType.TYPE_TEXT_FLAG_MULTI_LINE else cls
+            if (multi) { minLines = 3; maxLines = 6 }
+            imeOptions = when (action) {
+                "next" -> EditorInfo.IME_ACTION_NEXT; "search" -> EditorInfo.IME_ACTION_SEARCH; "go" -> EditorInfo.IME_ACTION_GO
+                else -> EditorInfo.IME_ACTION_DONE
+            }
+            val max = o.optInt("max"); if (max > 0) filters = arrayOf(InputFilter.LengthFilter(max))
+            hint = o.optString("hint")
+            setText(orig); setSelection(text.length)
+            minWidth = (440 * d).toInt()
+        }
+        val box = FrameLayout(this).apply { val p = (22 * d).toInt(); setPadding(p, (6 * d).toInt(), p, 0); addView(edit) }
+        var ended = false
+        fun end(state: String) { if (ended) return; ended = true; send(if (state == "cancel") orig else edit.text.toString(), state) }
+        val dlg = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(o.optString("label").ifEmpty { "Type" })
+            .setView(box)
+            .setPositiveButton(when (action) { "next" -> "Next"; "search" -> "Search"; "go" -> "Go"; else -> "OK" }) { _, _ -> end(action) }
+            .setNegativeButton("Cancel") { _, _ -> end("cancel") }
+            .create()
+        dlg.setOnDismissListener { end("cancel"); textDlg = null }
+        edit.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) { if (!ended) send(s?.toString() ?: "", "live") }
+        })
+        edit.setOnEditorActionListener { _, actionId, ev ->
+            val enter = ev != null && ev.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN
+            if (multi && enter) false
+            else if (actionId != EditorInfo.IME_NULL || enter) { end(action); dlg.dismiss(); true }
+            else false
+        }
+        dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dlg.setOnShowListener {
+            edit.requestFocus()
+            edit.postDelayed({ (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(edit, 0) }, 150)
+        }
+        textDlg = dlg
+        dlg.show()
+    }
 
     /* ---------- updates: download the new APK from GitHub and hand it to Android's installer ---------- */
     private fun downloadAndInstall(url: String, name: String) {
@@ -384,14 +451,19 @@ class MainActivity : ComponentActivity() {
             return try { startActivity(i); true } catch (_: Exception) { false }
         }
 
-        /** a trailer: search for it in the YouTube app (TV or phone), else on youtube.com */
+        /** a trailer: that exact video (the provider's YouTube ID) in the YouTube app (TV or phone), else on youtube.com */
         @JavascriptInterface
-        fun openYouTube(query: String): Boolean {
+        fun openYouTubeVideo(id: String): Boolean {
+            if (!Regex("^[A-Za-z0-9_-]{11}$").matches(id)) return false
+            val uris = listOf("vnd.youtube:$id", "https://www.youtube.com/watch?v=$id")
             for (pkg in listOf("com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube", "com.amazon.firetv.youtube")) {
-                val i = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra("query", query).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (i.resolveActivity(packageManager) != null) { try { startActivity(i); return true } catch (_: Exception) {} }
+                for (u in uris) {
+                    // (no resolveActivity: since Android 11 it can't see other apps; starting it and catching "not found" works)
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
+                }
             }
-            return openLink("https://www.youtube.com/results?search_query=" + Uri.encode(query))
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uris[0])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
+            return openLink(uris[1])
         }
 
         /** Start with the TV box: "ok", "askOverlay" or "unavailable" */
@@ -506,9 +578,8 @@ class MainActivity : ComponentActivity() {
         fun showKeyboard() {
             runOnUiThread {
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                web.requestFocus()
-                imm.restartInput(web)   // the box was read-only a moment ago: let the keyboard see it as a text box now
-                imm.showSoftInput(web, 0)
+                if (!web.hasFocus()) web.requestFocus()
+                web.postDelayed({ imm.restartInput(web); imm.showSoftInput(web, 0) }, 120)   // the box was read-only a moment ago
             }
         }
 
@@ -516,6 +587,11 @@ class MainActivity : ComponentActivity() {
         fun hideKeyboard() {
             runOnUiThread { (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(web.windowToken, 0) }
         }
+
+        /** Android TV: OK on a text box of the page: type in a small window of its own, with the keyboard.
+         *  (The page's own boxes don't reliably get the keyboard on every TV box.) */
+        @JavascriptInterface
+        fun editText(json: String) { val o = try { JSONObject(json) } catch (_: Exception) { return }; runOnUiThread { textDialog(o) } }
 
         /** Ask StreamMe listens in English: it understands English words */
         @JavascriptInterface

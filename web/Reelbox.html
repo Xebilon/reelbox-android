@@ -3667,15 +3667,18 @@ function renderBrowse(kind) {
   $('#bSort').addEventListener('change', e => { st.sort = e.target.value; fillGrid(kind); });
   fillGrid(kind);
 }
+function gridSort(st, items) {
+  if (st.cat === '__fav') return items;
+  if (st.sort === 'az') return items.slice().sort((a, b) => a._s < b._s ? -1 : a._s > b._s ? 1 : 0);
+  if (st.sort === 'rating') return items.slice().sort((a, b) => b.rating - a.rating);
+  if (LIB.hasDates) return items.slice().sort((a, b) => b.added - a.added);
+  return items;
+}
 function fillGrid(kind) {
   const st = R.state[kind];
   let items = itemsFor(kind, st.cat);
   if (st.f && Object.keys(st.f).length) items = items.filter(x => passesFilters(x, st.f));
-  if (st.cat !== '__fav') {
-    if (st.sort === 'az') items = items.slice().sort((a, b) => a._s < b._s ? -1 : a._s > b._s ? 1 : 0);
-    else if (st.sort === 'rating') items = items.slice().sort((a, b) => b.rating - a.rating);
-    else if (LIB.hasDates) items = items.slice().sort((a, b) => b.added - a.added);
-  }
+  items = gridSort(st, items);
   const title = st.cat === '__all' ? (kind === 'movie' ? 'Movies' : 'Series') : st.cat === '__fav' ? 'My List' : catName(kind, st.cat);
   $('#bTitle').textContent = title;
   $('#bCount').textContent = fmtNum(items.length) + (items.length === 1 ? ' title' : ' titles');
@@ -4009,7 +4012,7 @@ const isTvUi = () => document.documentElement.classList.contains('tv');
 const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
-  { id: 'verSwitch', sec: 'player', name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.', beta: true },
+  { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.', beta: true },
   { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.', beta: true },
   { id: 'playOnTv', sec: 'player', name: 'Play on your TV', desc: 'Send what you’re watching on your phone to StreamMe on an Android TV box on the same home network, and carry on there. The first time, you type a code the TV shows.', avail: inApp, beta: true,
@@ -4023,8 +4026,8 @@ const FEATS = [
   { id: 'speed', beta: () => IS_LG, sec: 'player', name: 'Playback speed', desc: 'Watch films and episodes slower or faster.' },
   { id: 'sync', beta: true, sec: 'player', name: 'Sound and subtitle sync', desc: 'Move the sound or the subtitles earlier or later when they’re out of step. Remembered per channel, film and series.', avail: inApp },
   { id: 'streamInfo', beta: () => IS_LG, sec: 'player', name: 'Stream info', desc: 'Shows the picture size, codecs, sound and bitrate of what’s playing.' },
-  { id: 'frameRate', beta: true, sec: 'player', name: 'Match the frame rate', desc: 'Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.', avail: inApp, def: () => isTvUi() },
-  { id: 'passthrough', beta: true, sec: 'player', name: 'Dolby and DTS passthrough', desc: 'Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.', avail: inApp, def: false },
+  { id: 'frameRate', sec: 'player', name: 'Match the frame rate', desc: 'Switches the screen to the video’s own frame rate (for example 50 Hz for European TV), so movement is smooth. The screen can go black for a moment when it switches.', avail: inApp, def: () => isTvUi() },
+  { id: 'passthrough', sec: 'player', name: 'Dolby and DTS passthrough', desc: 'Sends Dolby and DTS sound untouched to a soundbar or receiver that decodes it. Leave it off for TV speakers: StreamMe then decodes the sound itself.', avail: inApp, def: false },
   { id: 'cast', beta: true, sec: 'player', name: 'Cast to a Chromecast', desc: 'A Cast button in the player and on films. The Chromecast plays it from your provider over your Wi-Fi; no account needed. MKV and AVI files can’t be cast.', avail: () => castOk() },
   { id: 'picMemory', beta: true, sec: 'player', name: 'Remember the picture per title', desc: 'When you change the picture (Fit, Zoom…) in the player, it’s kept for that channel, film or series.' },
   { id: 'langMemory', sec: 'player', name: 'Remember languages', desc: 'Picks the audio and subtitle languages you chose last time.' },
@@ -4044,7 +4047,7 @@ const FEATS = [
   // films and series
   { id: 'merge', sec: 'films', name: 'One card per title', desc: 'A film or series shows once, even when your provider has it in several languages or qualities. You pick the version when you play.', re: true,
     get: () => prefs().merge !== 'off', set: v => setPref('merge', v ? 'on' : 'off') },
-  { id: 'genreFilter', sec: 'films', name: 'Genre filter', desc: 'Pick one or more genres in Filters, or rule one out. Series have their genres from your provider; for films StreamMe learns them as it goes.', beta: true },
+  { id: 'genreFilter', sec: 'films', name: 'Genre filter', desc: 'Pick one or more genres in Filters, or rule one out. Each title’s own genres are used (from its details at your provider), not the names of your provider’s categories. Series have them in the list; for films StreamMe looks them up in the background, the ones on the page you’re on first, and remembers them.', beta: true },
   { id: 'ask', sec: 'films', setup: () => $('#askBtn').classList.remove('hidden'), off: () => $('#askBtn').classList.add('hidden'), name: 'Ask StreamMe', desc: 'Say or type what you’d like to watch — “a funny film from the 90s”, “something like Interstellar” — and refine it as you go. It all happens on this device; nothing is sent anywhere.', beta: true },
   { id: 'moreLike', sec: 'films', name: 'More like this and collections', desc: 'Similar titles, and the rest of a film series, on the details page.' },
   { id: 'badges', sec: 'films', name: 'Badges on posters', desc: 'Watched, New episodes, 4K and the file type on posters.' },
@@ -4064,7 +4067,7 @@ const FEATS = [
   { id: 'updates', sec: 'app', name: 'Check for updates by itself', desc: 'Looks for a new version of StreamMe when you open the app.', avail: () => inApp() || IS_LG, show: () => checkUpdate(true) },
   { id: 'devRenew', beta: true, sec: 'app', name: 'Keep Developer Mode on', desc: 'Renews the LG Developer Mode session once a day when you open StreamMe, so the TV doesn’t remove the app after 1,000 hours.', avail: () => IS_LG },
   { id: 'tips', sec: 'app', name: 'Tips the first time', desc: 'A short hint the first time you open a page.' },
-  { id: 'tvSetup', beta: true, sec: 'app', name: 'Set up a TV from a phone', desc: 'The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.', avail: () => inApp() && (isTvUi() ? typeof window.ReelboxApp.setupStart === 'function' : true) },
+  { id: 'tvSetup', sec: 'app', name: 'Set up a TV from a phone', desc: 'The TV shows a code; your phone sends it your sign-in, and from the StreamMe app also your profiles, My List and settings. Only over your home network.', avail: () => inApp() && (isTvUi() ? typeof window.ReelboxApp.setupStart === 'function' : true) },
   { id: 'offline', beta: true, sec: 'app', name: 'Offline notice', desc: 'Says when the network is gone, and points you to your downloads.' },
   { id: 'shortcuts', sec: 'app', name: 'App shortcuts', desc: 'Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.', avail: () => touchApp() && typeof window.ReelboxApp.setShortcuts === 'function' },
   /* new in 2.1: all beta until they're confirmed on real devices */
@@ -4073,10 +4076,10 @@ const FEATS = [
   { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound', beta: true },
   { id: 'remSwitch', sec: 'live', name: 'Switch to the programme when it starts', desc: 'When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.', needs: 'reminders', beta: true },
   { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
-  { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films where your provider includes a trailer. It opens in YouTube.', beta: true },
+  { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films and series where your provider includes the trailer. It opens that video in YouTube.', beta: true },
   { id: 'kids', sec: 'profiles', name: 'Choose what kids profiles show', desc: 'You pick the categories a kids profile shows (children’s categories are ticked to start with), and opening settings or profiles in it needs your PIN. Off: StreamMe picks the children’s categories by itself.', beta: true, re: true },
   { id: 'cloudSync', off: () => Sync.off(), sec: 'profiles', name: 'Sync with your own WebDAV', desc: 'My List, favourites, channel lists, history and where you stopped follow you between your devices, through your own WebDAV storage, encrypted with your passphrase. Turning it on opens the setup.', def: false, avail: () => inApp() || IS_LG, beta: true, setup: () => Sync.setup() },
-  { id: 'themes', sec: 'app', name: 'Themes', desc: 'Dark, True black (for OLED screens) or Light, with one of 8 colours. Each profile keeps its own.', beta: true, setup: () => Theme.apply(), off: () => Theme.apply() },
+  { id: 'themes', sec: 'app', beta: () => IS_LG, name: 'Themes', desc: 'Dark, True black (for OLED screens) or Light, with one of 8 colours. Each profile keeps its own.', setup: () => Theme.apply(), off: () => Theme.apply() },
   { id: 'dim', sec: 'app', name: 'Dim the screen on menus', desc: 'After a few minutes without the remote on the menus (never while you’re watching), the screen dims, to protect it from burn-in. Any button wakes it.', avail: isTvUi, def: () => IS_LG, beta: true },
   { id: 'bootStart', sec: 'app', name: 'Start with the TV box', desc: 'Opens StreamMe when the TV box starts. Not every box allows it; StreamMe tells you if yours doesn’t.', avail: () => inApp() && isTvUi() && typeof window.ReelboxApp.setBootStart === 'function', def: false, beta: true, setup: () => BootStart.check(), off: () => BootStart.off() },
   { id: 'widget', sec: 'app', name: 'Home-screen widget', desc: 'Continue watching and your favourite channels on the phone’s home screen. Add it from the home screen’s list of widgets.', avail: () => touchApp() && typeof window.ReelboxApp.setWidget === 'function', beta: true }
@@ -5031,29 +5034,36 @@ function aboutHTML() {
 }
 
 /* ---------- trailer + "More like this" ---------- */
-function trailerUrl(v) {
-  v = String(v || '').trim(); if (!v) return '';
-  if (/^https?:\/\//i.test(v)) return v;
-  return /^[\w-]{6,20}$/.test(v) ? 'https://www.youtube.com/watch?v=' + v : '';
+// the provider's trailer: a YouTube video ID (or a YouTube link) in the film's or series' details. Only that exact
+// video is offered: no searching YouTube by name, which found the wrong trailer too often.
+function ytId(v) {
+  v = String(v || '').trim();
+  if (/^[\w-]{11}$/.test(v)) return v;
+  const m = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([\w-]{11})/i);
+  return m ? m[1] : '';
 }
-const trailerQuery = (it, year) => { const y = String(year || it.year || '').slice(0, 4); return `${(it.name || '').replace(/\s*\((19|20)\d\d\)\s*$/, '')}${/^(19|20)\d\d$/.test(y) ? ' ' + y : ''} ${it.k === 'series' ? 'official trailer' : 'trailer'}`; };
-const ytSearchUrl = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
-function trailerBtn(it, year) {
-  if (!it || !it.name || !Feat.on('trailer')) return '';
-  const q = trailerQuery(it, year);
-  if (!inApp() && !IS_LG) return `<a class="btn" data-trailer href="${esc(ytSearchUrl(q))}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
-  return `<button class="btn" data-act="trailer" data-trailer data-q="${esc(q)}">${I.film} ${tr('Trailer')}</button>`;
+function trailerOf(it, info) {
+  for (const c of [info && (info.youtube_trailer || info.trailer), it && it.trailer, ...((it && it.versions) || []).map(v => v.trailer)]) { const id = ytId(c); if (id) return id; }
+  return '';
 }
-/* the trailer opens in YouTube: the YouTube app on Android and on an LG TV */
-async function playTrailer(q) {
-  if (IS_LG) {   // the TV's YouTube app, searching for it
-    const r = await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'https://www.youtube.com/tv#/search?q=' + encodeURIComponent(q) } });
+const ytWatchUrl = id => 'https://www.youtube.com/watch?v=' + id;
+function trailerBtn(it, info) {
+  if (!it || !Feat.on('trailer')) return '';
+  const id = trailerOf(it, info); if (!id) return '';
+  if (!inApp() && !IS_LG) return `<a class="btn" data-trailer href="${esc(ytWatchUrl(id))}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
+  return `<button class="btn" data-act="trailer" data-trailer data-yt="${esc(id)}">${I.film} ${tr('Trailer')}</button>`;
+}
+/* the trailer opens in YouTube, at that video: the YouTube app on Android TV, a phone and an LG TV */
+async function playTrailer(id) {
+  if (!/^[\w-]{11}$/.test(id || '')) return;
+  if (IS_LG) {
+    const r = await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'v=' + id } });
     if (!r.returnValue) toast(tr('Couldn’t open YouTube on this TV'));
     return;
   }
   const A = window.ReelboxApp;
-  if (A && typeof A.openYouTube === 'function') { try { if (A.openYouTube(q)) return; } catch {} }   // the YouTube app's own search
-  if (!linkOut(ytSearchUrl(q))) toast(tr('Couldn’t open the trailer'));
+  if (A && typeof A.openYouTubeVideo === 'function') { try { if (A.openYouTubeVideo(id)) return; } catch {} }
+  if (!linkOut(ytWatchUrl(id))) toast(tr('Couldn’t open the trailer'));
 }
 
 /* ---------- genres: from the series list, from each movie's details, learned as you browse ---------- */
@@ -5079,9 +5089,11 @@ const Genres = {
   set(it, raw) {
     const g = canonGenres(raw).join('|');
     for (const v of it.versions || [it]) this.map()[this.key(v)] = g;
-    clearTimeout(this._t); this._t = setTimeout(() => store.set('genres:' + S.acct, this._m), 1500);
-  }
+    if (!this._t) this._t = setTimeout(() => this.save(), 8000);   // saved every few seconds while learning
+  },
+  save() { clearTimeout(this._t); this._t = 0; if (this._m) store.set('genres:' + S.acct, this._m); }
 };
+document.addEventListener('visibilitychange', () => { if (document.hidden && Genres._t) Genres.save(); });
 // fetch a few movies' details in the background (one at a time, slowly) to learn their genres
 const GenreLearn = {
   q: [], busy: false, done: 0, cbs: [],
@@ -5092,19 +5104,30 @@ const GenreLearn = {
   },
   pump() {
     if (this.busy || !LIB || LIB.mode !== 'api') return;
-    if (!this.q.length || this.done > (this.fast ? 2500 : 600)) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
-    if (document.hidden) { setTimeout(() => this.pump(), 5000); return; }
+    if (!this.q.length || this.done > (this.fast ? 8000 : 600)) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); return; }
+    // not while the app is in the background or something is playing: the stream comes first
+    if (document.hidden || Player.isActive()) { this.busy = true; setTimeout(() => { this.busy = false; this.pump(); }, 5000); return; }
     const it = this.q.shift(); this.busy = true;
     api('action=get_vod_info&vod_id=' + eu(it.id)).then(r => {
       const i = (r && r.info) || {};
       Genres.set(it, i.genre || '');
       if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
-    }).catch(() => { Genres.set(it, ''); }).finally(() => { this.busy = false; this.done++; if (this.fast && this.done % 20 === 0) this.learned(); setTimeout(() => this.pump(), this.fast ? 350 : 700); });
+    }).catch(() => { if (!it._gfail) { it._gfail = 1; this.q.push(it); } })   // no answer: try once more later (don't mark it "no genre")
+      .finally(() => { this.busy = false; this.done++; if (this.fast && (this.done % 20 === 0 || this.done === 6)) this.learned(); setTimeout(() => this.pump(), this.fast ? 350 : 700); });
   },
   // the genre filter (or Ask StreamMe) is in use: learn the films' genres a bit faster
   hurry() {
     if (!LIB || LIB.mode !== 'api') return;
-    this.fast = true; this.want((LIB.movieU || []).filter(x => !genreKnown(x)).slice(0, 3000));
+    this.fast = true;
+    // the films on the page you're on, in its order, first; then the rest, newest first
+    const st = R.state.movie, f = st && st.f ? Object.assign({}, st.f) : {};
+    delete f.g; delete f.ng;
+    const here = st ? gridSort(st, itemsFor('movie', st.cat).filter(x => passesFilters(x, f))) : [];
+    const rest = (LIB.movieU || []).slice().sort((a, b) => (b.added || 0) - (a.added || 0));
+    const seen = new Set(), order = [];
+    for (const x of here.concat(rest)) if (!seen.has(x) && !genreKnown(x)) { seen.add(x); order.push(x); }
+    this.q = order.concat(this.q.filter(x => !seen.has(x)));
+    this.pump();
   },
   learned() {
     _gch.movie = null;
@@ -5296,18 +5319,24 @@ const FILTERS = {
   seen: [['unwatched', 'Not watched']]
 };
 // ---------- genres for filters and Ask StreamMe: the provider's or learned ones, plus a genre category's ----------
-function genresOf(it) {
-  const out = new Set(Genres.get(it) || []);
+// a title's own genres (from its details at your provider), not your provider's category names.
+// guess: only for Ask StreamMe, while a film's own genres aren't known yet, the category's
+function genresOf(it, guess) {
+  const own = Genres.get(it);
+  if (own != null || !guess) return new Set(own || []);
+  const out = new Set();
   for (const v of it.versions || [it]) { const g = genreOfCat(it.k, v.cat); if (g) out.add(g); }
   return out;
 }
-const genreKnown = it => Genres.get(it) != null || (it.versions || [it]).some(v => genreOfCat(it.k, v.cat));
+const genreKnown = it => Genres.get(it) != null;
 const _gch = {};
 function genreChoices(kind) {   // the genres in this library, the most common first
   const c = _gch[kind]; if (c && c.lib === LIB && Date.now() - c.at < 20000) return c.list;
   const n = new Map();
   for (const it of LIB[kind + 'U'] || []) for (const g of genresOf(it)) n.set(g, (n.get(g) || 0) + 1);
   const list = [...n].filter(([, x]) => x >= 2).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([g]) => g);
+  // while few films' genres are known yet: the usual genres too, so there's something to pick
+  for (const [g] of GENRES) { if (list.length >= 18) break; if (!list.includes(g) && !['Christmas', 'Kids'].includes(g)) list.push(g); }
   _gch[kind] = { lib: LIB, at: Date.now(), list }; return list;
 }
 const gsplit = s => String(s || '').split('|').filter(Boolean);
@@ -5455,7 +5484,7 @@ const Ask = {
     const like = q.like && LIB.byKey.get(q.like.k + ':' + q.like.id);
     let pool = like ? moreLike(like) : kinds.flatMap(k => LIB[k + 'U'] || []);
     pool = pool.filter(x => x && kinds.includes(x.k) && itemVisible(x) && !x.cam && x !== like);
-    if (q.genres.length || q.not.length) pool = pool.filter(x => { const gs = genresOf(x); return q.genres.every(g => gs.has(g)) && !q.not.some(g => gs.has(g)); });
+    if (q.genres.length || q.not.length) pool = pool.filter(x => { const gs = genresOf(x, true); return q.genres.every(g => gs.has(g)) && !q.not.some(g => gs.has(g)); });
     if (q.from) pool = pool.filter(x => +x.year >= q.from);
     if (q.to) pool = pool.filter(x => +x.year && +x.year <= q.to);
     if (q.min) pool = pool.filter(x => (x.rating || 0) >= q.min);
@@ -6142,7 +6171,7 @@ async function openMovie(it) {
     $('#mMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(i.rating) || 0 }, [fmtDur(i.duration, i.duration_secs), (i.genre || '').split(',').slice(0, 3).join(', ')]);
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
-    if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, year));
+    if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, i));
     if (i.genre != null) { Genres.set(it, i.genre); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
@@ -6241,7 +6270,7 @@ async function openSeries(it) {
     else { const nx = data.flat[data.flat.indexOf(lastEp) + 1]; if (nx) { actEp = nx; label = `Play S${nx.season}:E${nx.num}`; } }
   }
   const actExt = !BROWSER_EXT.has(actEp.ext);
-  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(it)}`;
+  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(it, inf)}`;
   m._series = { it, data };
   drawSeasons(m, actEp.season);
 }
@@ -7420,7 +7449,7 @@ document.addEventListener('click', e => {
     }
     case 'diag': showDiag(); break;
     case 'report': Report.open(); break;
-    case 'trailer': playTrailer(a.dataset.q); break;
+    case 'trailer': playTrailer(a.dataset.yt); break;
     case 'xm-setup': Xmltv.setup(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
@@ -7832,8 +7861,10 @@ const Dim = {
     if (!cur || cur === document.body || !all.includes(cur)) { tvFocus(all[0]); all[0].scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
     const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     const main = $('#main'), onPage = scope() === document && main && main.contains(cur);
-    let best = pick(onPage ? all.filter(el => main.contains(el)) : all);
-    if (!best && onPage) best = pick(all);
+    // from the top bar, Down goes into the page (not the menu on the left)
+    const fromTop = scope() === document && main && dir === 'down' && cur.closest('.topbar');
+    let best = pick(onPage || fromTop ? all.filter(el => main.contains(el)) : all);
+    if (!best && (onPage || fromTop)) best = pick(all);
     function pick(list) {
     let best = null, bestScore = Infinity;
     for (const el of list) {
@@ -7915,8 +7946,51 @@ const Dim = {
         return;
       }
       e.preventDefault(); e.stopImmediatePropagation();
-      unlock(t, true); t.focus({ preventScroll: true }); kb(true);
+      if (e.repeat || editBox(t)) return;   // the app's own typing window, with the keyboard
+      unlock(t, true); t.focus({ preventScroll: true }); kb(true);   // (an older app: type in the box itself)
     }, true);
+    // OK on a box: type in a small window of the app, which always gets the keyboard; the box follows as you type
+    let editing = null, editSeq = 0;
+    const labelOf = t => {
+      const l = (t.labels && t.labels[0] && t.labels[0].textContent) || t.getAttribute('aria-label') || t.placeholder || t.title || '';
+      return l.replace(/\s+/g, ' ').trim().slice(0, 60);
+    };
+    const boxesNear = t => { const root = t.closest('form, .modal-wrap, #login'); return root ? [...root.querySelectorAll(TYPING)]
+      .filter(el => el.offsetParent && !el.disabled && !(el.readOnly && el.dataset.tvro !== '1')) : []; };
+    const setVal = (t, v) => { if (t.value === v) return; t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+    function editBox(t) {
+      const A = window.ReelboxApp;
+      if (!A || typeof A.editText !== 'function') return false;
+      const near = t.tagName === 'TEXTAREA' ? [] : boxesNear(t), nx = near[near.indexOf(t) + 1] || null;
+      const type = t.type === 'password' ? 'password' : t.type === 'number' || t.inputMode === 'numeric' ? 'number' : t.type === 'url' ? 'url' : t.type === 'email' ? 'email' : 'text';
+      const ed = editing = { t, orig: t.value, id: 'e' + (++editSeq), nx: near.indexOf(t) >= 0 ? nx : null };
+      hint(null);
+      try {
+        A.editText(JSON.stringify({ id: ed.id, value: t.value, type, label: labelOf(t) || (t.id === 'q' ? 'Search' : 'Type'), hint: t.placeholder || '',
+          action: ed.nx ? 'next' : (t.id === 'q' || t.type === 'search') ? 'search' : 'done', multi: t.tagName === 'TEXTAREA', max: t.maxLength > 0 ? t.maxLength : 0 }));
+        return true;
+      } catch { editing = null; return false; }
+    }
+    window.ReelboxNative.onTextEdit = (id, v, state) => {
+      const ed = editing; if (!ed || ed.id !== id) return;
+      const t = ed.t;
+      if (!document.contains(t)) { editing = null; return; }
+      setVal(t, state === 'cancel' ? ed.orig : String(v));
+      if (state === 'live') return;
+      editing = null;
+      if (state !== 'cancel') { t.dispatchEvent(new Event('change', { bubbles: true })); if (t.id === 'q') RecentQ.add(t.value); }
+      // the keyboard's Next: straight on to the next box, typing
+      if (state === 'next' && ed.nx && document.contains(ed.nx)) {
+        tvFocus(ed.nx); ed.nx.scrollIntoView({ block: 'nearest' });
+        setTimeout(() => { if (document.activeElement === ed.nx && !editing) editBox(ed.nx); }, 250);
+        return;
+      }
+      // the last box of a form (the password at sign-in): on to its button, so OK signs in
+      const f = state === 'done' && t.form, sub = f && f.querySelector('button[type=submit], button:not([type])');
+      if (sub && shown(sub)) { sub.focus({ preventScroll: true }); sub.scrollIntoView({ block: 'nearest' }); return; }
+      if (document.activeElement !== t) t.focus({ preventScroll: true });
+      setTimeout(() => hint(t), 300);
+    };
     document.addEventListener('focusin', e => {
       const t = e.target;
       if (!typing(t)) { kbOpen = false; hint(null); return; }
@@ -7925,7 +7999,12 @@ const Dim = {
       if (!t.readOnly) { lock(t); kb(false); }   // got here some other way: no keyboard
       hint(t);
     }, true);
-    document.addEventListener('focusout', e => { const t = e.target; if (t.dataset && t.dataset.tvro === '1') t.readOnly = true; hint(null); }, true);
+    document.addEventListener('focusout', e => {
+      const t = e.target;
+      if (document.activeElement === t) return;   // only the window lost focus (the typing window, the keyboard): still on the box
+      if (t.dataset && t.dataset.tvro === '1') t.readOnly = true;
+      hint(null);
+    }, true);
     addEventListener('scroll', () => hint(null), true);
     // Back closes the keyboard without the page hearing about it: the app tells us
     (window.ReelboxNative = window.ReelboxNative || {}).onKeyboard = shown => {

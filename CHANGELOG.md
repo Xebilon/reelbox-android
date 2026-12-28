@@ -4,6 +4,19 @@ Every build on `main` is published under [Releases](https://github.com/Xebilon/r
 
 From 2.0 on, releases have version numbers: a new main version is 2.0, 3.0…; smaller changes are 2.1, 2.2…; fixes get a letter, like 2.1a. Each release also keeps its build number. Build 16 was version 1.9.
 
+## 2.2b · 28 Dec 2026 · build 22
+
+StreamMe **2.2b** fixes typing with the remote on an Android TV box, makes the genre filter use each title's own genres, and opens the exact trailer. Five features you confirmed on a TV are no longer beta.
+
+### Fixed
+- **Typing on an Android TV box:** OK on the search box (or any box you can write in: sign-in, PIN, names) now opens a small typing window with the keyboard. On some boxes the keyboard didn't open and the remote jumped to the logo. What you type shows in the box and the results as you go; the keyboard's *Next* goes on to the next box (server → username → password → *Sign in*), Back cancels.
+- **Down from the top bar** goes into the page, not into the menu on the left.
+- **Genre filter:** uses each title's own genres (from its details at your provider), not the names of your provider's categories. Films' genres are looked up in the background, the films on the page you're on first, and remembered. Until a film's are known, a genre filter leaves it out; the panel says how many are known.
+- **Watch trailer:** opens your provider's own trailer, that exact video, in the YouTube app (Android TV, phone, LG) instead of searching YouTube by name. Films and series without a trailer from the provider get no button.
+
+### No longer beta
+Confirmed on a real TV box: **Switch version by itself**, **Themes**, **Set up a TV from a phone**, **Match the frame rate** and **Dolby and DTS passthrough**.
+
 ## 2.2a · 27 Dec 2026 · build 21
 
 StreamMe **2.2a** makes the remote much easier to use on an Android TV box: the arrows move where you expect, text boxes open the keyboard only when you press OK, and Back takes you to the menu. Fixes found while testing 2.2 on a TV.
