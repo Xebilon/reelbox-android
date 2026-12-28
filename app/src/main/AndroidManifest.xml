@@ -26,6 +26,15 @@
             <data android:scheme="http" android:mimeType="video/*" />
         </intent>
         <package android:name="org.videolan.vlc" />
+        <!-- trailers: the YouTube app (TV, Google TV, phone, Fire TV) -->
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.google.android.youtube.googletv" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.amazon.firetv.youtube" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="vnd.youtube" />
+        </intent>
         <!-- voice search -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
