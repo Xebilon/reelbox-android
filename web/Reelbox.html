@@ -527,7 +527,7 @@ main{padding-bottom:70px}
 .p-next{position:absolute;right:26px;bottom:100px;background:rgba(20,20,26,.95);border:1px solid var(--line);border-radius:12px;padding:14px 16px;z-index:4;animation:pop .2s}
 .p-next .lbl{font-size:12px;color:var(--muted);margin-bottom:10px}
 .p-next .lbl b{color:var(--text);font-size:15px;display:block;margin-top:2px}
-.p-menu{position:absolute;right:16px;bottom:64px;background:rgba(20,20,26,.97);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;z-index:5}
+.p-menu{position:absolute;right:16px;bottom:64px;background:rgba(20,20,26,.97);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:200px;z-index:5;max-height:calc(calc(100vh / var(--z, 1)) - 84px);overflow-y:auto;overscroll-behavior:contain}
 .p-menu h5{margin:6px 10px 6px;font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
 .p-menu button{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;font-size:14px;text-align:left}
 .p-menu button:hover{background:rgba(var(--fg-rgb),.08)}
@@ -973,6 +973,24 @@ html.tv .ep:focus .th-play{opacity:1}
 html.webos [data-act=ext-movie],html.webos [data-act=copy-ep],html.webos .player [data-p=copy],html.webos .player [data-p=pip],html.webos .player [data-p=fs],html.webos .player .p-vol,html.webos .p-msg [data-p=copy]{display:none}
 html.webos .player .p-ctrls .icon-btn:focus{outline:3px solid var(--accent);outline-offset:2px}
 html.webos .player .p-menu button:focus{background:rgba(var(--fg-rgb),.16);outline:2px solid var(--accent)}
+/* LG TV: no frosted glass. Over the TV's own video it draws a black box, and a TV draws blur slowly anyway */
+html.webos .btn.ghost,html.webos .login-card,html.webos .topbar.solid,html.webos .search input,html.webos .modal-wrap,html.webos .p-skip,html.webos .p-zap,html.webos .p-chans,html.webos .tabbar{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.webos .p-zap{background:rgba(12,12,18,.9)}
+html.webos .hero .bg.blur,html.webos .m-hero .bg.blur{filter:brightness(.5) saturate(1.3)}
+html.webos .wcard .wbg{filter:brightness(.5) saturate(1.2)}
+html.webos .fb-layer.blur{filter:none}
+/* TVs: the menu on the left opens over the page at once (no sliding), the page dims behind it, and the one you're on
+   is the only one lit up; the page you're in keeps a bar */
+html.tv .side{transition:none}
+html.tv.kbd .side:focus-within{box-shadow:none}
+html.tv.kbd .side:focus-within::after{content:"";position:fixed;top:0;bottom:0;left:248px;right:0;background:rgba(0,0,0,.6);pointer-events:none;animation:fade .15s}
+html.tv.kbd .nav a:focus{background:var(--accent);color:#fff;outline:none!important;box-shadow:none}
+html.tv.kbd .nav a:focus i{color:#fff}
+html.tv.kbd .side:focus-within .nav a.active:not(:focus){background:none;box-shadow:inset 4px 0 0 var(--accent)}
+@media (hover:hover) and (pointer:fine){
+  html.tv .side:hover{box-shadow:none}
+  html.tv .side:hover::after{content:"";position:fixed;top:0;bottom:0;left:248px;right:0;background:rgba(0,0,0,.6);pointer-events:none}
+}
 #devBox .ta{min-width:0;font:13px/1.3 ui-monospace,monospace}
 
 /* ---------- responsive ---------- */
@@ -3227,7 +3245,9 @@ function showModal(html, cls = '') {
   closeModal();
   const w = document.createElement('div'); w.className = 'modal-wrap';
   w.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true"><button class="icon-btn close" data-act="close-modal" title="Close (Esc)">${I.x}</button>${html}</div>`;
-  w.addEventListener('mousedown', e => { if (e.target === w && !/\blocked\b/.test(cls) && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press
+  w.addEventListener('mousedown', e => { if (e.target === w && !IS_LG && !/\blocked\b/.test(cls) && Date.now() - (R.menuAt || 0) > 900) closeModal(); });   // not the tap that ends a long press (on an LG TV only Back and ✕ close it: the pointer is easy to press by mistake)
+  w._shownAt = 0; const seen = () => { if (!w._shownAt) w._shownAt = performance.now(); };   // on screen from about now (the LG TV ignores presses made before)
+  requestAnimationFrame(() => setTimeout(seen)); setTimeout(seen, 1500);
   document.body.appendChild(w);
   document.body.classList.add('noscroll');
   return w.firstElementChild;
@@ -3527,6 +3547,7 @@ function startHeroTimer() {
     const h = $('#hero');
     if (!h) { clearInterval(R.heroTimer); return; }
     if (document.hidden || h.matches(':hover') || h.contains(document.activeElement) || $('.modal-wrap') || Player.isOverlay()) return;
+    if (IS_LG && Date.now() - (R.inputAt || 0) < 9000) return;   // an LG TV: not while you're moving around (it slows the TV down)
     showHero(R.heroIdx + 1);
   }, 9000);
 }
@@ -4069,7 +4090,7 @@ const FEATS = [
   // Home and search
   { id: 'hero', sec: 'home', name: 'Featured banner', desc: 'Large pictures of films and series at the top of Home.',
     get: () => !S.acct || HomeRows.get().banner, set: v => { const h = HomeRows.get(); h.banner = v; HomeRows.set(h); } },
-  { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.', avail: () => window.innerWidth > 640 },
+  { id: 'focusBg', sec: 'home', name: 'Follow what you’re on', desc: 'On Home, the banner and the background change to the title you move to.' + (IS_LG ? ' Off at first on an LG TV, where it makes moving around slower.' : ''), avail: () => window.innerWidth > 640, def: () => !IS_LG },
   { id: 'surprise', sec: 'home', name: 'Surprise me', desc: 'Picks a film or series for you at random.' },
   { id: 'voice', sec: 'home', name: 'Voice search', desc: 'Search by speaking, with the microphone in the search field.', avail: () => Voice.available() },
   { id: 'guideSearch', sec: 'home', name: 'TV programmes in search', desc: 'Search also looks through the TV guide of your channels.', needs: 'guide' },
@@ -5159,7 +5180,9 @@ const GenreLearn = {
     if (!LIB || LIB.mode !== 'api' || this.stopped) return;
     while (this.active < (this.fast ? 2 : 1)) {
       if (!this.q.length) { if (!this.active) { const c = this.cbs; this.cbs = []; c.forEach(f => f()); if (this.done) this.learned(true); } return; }
-      if (document.hidden || Player.isActive()) { if (!this._w) this._w = setTimeout(() => { this._w = 0; this.pump(); }, 5000); return; }
+      // an LG TV has little to spare: there it also waits while you're moving around (unless you asked for a filter just now)
+      const busy = IS_LG && !this.fast && Date.now() - (R.inputAt || 0) < 6000;
+      if (document.hidden || Player.isActive() || busy) { if (!this._w) this._w = setTimeout(() => { this._w = 0; this.pump(); }, busy ? 3000 : 5000); return; }
       const it = this.q.shift();
       if (Facts.get(it) != null || !LIB.byKey.get('movie:' + it.id)) continue;
       this.active++;
@@ -5169,7 +5192,7 @@ const GenreLearn = {
         const i = r.info || {};
         Facts.set(it, Array.isArray(i) ? {} : i); this.fails = 0;
         if (!HERO_INFO.has('movie:' + it.id)) { const bd = firstUrl(i.backdrop_path); if (bd) IMG_CACHE.set('movie:' + it.id, bd); }
-        const min = this.fast ? 300 : 900;
+        const min = this.fast ? 300 : IS_LG ? 2500 : 900;
         this.gap = Date.now() - t0 > 4000 ? Math.min(this.gap * 2, 8000) : Math.max(min, Math.round(this.gap * .8));
       }).catch(() => {
         this.fails++; this.gap = Math.min(this.gap * 2, 15000);
@@ -6997,7 +7020,7 @@ const Player = (() => {
   }
   const m = v;   // the browser's own video player does all decoding
   let engine = '', menuItems = [];
-  let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0;   // switch version by itself: this attempt, picture yet, last movement
+  let tryAt = 0, got = false, lastCT = -1, lastMove = 0, goodSince = 0, lastProg = 0;   // switch version by itself: this attempt, picture yet, last movement, last data in
   let cur = null, hls = null, mpg = null, token = 0, retries = 0, idleT = 0, lastSave = 0, nextT = 0, toastT = 0, drag = false, checked = false, hovering = false;
 
   v.volume = store.get('vol', 1); v.muted = store.get('muted', false);
@@ -7026,7 +7049,7 @@ const Player = (() => {
   }
   async function load(url, ext, opt = {}) {
     const tok = ++token;
-    tryAt = Date.now(); got = false; lastCT = -1; lastMove = tryAt;
+    tryAt = Date.now(); got = false; lastCT = -1; lastMove = tryAt; lastProg = 0;
     destroyEngines(); clearSrc(v);
     hideMsg(); spin.classList.remove('hidden'); big.classList.add('hidden'); checked = false;
     menu.classList.add('hidden'); q('[data-p=audio]').classList.add('hidden'); q('[data-p=subs]').classList.add('hidden');
@@ -7090,7 +7113,9 @@ const Player = (() => {
     if (ct !== lastCT) { lastCT = ct; lastMove = now; }
     if (!got) {
       if (!big.classList.contains('hidden')) { tryAt = now; return; }   // waiting for a press on Play (autoplay blocked)
-      if (now - tryAt > w.start) { tryAt = 0; switchVer('no picture'); }
+      // an LG TV's own player is slower to start, a film most of all: more time there, and more again while it's still loading
+      const wait = IS_LG ? w.start * (cur.kind === 'live' ? 1.5 : 2) : w.start;
+      if (now - tryAt > wait && !(IS_LG && now - lastProg < 3000 && now - tryAt < wait * 2.5)) { tryAt = 0; switchVer('no picture'); }
       return;
     }
     if (m.paused || m.seeking) { lastMove = now; return; }
@@ -7415,6 +7440,7 @@ const Player = (() => {
     on('seeking', () => cur && spin.classList.remove('hidden'));
     on('seeked', () => { if (m.readyState >= 3) spin.classList.add('hidden'); });
     on('canplaythrough', () => spin.classList.add('hidden'));
+    on('progress', () => { lastProg = Date.now(); });
     on('playing', () => { spin.classList.add('hidden'); big.classList.add('hidden'); hideMsg(); got = true; goodSince = Date.now(); if (cur && cur.kind !== 'live') retries = 0; });
     on('canplay', () => { if (m.paused) spin.classList.add('hidden'); });
     on('play', () => { updatePlayUI(); showControls(); });
@@ -7582,7 +7608,7 @@ const Player = (() => {
     else if (a === 'rew') seekBy(-30);
     else if (a === 'next' && cur.onNext) { clearInterval(nextT); cur.onNext(); }
     else if (a === 'prev' && cur.onPrev) cur.onPrev();
-    else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) f.focus({ preventScroll: true }); }
+    else if (a === 'menu') { toggleMenu('opts'); const f = menu.querySelector('button.on') || menu.querySelector('button'); if (f && !menu.classList.contains('hidden')) { f.focus({ preventScroll: true }); try { f.scrollIntoView({ block: 'nearest' }); } catch {} } }
     showControls();
     return true;
   }
@@ -8029,6 +8055,45 @@ const Dim = {
   BROWSER_EXT.has = () => true;
   // the Magic Remote's pointer: hover look while it's on screen, focus rings when you use the arrows
   document.addEventListener('cursorStateChange', e => { const vis = !!(e.detail && e.detail.visibility); html.classList.toggle('kbd', !vis); });
+  // one press, one action, where you are:
+  // - with the pointer on screen, what it points at gets the focus, so OK and the pointer never mean two different things
+  // - the TV can report one press of OK both as the key and as a click: it counts once
+  // - while a window is open nothing behind it reacts, and a press made before the window was on screen (a busy TV
+  //   catching up with presses) doesn't act in it either
+  const topWin = () => { const ws = $$('.modal-wrap'); return ws.length ? ws[ws.length - 1] : null; };
+  const evAt = e => {   // when the press was made (Chromium 53 gives the time of day; anything odd counts as now)
+    const now = performance.now(); let t = e.timeStamp;
+    if (t > 1e12) t -= Date.now() - now;
+    return t > 0 && t <= now + 50 && now - t < 10000 ? t : now;
+  };
+  const early = (e, w) => !!w && w._shownAt !== undefined && (!w._shownAt || evAt(e) < w._shownAt);
+  let actAt = -1e9, actBy = '';
+  const twice = by => { const n = performance.now(), dup = !!actBy && actBy !== by && n - actAt < 250; actAt = n; actBy = by; return dup; };
+  const typingIn = t => !!t && (/^(TEXTAREA|SELECT)$/.test(t.tagName || '') || (t.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit)$/.test(t.type)));
+  let held = false, downAt = 0;   // OK still down: the TV repeats it, and those repeats mustn't act in a window that opened meanwhile
+  document.addEventListener('keydown', e => {
+    R.inputAt = Date.now();
+    if (e.key !== 'Enter' || typingIn(e.target)) return;
+    const n = performance.now(), again = e.isTrusted && (e.repeat || (held && n - downAt < 700));   // (a lost key-up doesn't count for long)
+    if (e.isTrusted) { held = true; downAt = n; }
+    const w = topWin();
+    if (again) { if (w) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (twice('key') || (w && (!w.contains(e.target) || early(e, w)))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener('keyup', e => { if (e.key === 'Enter') held = false; }, true);
+  document.addEventListener('click', e => {
+    if (!e.isTrusted || !e.detail) return;   // only the pointer's own clicks (OK on a focused button makes one without a count)
+    if (twice('ptr') || early(e, topWin())) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  const POINTABLE = 'a[href], button, [tabindex]:not([tabindex="-1"]), summary';
+  document.addEventListener('mouseover', e => {
+    R.inputAt = Date.now();
+    if (html.classList.contains('kbd')) return;   // the pointer is hidden: the arrows are in charge
+    const t = e.target.closest && e.target.closest(POINTABLE), a = document.activeElement;
+    if (!t || t === a || t.disabled || typingIn(t) || typingIn(a) || t.closest('.player')) return;   // (the player has its own pointer ways)
+    const w = topWin(); if (w && !w.contains(t)) return;
+    try { t.focus({ preventScroll: true }); } catch {}
+  }, true);
   const CARD = '.card, .chan, .gd-ch, .gl-ch, .ncard';
   const menuOn = el => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
   // the remote's own buttons
@@ -8309,7 +8374,13 @@ const Dim = {
   // keep focus sensible when pages and pop-ups change
   let lastFocus = null;
   const origShowModal = showModal, origCloseModal = closeModal, origRender = render;
-  showModal = (h, cls) => { lastFocus = document.activeElement; const m = origShowModal(h, cls); if (html.classList.contains('kbd')) setTimeout(() => { const f = [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close'); f && tvFocus(f); }, 60); return m; };
+  showModal = (h, cls) => {
+    lastFocus = document.activeElement; const m = origShowModal(h, cls);
+    const first = () => [...m.querySelectorAll(FOCUSABLE)].filter(shown).find(x => !x.classList.contains('close')) || m.querySelector('.close');
+    if (IS_LG) { const f = first(); if (f) try { f.focus({ preventScroll: true }); } catch {} }   // at once: OK pressed again before the window is drawn mustn't reach the poster behind it
+    if (html.classList.contains('kbd')) setTimeout(() => { const f = first(); f && tvFocus(f); }, 60);
+    return m;
+  };
   closeModal = () => { const had = !!$('.modal-wrap'); origCloseModal(); if (had && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); lastFocus = null; };
   render = () => {
     origRender();
