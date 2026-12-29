@@ -452,20 +452,6 @@ class MainActivity : ComponentActivity() {
         }
 
         /** a trailer: that exact video (the provider's YouTube ID) in the YouTube app (TV or phone), else on youtube.com */
-        @JavascriptInterface
-        fun openYouTubeVideo(id: String): Boolean {
-            if (!Regex("^[A-Za-z0-9_-]{11}$").matches(id)) return false
-            val uris = listOf("vnd.youtube:$id", "https://www.youtube.com/watch?v=$id")
-            for (pkg in listOf("com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube", "com.amazon.firetv.youtube")) {
-                for (u in uris) {
-                    // (no resolveActivity: since Android 11 it can't see other apps; starting it and catching "not found" works)
-                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
-                }
-            }
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uris[0])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
-            return openLink(uris[1])
-        }
-
         /** Start with the TV box: "ok", "askOverlay" or "unavailable" */
         @JavascriptInterface
         fun setBootStart(on: Boolean): String = BootStart.set(this@MainActivity, on)

@@ -86,7 +86,11 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         /** the versions to switch between when this one won't play: this one first (it plays [urls]), then the others */
         val vers: List<Ver> = emptyList(),
         /** skip intro: the series' TMDB id, season and episode, for TheIntroDB */
-        val skipTmdb: String = "", val skipS: Int = 0, val skipE: Int = 0
+        val skipTmdb: String = "", val skipS: Int = 0, val skipE: Int = 0,
+        /** the version of this channel to watch back from (some versions of a channel have no catch-up) */
+        val asid: String = "",
+        /** how many days back the provider keeps it */
+        val arcDays: Int = 0
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
@@ -138,6 +142,16 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private lateinit var icNow: TextView
     private lateinit var icBar: ProgressBar
     private lateinit var icNext: TextView
+    // the live bar: on a channel with catch-up the bar is the programme on at that moment, in clock time
+    private lateinit var seekPv: View
+    private lateinit var pvFrame: FrameLayout
+    private lateinit var pvTime: TextView
+    private lateinit var pvTitle: TextView
+    private var scene: ScenePreview? = null
+    private var tlAt = 0L                   // where the catch-up playing now starts (clock time); 0 = live
+    private var tlPend = 0L                 // the spot moved to with the remote, not gone to yet
+    private val tlGoTask = Runnable { val t = tlPend; tlPend = 0; if (t > 0) tlGo(t) }
+    private val hidePreviewTask = Runnable { hidePreview() }
     private lateinit var numOverlay: TextView
 
     private var engine: Engine? = null
@@ -288,6 +302,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         icBar = findViewById(R.id.icBar)
         icNext = findViewById(R.id.icNext)
         numOverlay = findViewById(R.id.numOverlay)
+        seekPv = findViewById(R.id.seekPv)
+        pvFrame = findViewById(R.id.pvFrame)
+        pvTime = findViewById(R.id.pvTime)
+        pvTitle = findViewById(R.id.pvTitle)
         Epg.userAgent = userAgent
         sizePanels()
 
@@ -359,6 +377,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1)
             }.filter { v -> v.urls.isNotEmpty() || v.sid.isNotEmpty() } } ?: emptyList(),
             arc = it.optInt("arc", 0) == 1,
+            asid = it.optString("asid", ""),
+            arcDays = it.optInt("adays", 0),
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
     }
@@ -441,8 +461,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
+                if (tlOn()) { tlMoved(progress); scheduleHide(); return }
                 val d = engine?.duration ?: -1
-                if (d > 0) tPos.text = formatTime(progress * d / 1000)
+                if (d > 0) { tPos.text = formatTime(progress * d / 1000); showPreview(progress * d / 1000, progress, file = true) }
                 if (!userSeeking) { // moved with the remote: seek shortly after the last press
                     remoteSeekUntil = System.currentTimeMillis() + 900
                     ui.removeCallbacks(seekFromBar); ui.postDelayed(seekFromBar, 350)
@@ -450,7 +471,11 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 scheduleHide()
             }
             override fun onStartTrackingTouch(sb: SeekBar) { userSeeking = true; ui.removeCallbacks(hideControlsTask) }
-            override fun onStopTrackingTouch(sb: SeekBar) { userSeeking = false; seekFromBar.run(); scheduleHide() }
+            override fun onStopTrackingTouch(sb: SeekBar) {
+                userSeeking = false
+                if (tlOn()) { ui.removeCallbacks(tlGoTask); tlGoTask.run() } else { seekFromBar.run(); hidePreview() }
+                scheduleHide()
+            }
         })
     }
 
@@ -471,6 +496,102 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private val seekFromBar = Runnable {
         val d = engine?.duration ?: -1
         if (d > 0) engine?.seekTo(seek.progress * d / 1000)
+        ui.removeCallbacks(hidePreviewTask); ui.postDelayed(hidePreviewTask, 700)
+    }
+
+    /* ---------------- the live bar ---------------- */
+
+    private fun tlOn(): Boolean {
+        val it = items.getOrNull(index) ?: return false
+        return kind == "live" && it.arc && tsBase != null && feat("liveBar") && feat("pauseLive") && (!replay || tlAt > 0)
+    }
+    /** the clock time playing now */
+    private fun tlNow(): Long = if (tlAt == 0L) Epg.now() else tlAt + (engine?.position ?: 0L).coerceAtLeast(0)
+    /** as far back as the provider keeps it */
+    private fun tlFloor(): Long = Epg.now() - (items.getOrNull(index)?.arcDays ?: 0).coerceAtLeast(1) * 86_400_000L
+    /** the programme on at that time (or the hour, if the guide has nothing) */
+    private fun tlWin(t: Long): Triple<Long, Long, Prog?> {
+        val it = items.getOrNull(index)
+        val p = it?.let { x -> Epg.peekAny(x.sid, x.eids) }?.firstOrNull { x -> x.start <= t && x.end > t }
+        if (p != null && p.end > p.start) return Triple(p.start, p.end, p)
+        val h = 3_600_000L
+        val a = t - t % h
+        return Triple(a, a + h, null)
+    }
+    private fun tlProgress(t: Long, a: Long, b: Long) = ((t - a) * 1000 / (b - a).coerceAtLeast(60_000)).toInt().coerceIn(0, 1000)
+    private fun tlDraw() {
+        val pos = if (tlPend > 0) tlPend else tlNow()
+        val (a, b, _) = tlWin(pos)
+        if (!userSeeking && tlPend == 0L) seek.progress = tlProgress(pos, a, b)
+        seek.secondaryProgress = tlProgress(Epg.now(), a, b)   // as far as the programme has been on
+        seek.keyProgressIncrement = (30_000L * 1000 / (b - a).coerceAtLeast(60_000)).toInt().coerceAtLeast(1)   // the remote: 30 s a press
+        tPos.text = clock(a); tDur.text = clock(b)
+        val behind = (Epg.now() - pos) / 60_000
+        liveBadge.isVisible = tlAt == 0L && tlPend == 0L
+        if (tlAt > 0) { subtitle.text = "${clock(pos)}${if (behind > 0) " · $behind min behind live" else ""} · Back returns to live"; subtitle.isVisible = true }
+    }
+    /** the bar moved (the remote, or a finger): show the spot; the remote goes there a second after the last press */
+    private fun tlMoved(progress: Int) {
+        val (a, b, _) = tlWin(if (tlPend > 0) tlPend else tlNow())
+        val t = (a + (b - a) * progress / 1000).coerceAtMost(Epg.now()).coerceAtLeast(tlFloor())
+        tlPend = t
+        showPreview(t, progress)
+        ui.removeCallbacks(tlGoTask)
+        if (!userSeeking) ui.postDelayed(tlGoTask, 1000)
+    }
+    /** rewind / forward on the live bar */
+    private fun tlStep(delta: Long) {
+        val t = ((if (tlPend > 0) tlPend else tlNow()) + delta).coerceAtMost(Epg.now()).coerceAtLeast(tlFloor())
+        tlPend = t
+        val (a, b, _) = tlWin(t)
+        seek.progress = tlProgress(t, a, b)
+        showControls(true)
+        showPreview(t, seek.progress)
+        ui.removeCallbacks(tlGoTask); ui.postDelayed(tlGoTask, 1000)
+    }
+    /** go there: the end of the bar is live, anything before it plays from there through catch-up */
+    private fun tlGo(t: Long) {
+        hidePreview()
+        if (t >= Epg.now() - 20_000) {
+            if (replay) { flashBanner("Back to live"); startItem(index, resume = true) } else tlDraw()
+            return
+        }
+        if (replay && kotlin.math.abs(t - tlNow()) < 4000) { tlDraw(); return }
+        timeshiftFrom(t, "From")
+    }
+
+    /* ---------------- what's at the spot: the time, the programme, and a picture where the account allows ---------------- */
+
+    private fun showPreview(t: Long, progress: Int, file: Boolean = false) {
+        if (inPip) return
+        ui.removeCallbacks(hidePreviewTask)
+        pvTime.text = if (file) formatTime(t) else clock(t)
+        val name = if (file) "" else tlWin(t).third?.title.orEmpty()
+        pvTitle.text = name; pvTitle.isVisible = name.isNotEmpty()
+        seekPv.isVisible = true
+        seekPv.post { placePreview(progress) }
+        val it = items.getOrNull(index) ?: return
+        val fileUrl = if (file) curUrls().getOrNull(urlIdx)?.first ?: return else ""
+        val local = file && fileUrl.startsWith("file:")
+        if (!feat("scenePreview") || !(maxCons >= 2 || local)) return
+        val sc = scene ?: ScenePreview(this, pvFrame, userAgent) { shown -> pvFrame.isVisible = shown; seekPv.post { placePreview(seek.progress) } }.also { scene = it }
+        if (file) sc.showFile(fileUrl, t) else arcUrlAt(it, t, 2)?.let { u -> sc.showStream(u) }
+    }
+    private fun placePreview(progress: Int) {
+        if (!seekPv.isVisible || root.width == 0) return
+        val sl = IntArray(2); val rl = IntArray(2)
+        seek.getLocationInWindow(sl); root.getLocationInWindow(rl)
+        val usable = seek.width - seek.paddingLeft - seek.paddingRight
+        val x = sl[0] - rl[0] + seek.paddingLeft + usable * progress / 1000
+        val lp = seekPv.layoutParams as FrameLayout.LayoutParams
+        val bottom = root.height - (sl[1] - rl[1]) + (4 * resources.displayMetrics.density).toInt()
+        if (lp.bottomMargin != bottom) { lp.bottomMargin = bottom; seekPv.layoutParams = lp }
+        seekPv.translationX = (x - seekPv.width / 2f).coerceIn(8f, (root.width - seekPv.width - 8).toFloat().coerceAtLeast(8f))
+    }
+    private fun hidePreview() {
+        ui.removeCallbacks(hidePreviewTask)
+        seekPv.isVisible = false; pvFrame.isVisible = false
+        scene?.stop()
     }
 
     /* ---------------- playback ---------------- */
@@ -481,6 +602,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         saveRecord()
         if (bgAudio) ui.post { PlaybackService.update(this, bgControls) }
         replay = false; replayUrl = null
+        tlAt = 0; tlPend = 0; ui.removeCallbacks(tlGoTask); hidePreview()
         if (isLive && started && i != index) prevIndex = index
         if (started && i != index) watchNextNow()
         index = i
@@ -501,7 +623,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         subtitle.text = it.sub
         subtitle.isVisible = it.sub.isNotEmpty()
         liveBadge.isVisible = isLive
-        seek.isVisible = !isLive; tPos.isVisible = !isLive; tDur.isVisible = !isLive
+        val bar = !isLive || tlOn()
+        seek.isVisible = bar; tPos.isVisible = bar; tDur.isVisible = bar
         btnRew.isVisible = !isLive || canPauseLive(it); btnFf.isVisible = !isLive
         btnPrev.isVisible = items.size > 1 && (isLive || i > 0)
         btnNext.isVisible = items.size > 1 && (isLive || i < items.lastIndex)
@@ -651,6 +774,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun currentPos(): Long = engine?.position?.takeIf { it > 0 } ?: 0L
 
+    /** catch-up comes from the version playing if the provider records it, otherwise from a version of the same channel that has it */
+    private fun arcSid(it: Item): String = it.vers.getOrNull(verIdx)?.takeIf { v -> v.arc }?.sid ?: it.asid.ifEmpty { it.sid }
     private fun canPauseLive(it: Item?) = it != null && isLive && !replay && it.arc && tsBase != null && feat("pauseLive")
     private fun togglePlay() {
         val e = engine ?: return
@@ -674,14 +799,20 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         return Math.round((local - cur.start) / 900_000.0) * 900_000L
     }
 
+    /** the provider's catch-up address from a moment on, in its own clock */
+    private fun arcUrlAt(it: Item, atMs: Long, mins: Int): String? {
+        val base = tsBase ?: return null
+        val t = atMs + serverOffset(it)
+        val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
+        return "$base$mins/$start/${arcSid(it)}.ts"
+    }
+
     /** carry on from a moment in the past through the provider's catch-up; Back returns to live */
     private fun timeshiftFrom(atMs: Long, label: String) {
         val it = items.getOrNull(index) ?: return
-        val base = tsBase ?: return
+        replayUrl = arcUrlAt(it, atMs, 240) ?: return
         val t = atMs + serverOffset(it)
-        val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
-        val sid = if (verIdx > 0) it.vers.getOrNull(verIdx)?.sid ?: it.sid else it.sid
-        replayUrl = "${base}240/$start/$sid.ts"
+        tlAt = atMs - t % 60_000L; tlPend = 0
         replay = true; shiftMode = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         engineKind = "exo"
@@ -693,6 +824,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private fun seekBy(delta: Long) {
+        if (tlOn()) { tlStep(if (delta < 0) -maxOf(30_000L, -delta) else maxOf(30_000L, delta)); return }
         if (isLive && !replay) { if (delta < 0 && canPauseLive(items.getOrNull(index))) { flashBanner("Back about 30 seconds"); timeshiftFrom(System.currentTimeMillis() - 30_000, "From") }; return }
         if (isLive && replay && engine?.duration?.let { d -> d <= 0 } == true) return
         val e = engine ?: return
@@ -945,6 +1077,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun updateProgress() {
         val e = engine ?: return
+        if (tlOn()) { tlDraw(); return }
         if (isLive) return
         val d = e.duration
         val p = e.position
@@ -1208,7 +1341,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }
             ?: SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(cur.start))
         val dur = ((cur.end - cur.start) / 60_000L).coerceAtLeast(1)
-        replayUrl = "$base$dur/$start/${it.sid}.ts"
+        replayUrl = "$base$dur/$start/${arcSid(it)}.ts"
+        tlAt = cur.start; tlPend = 0
         replay = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         engineKind = "exo"
@@ -1403,6 +1537,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
         if (inPip) {
+            hidePreview()
             controls.isVisible = false; chanPanel.isVisible = false; infoCard.isVisible = false
             banner.isVisible = false; numOverlay.isVisible = false
             report()
@@ -1536,6 +1671,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         pipReceiver = null
         PlaybackService.stop(this)
+        scene?.release(); scene = null
         engine?.release()
         engine = null
         super.onDestroy()
