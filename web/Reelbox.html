@@ -540,6 +540,17 @@ main{padding-bottom:70px}
 .p-pv span{font-size:12px;opacity:.82;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-pv span:empty{display:none}
 .p-seek.pv .tip{opacity:0!important}
+.rc-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.rc-row{display:flex;align-items:center;gap:8px}
+.rc-main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(var(--fg-rgb),.05);color:inherit;border:0;font:inherit;cursor:pointer}
+.rc-main:hover,.rc-main:focus-visible{background:rgba(var(--fg-rgb),.12)}
+.rc-main .tm{font-size:13px;opacity:.75;min-width:64px;font-variant-numeric:tabular-nums}
+.rc-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.rc-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-t small{opacity:.75;font-size:13px}
+.rc-main svg{width:20px;height:20px;flex:none}
+.rc-dot{width:12px;height:12px;border-radius:50%;background:#ff3b30;flex:none;animation:pulse 1.4s ease-in-out infinite}
+.tn-rem.rec{color:#ff3b30}
 .p-menu .pm-note{padding:8px 14px 10px;margin:0;font-size:13.5px;opacity:.82;max-width:360px;line-height:1.4}
 .player.docked [data-p=close]{display:none}
 .player.docked .p-top{padding:10px 14px 34px}
@@ -4312,6 +4323,7 @@ function renderDockInfo(it, preview) {
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
     + (chanArc(it) && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.arc} ${tr('Catch-up')}</button>` : '')
+    + (Rec.ok() ? `<button class="btn sm" data-act="rec-now" data-key="${esc(key)}">${I.rec} ${tr('Record')}</button><button class="btn sm" data-act="rec-list">${I.list} ${tr('Recordings')}</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
     + (TV_PLAYER ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
     + `</div><div class="epg" id="epg"></div>`;
@@ -4340,7 +4352,7 @@ function drawEpg(it) {
   const key = 'live:' + it.id;
   const card = (x, lbl, cls) => `<button class="epg-item ${cls}" ${cls === 'now' ? `data-act="chan" data-key="${esc(key)}"` : `data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"`}><span class="lbl">${lbl}</span><span class="h4" title="${esc(x.title)}">${esc(x.title || 'Untitled')}</span><span class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</span>`
     + (cls === 'now' ? `<span class="epg-bar"><i style="width:${progPct(x)}%"></i></span>` : '') + (x.desc ? `<span class="p">${esc(x.desc)}</span>` : '') + '</button>';
-  const rem = x => Feat.on('reminders') && Reminders.has(it.id, x.start) ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '';
+  const rem = x => (Feat.on('reminders') && Reminders.has(it.id, x.start) ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '') + (Rec.ok() && Rec.get(it, x) ? `<span class="tn-rem rec" title="${esc(tr('Recording'))}">${I.rec}</span>` : '');
   const row = (x, cls = '') => `<button class="epg-row${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"><span class="tm">${fmtClock(x.start)}</span><span class="t">${esc(x.title || tr('Untitled'))}</span>${rem(x)}</button>`;
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
   const later = d.filter(x => x.start >= (next ? next.end : now) && x.start > now).slice(0, 40);
@@ -4454,6 +4466,7 @@ function openProg(sid, i) {
     + (x.desc ? `<p class="m-plot" style="margin-top:14px">${esc(x.desc)}</p>` : '')
     + `<div class="acts" style="margin-top:20px">${canReplay ? `<button class="btn primary" data-act="replay-play" data-src="short" data-sid="${esc(sid)}" data-i="${i}">${I.play} Play from the start</button>` : ''}`
     + (x.start > now ? `<button class="btn primary" data-act="remind" data-sid="${esc(sid)}" data-i="${i}">${Reminders.has(it.id, x.start) ? I.check + ' Reminder set' : I.clock + ' Remind me'}</button>` : '')
+    + Rec.btn(it, x)
     + `<button class="btn${canReplay || x.start > now ? '' : ' primary'}" data-act="gch" data-key="live:${esc(sid)}">${I.tv} Watch ${esc(it.name)} now</button></div></div>`, 'small');
 }
 setInterval(() => { if (R.view === 'guide' && !R.q) moveNowLine(); }, 60e3);
@@ -4543,6 +4556,7 @@ const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'record', beta: true, sec: 'live', name: 'Recordings', desc: 'Record a programme from the guide on this TV box, or on a USB drive when one is plugged in. On a channel your provider records, it’s copied from catch-up once it has ended; on any other channel it’s saved while it’s on. Your account’s stream limit counts: with one stream, watching something else while it records can stop it.', avail: () => inApp() && typeof window.ReelboxApp.record === 'function' },
   { id: 'prov2', beta: true, sec: 'live', setup: () => Prov2.setup(), off: () => { if (LIB && (LIB.live.some(c => c.src === 2) || LIB.movie.some(m => m.src === 2))) refreshLibrary(true); }, name: 'A second provider', desc: 'Another subscription you have: its channels and films become extra versions of yours, to fall back on when one doesn’t play. What only it has isn’t added. Turning it on opens the setup.', def: false, avail: () => !S.fileMode },
   { id: 'subSearch', beta: true, sec: 'player', setup: () => SubWeb.setup(), name: 'Find subtitles on the internet', desc: 'In the player’s subtitle menu: look for subtitles on SubDL, with OpenSubtitles as the backup, for films and episodes without the ones you want. You add your own free accounts (StreamMe has none there). Turning it on opens the setup.', def: false },
   { id: 'liveBar', beta: true, sec: 'player', needs: 'pauseLive', name: 'Live TV bar', desc: 'On channels with catch-up, the player’s bar is the programme that’s on. Drag it (or press Left and Right) to go back in the programme, and to the end to return to live.' },
@@ -4859,9 +4873,80 @@ function syncWidget() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { syncWidget(); if (Sync.dirty) Sync.run(true); } });
 function openView(v) {
   if (v === 'search') { closeModal(); Panel.close(); go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 350); return; }
+  if (v === 'recordings') { closeModal(); Panel.close(); if (Rec.ok()) Rec.open(); else go('live'); return; }
   if (v === 'last') { const h = Hist.list().find(x => x.k === 'live'); const ch = h && LIB.byKey.get('live:' + h.id); if (ch) playLive(ch); else go('live'); return; }
   closeModal(); Panel.close(); go(VIEWS.includes(v) ? v : 'home');
 }
+/* =====================================================================
+   RECORDINGS (Beta, the Android app): a programme from the guide is saved on the TV box, or on a USB drive when
+   one is plugged in. On a channel your provider records, it's copied from catch-up once it has ended (nothing has to
+   happen at the time); on any other channel the stream is saved while it's on. The app does the work (Recorder.kt).
+   ===================================================================== */
+const Rec = {
+  _l: [], _t: 0,
+  ok() { const A = window.ReelboxApp; return !!(A && typeof A.record === 'function') && Feat.on('record') && !!LIB && LIB.mode === 'api'; },
+  list(fresh) {
+    if (!this.ok()) return [];
+    if (fresh || Date.now() - this._t > 2000) { try { this._l = JSON.parse(window.ReelboxApp.recordings() || '[]') || []; } catch { this._l = []; } this._t = Date.now(); }
+    return this._l;
+  },
+  idOf: (it, x) => String(rawId(it.id)).replace(/\W/g, '') + '_' + Math.round(x.start / 60000),
+  get(it, x) { const id = this.idOf(it, x); return this.list().find(r => r.id === id && r.state !== 'cancelled') || null; },
+  add(it, x) {
+    if (!this.ok() || !it || !x) return;
+    const now = nowMs(), av = arcVer(it), skew = S.skew || 0;
+    const kept = av && x.start > now - Math.max(1, arcDaysOf(it)) * 86400e3 + 3600e3;
+    const arc = kept ? replayUrl(it, x) : '';
+    if (!arc && x.end <= now) { toast(tr('That programme has ended, and this channel has no catch-up.')); return; }
+    const c = credsOf(it);
+    const o = { id: this.idOf(it, x), key: 'live:' + it.id, title: x.title || tr('Programme'), ch: it.name, start: x.start - skew, end: x.end - skew,
+      live: `${c.server}/live/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}.ts`, arc, where: prefs().recWhere || 'auto', maxCons: +(((isB(it.id) ? Prov2.info : S.userInfo) || {}).max_connections) || 0 };
+    let ok = false; try { ok = !!window.ReelboxApp.record(JSON.stringify(o)); } catch {}
+    this._t = 0;
+    if (!ok) { toast(tr('Couldn’t set the recording')); return; }
+    toast(arc ? `${tr('Recording')} ${o.title}: ${tr('it’s copied from catch-up once it has ended.')}`
+      : `${tr('Recording')} ${o.title}` + (o.maxCons === 1 ? ' · ' + tr('Your account allows one stream at a time: watching something else while it records can stop it.') : ''));
+    R.needRender = true;
+  },
+  remove(id) { try { window.ReelboxApp.removeRecording(id); } catch {} this._t = 0; },
+  stop(id) { try { window.ReelboxApp.stopRecording(id); } catch {} this._t = 0; },
+  state(r) {
+    switch (r.state) {
+      case 'scheduled': return r.arc ? tr('Copied after it ends') : `${tr('Records')} ${dayLabel(r.start)} ${fmtClock(r.start)}`;
+      case 'recording': return tr('Recording now') + (r.size ? ' · ' + fmtBytes(r.size) : '');
+      case 'done': return tr('Recorded') + (r.size ? ' · ' + fmtBytes(r.size) : '');
+      case 'gone': return tr('The file is gone (a USB drive taken out?)');
+      default: return tr('Didn’t record');
+    }
+  },
+  // the list: OK plays a recording, or cancels one that hasn't happened; the bin removes it
+  open() {
+    const l = this.list(true).slice().sort((a, b) => b.start - a.start);
+    const row = r => `<div class="rc-row" data-id="${esc(r.id)}"><button class="rc-main" data-rc="${r.state === 'done' ? 'play' : r.state === 'recording' ? 'stop' : r.state === 'scheduled' ? 'cancel' : 'del'}"><span class="tm">${esc(dayLabel(r.start))}<br>${fmtClock(r.start)}</span>`
+      + `<span class="rc-t"><b>${esc(r.title)}</b><small>${esc(r.ch)} · ${esc(this.state(r))}</small></span>${r.state === 'done' ? I.play : r.state === 'recording' ? `<span class="rc-dot"></span>` : ''}</button>`
+      + `<button class="icon-btn" data-rc="del" title="${esc(tr('Remove'))}">${I.trash}</button></div>`;
+    const m = showModal(`<div class="m-pad"><span class="tag">Beta</span><h2>${tr('Recordings')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('To record, open a programme in the guide (or the channel’s list of programmes) and choose Record.')}${window.ReelboxApp.recUsb && window.ReelboxApp.recUsb() && (prefs().recWhere || 'auto') === 'auto' ? ' ' + tr('They’re saved on the USB drive.') : ''}</p>`
+      + `<div class="rc-list">${l.length ? l.map(row).join('') : `<div class="empty small">${tr('Nothing recorded yet.')}</div>`}</div></div>`, 'wide');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-rc]'); if (!b) return;
+      const id = b.closest('.rc-row').dataset.id, r = this.list().find(x => x.id === id); if (!r) return;
+      const act = b.dataset.rc;
+      if (act === 'play') { closeModal(); Player.open({ kind: 'movie', title: r.title, sub: `${r.ch} · ${dayLabel(r.start)} ${fmtClock(r.start)}`, url: 'file://' + r.file, ext: 'ts', hist: null }); return; }
+      if (act === 'stop') { this.stop(id); toast(tr('Stopped. What’s recorded so far is kept.')); }
+      else { this.remove(id); toast(act === 'cancel' ? tr('Recording cancelled') : tr('Removed')); }
+      setTimeout(() => { closeModal(); this.open(); }, 400);
+    });
+    if (document.documentElement.classList.contains('kbd')) { const f = $('.rc-main', m); if (f) f.focus({ preventScroll: true }); }
+  },
+  btn(it, x) {
+    if (!this.ok() || !x) return '';
+    const r = this.get(it, x), now = nowMs();
+    if (r) return `<button class="btn" data-act="rec-list">${I.rec} ${esc(this.state(r))}</button>`;
+    if (x.end <= now && !chanArc(it)) return '';
+    return `<button class="btn" data-act="rec" data-sid="${esc(it.id)}" data-start="${x.start}">${I.rec} ${tr('Record')}</button>`;
+  }
+};
 /* the app can show StreamMe once the page is ready (its start screen stays up until then) */
 function appReady() { setTimeout(() => { Dim.arm(); Xmltv.load(); Sync.maybe(true); }, 0); try { if (window.ReelboxApp && window.ReelboxApp.ready) window.ReelboxApp.ready(); } catch {} }
 /* =====================================================================
@@ -7348,6 +7433,7 @@ function settingsHTML(sec) {
       + featBox(['chanLists', 'numKeys'])
       + `<h4>TV guide</h4>` + featBox(['guide', 'startOver', 'reminders', 'remSwitch'])
       + (Feat.on('guide') ? `<h4>${tr('Your own guide (XMLTV)')}</h4>` + featBox(['xmltv']) + `<div class="sw-dep${Feat.on('xmltv') ? '' : ' hidden'}" data-dep="xmltv">${Xmltv.statusHTML()}<div class="acts"><button class="btn" data-act="xm-setup">${tr('Guide addresses')}</button>${Xmltv.url() ? `<button class="btn" data-act="xm-update">${I.refresh} ${tr('Update now')}</button>` : ''}</div></div>` : '')
+      + (Feat.avail(Feat.get('record')) ? `<h4>${tr('Recordings')}</h4>` + featBox(['record']) + `<div class="sw-dep${Feat.on('record') ? '' : ' hidden'}" data-dep="record"><div class="set-row"><span>${tr('Save on')}</span>${segHTML('recWhere', [['auto', tr('USB drive, when one is in')], ['device', tr('This device')]], pf.recWhere || 'auto')}</div><div class="acts"><button class="btn" data-act="rec-list">${I.list} ${tr('Recordings')}</button></div></div>` : '')
       + (Feat.avail(Feat.get('prov2')) && LIB && LIB.mode === 'api' ? `<h4>${tr('A second provider')}</h4>` + featBox(['prov2']) + `<div class="sw-dep${Feat.on('prov2') ? '' : ' hidden'}" data-dep="prov2">${Prov2.statusHTML()}<div class="acts"><button class="btn" data-act="p2-setup">${tr('Its account')}</button></div></div>` : '');
   } else if (sec === 'films') {
     h += `<h4>Versions</h4>` + P('When a title exists in several versions (languages, 4K…).') + featBox(['merge'])
@@ -8428,6 +8514,9 @@ document.addEventListener('click', e => {
     case 'xm-setup': Xmltv.setup(); break;
     case 'sw-setup': SubWeb.setup(); break;
     case 'p2-setup': Prov2.setup(); break;
+    case 'rec': { const ch = LIB.byKey.get('live:' + a.dataset.sid), x = ch && progList(ch.id).find(p => p.start === +a.dataset.start); if (ch && x) { Rec.add(ch, x); closeModal(); } break; }
+    case 'rec-now': { const ch = it || null, d = ch && progList(ch.id), x = d && nowNext(d).cur; if (x) Rec.add(ch, x); else toast(tr('No programme info for this channel right now')); break; }
+    case 'rec-list': closeModal(); Rec.open(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
     case 'xm-update': toast(tr('Updating your guide…')); Xmltv.update().then(d => { toast(`${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')}`); $$('#xmStat').forEach(x => { x.outerHTML = Xmltv.statusHTML(); }); }).catch(e => toast(tr('Couldn’t load the guide') + ': ' + String(e.message || e).slice(0, 60))); break;

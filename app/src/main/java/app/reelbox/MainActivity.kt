@@ -491,6 +491,22 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun download(json: String): Boolean = try { Downloads.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "download: ${e.message}"); false }
 
+        /** recordings (Beta): see Recorder */
+        @JavascriptInterface
+        fun record(json: String): Boolean = try { Recorder.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "record: ${e.message}"); false }
+
+        @JavascriptInterface
+        fun recordings(): String = try { Recorder.list(this@MainActivity) } catch (_: Exception) { "[]" }
+
+        @JavascriptInterface
+        fun removeRecording(id: String) { try { Recorder.remove(this@MainActivity, id) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun stopRecording(id: String) { try { Recorder.stop(this@MainActivity, id) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun recUsb(): Boolean = Recorder.hasUsb(this@MainActivity)
+
         @JavascriptInterface
         fun downloads(): String = try { Downloads.list(this@MainActivity) } catch (_: Exception) { "[]" }
 

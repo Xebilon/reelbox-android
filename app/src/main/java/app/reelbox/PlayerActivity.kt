@@ -317,6 +317,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         sizePanels()
 
         if (!loadPayload()) { finish(); return }
+        Recorder.watching = true
         // subtitles from the internet are kept a week
         Thread { try { java.io.File(cacheDir, "subs").listFiles()?.filter { f -> System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L }?.forEach { f -> f.delete() } } catch (_: Exception) {} }.start()
         Accent.apply(root, whole = true)
@@ -1201,20 +1202,20 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val it = items.getOrNull(index) ?: return
         val q = it.subq ?: return
         val key = it.key
-        subHits[key]?.let { return showSubHits(c, q, key, it) }
+        if (subHits.containsKey(key)) { showSubHits(c, q, key); return }
         flashBanner("Looking for subtitles…")
         Thread {
             val res = try { Result.success(SubSearch.search(c, q)) } catch (e: Exception) { Result.failure(e) }
             ui.post {
                 if (isFinishing || items.getOrNull(index)?.key != key) return@post
                 banner.isVisible = false
-                res.onSuccess { l -> subHits[key] = l; showSubHits(c, q, key, it) }
+                res.onSuccess { l -> subHits[key] = l; showSubHits(c, q, key) }
                     .onFailure { e -> Toast.makeText(this, "Couldn’t search: ${e.message}", Toast.LENGTH_LONG).show(); scheduleHide() }
             }
         }.start()
     }
 
-    private fun showSubHits(c: SubSearch.Cfg, q: SubSearch.Query, key: String, it: Item) {
+    private fun showSubHits(c: SubSearch.Cfg, q: SubSearch.Query, key: String) {
         val l = subHits[key].orEmpty()
         if (l.isEmpty()) { Toast.makeText(this, "Nothing found in your languages", Toast.LENGTH_LONG).show(); scheduleHide(); return }
         val names = l.map { h -> "${langLabel(h.lang)} · ${h.name}${if (h.hi) " · HI" else ""}" }.toTypedArray()
@@ -1758,6 +1759,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         pipReceiver = null
         PlaybackService.stop(this)
+        Recorder.watching = false
         scene?.release(); scene = null
         engine?.release()
         engine = null
