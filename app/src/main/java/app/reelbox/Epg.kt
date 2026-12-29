@@ -32,6 +32,11 @@ object Epg {
     var skew: Long = 0
     fun now(): Long = System.currentTimeMillis() + skew
 
+    /** your own guide (XMLTV), from the page: for channels your provider has nothing for, and ones you chose it for */
+    @Volatile var backup: Map<String, List<Prog>> = emptyMap()
+    @Volatile var forced: Set<String> = emptySet()
+    fun hasBackup(ch: String) = backup.containsKey(ch)
+
     private val cache = HashMap<String, Entry>()
     private val waiting = HashMap<String, MutableList<(List<Prog>) -> Unit>>()
     private val main = Handler(Looper.getMainLooper())
@@ -56,18 +61,21 @@ object Epg {
      * Returns what is already known, or null when some version still has to be asked.
      */
     fun peekAny(ch: String, ids: List<String>): List<Prog>? {
+        if (ch in forced) return backup[ch] ?: emptyList()
         synchronized(picked) { picked[ch] }?.let { p -> peek(p)?.let { if (it.isNotEmpty()) return it } }
-        var all = ids.isNotEmpty()
+        if (ids.isEmpty() || api == null) return backup[ch]
+        var all = true
         for (id in ids) { val l = peek(id); if (l == null) all = false else if (l.isNotEmpty()) return l }
-        return if (all) emptyList() else null
+        return if (all) backup[ch] ?: emptyList() else null   // the provider has nothing: your own guide, if it has the channel
     }
 
     /** Asks the versions in turn until one has listings, and remembers it. Calls [cb] once (empty if none has a guide). */
     fun getAny(ch: String, ids: List<String>, cb: (List<Prog>) -> Unit) {
+        if (ch in forced) { cb(backup[ch] ?: emptyList()); return }
         val list = (listOfNotNull(synchronized(picked) { picked[ch] }) + ids).distinct()
-        if (list.isEmpty()) return
+        if (list.isEmpty() || api == null) { backup[ch]?.let { cb(it) }; return }
         fun step(i: Int) {
-            if (i >= list.size) { cb(emptyList()); return }
+            if (i >= list.size) { cb(backup[ch] ?: emptyList()); return }
             get(list[i]) { l ->
                 if (l.isNotEmpty()) { synchronized(picked) { picked[ch] = list[i] }; cb(l) } else step(i + 1)
             }

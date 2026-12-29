@@ -405,6 +405,14 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         Epg.api = if (o.isNull("epgApi")) null else o.optString("epgApi").takeIf { it.startsWith("http") }
         tsBase = if (o.isNull("tsBase")) null else o.optString("tsBase").takeIf { it.startsWith("http") }
         Epg.skew = o.optLong("skew", 0)
+        // your own guide (XMLTV) for these channels, from the page
+        val xm = o.optJSONObject("xmltv")
+        Epg.backup = if (xm == null) emptyMap() else xm.keys().asSequence().associateWith { k ->
+            val a = xm.optJSONArray(k)
+            if (a == null) emptyList() else (0 until a.length()).mapNotNull { j -> a.optJSONArray(j) }.map { r -> Prog(r.optString(2), r.optString(3), r.optLong(0), r.optLong(1)) }
+        }
+        val xf = o.optJSONArray("xmltvForced")
+        Epg.forced = if (xf == null) emptySet() else (0 until xf.length()).map { j -> xf.optString(j) }.toSet()
         maxCons = o.optInt("maxCons", 0)
         subCfg = if (o.isNull("subweb")) null else SubSearch.cfg(o.optJSONObject("subweb"))
         SubSearch.userAgent = "StreamMe v${BuildConfig.VERSION_NAME} (Android)"
@@ -527,7 +535,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     /** the programme on at that time (or the hour, if the guide has nothing) */
     private fun tlWin(t: Long): Triple<Long, Long, Prog?> {
         val it = items.getOrNull(index)
-        val p = it?.let { x -> Epg.peekAny(x.sid, x.eids) }?.firstOrNull { x -> x.start <= t && x.end > t }
+        val p = it?.let { x -> Epg.peekAny(x.sid, x.eids) }?.lastOrNull { x -> x.start <= t && x.end > t }   // (overlapping: the one that started last)
         if (p != null && p.end > p.start) return Triple(p.start, p.end, p)
         val h = 3_600_000L
         val a = t - t % h
@@ -993,7 +1001,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         icNum.isVisible = it.num > 0
         icName.text = it.title
         icClock.text = clock(Epg.now())
-        val guide = Epg.api != null && it.esid.isNotEmpty()
+        val guide = (Epg.api != null && it.esid.isNotEmpty()) || Epg.hasBackup(it.sid)
         icNow.isVisible = guide; icBar.isVisible = false; icNext.isVisible = false
         if (guide) {
             val cached = Epg.peekAny(it.sid, it.eids)
@@ -1031,7 +1039,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             v.findViewById<View>(R.id.chArc).isVisible = it.arc
             val now = v.findViewById<TextView>(R.id.chNow)
             val bar = v.findViewById<ProgressBar>(R.id.chBar)
-            val guide = if (Epg.api != null && it.esid.isNotEmpty()) Epg.peekAny(it.sid, it.eids) else null
+            val guide = if ((Epg.api != null && it.esid.isNotEmpty()) || Epg.hasBackup(it.sid)) Epg.peekAny(it.sid, it.eids) else null
             if (guide != null) {
                 val (cur, next, _) = Epg.nowNext(guide)
                 now.text = cur?.title?.ifEmpty { "Untitled" } ?: next?.let { n -> "${clock(n.start)}  ${n.title}" } ?: "No guide info"
