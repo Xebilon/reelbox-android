@@ -90,7 +90,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         /** the version of this channel to watch back from (some versions of a channel have no catch-up) */
         val asid: String = "",
         /** how many days back the provider keeps it */
-        val arcDays: Int = 0
+        val arcDays: Int = 0,
+        /** what to look for when you search subtitles on the internet (films and episodes) */
+        val subq: SubSearch.Query? = null
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
@@ -215,6 +217,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     // "Start over": the current programme from its beginning, from the provider's recordings
     private var replay = false
     private var maxCons = 0
+    private var subCfg: SubSearch.Cfg? = null           // subtitles from the internet: your own accounts (Beta)
+    private val subHits = HashMap<String, List<SubSearch.Hit>>()
     private var lastLoad = 0L
     private var replayUrl: String? = null
     private var tsBase: String? = null
@@ -310,6 +314,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         sizePanels()
 
         if (!loadPayload()) { finish(); return }
+        // subtitles from the internet are kept a week
+        Thread { try { java.io.File(cacheDir, "subs").listFiles()?.filter { f -> System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L }?.forEach { f -> f.delete() } } catch (_: Exception) {} }.start()
         Accent.apply(root, whole = true)
 
         wireControls()
@@ -379,6 +385,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             arc = it.optInt("arc", 0) == 1,
             asid = it.optString("asid", ""),
             arcDays = it.optInt("adays", 0),
+            subq = SubSearch.query(it.optJSONObject("subq")),
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
     }
@@ -393,6 +400,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         tsBase = if (o.isNull("tsBase")) null else o.optString("tsBase").takeIf { it.startsWith("http") }
         Epg.skew = o.optLong("skew", 0)
         maxCons = o.optInt("maxCons", 0)
+        subCfg = if (o.isNull("subweb")) null else SubSearch.cfg(o.optJSONObject("subweb"))
+        SubSearch.userAgent = "StreamMe v${BuildConfig.VERSION_NAME} (Android)"
         val pr = o.optJSONObject("prefs")
         val newScale = when (pr?.optString("subSize")) { "s" -> 0.8f; "l" -> 1.3f; "xl" -> 1.65f; else -> 1f }
         val newBg = pr?.optString("subBg")?.ifEmpty { null } ?: "shadow"
@@ -1129,6 +1138,28 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun pickTrack(audio: Boolean) {
         val e = engine ?: return
         val list = if (audio) e.audioTracks() else e.subtitleTracks()
+        val web = !audio && canFindSubs()
+        if (web) {   // with Find subtitles… at the end
+            ui.removeCallbacks(hideControlsTask)
+            val labels = (listOf("Off") + list.map { it.label } + listOf("Find subtitles…")).toTypedArray()
+            val checked = list.indexOfFirst { it.selected }.let { if (it < 0) 0 else it + 1 }
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Subtitles")
+                .setSingleChoiceItems(labels, checked) { d, w ->
+                    d.dismiss()
+                    when {
+                        w == labels.lastIndex -> findSubs()
+                        else -> {
+                            e.selectSubtitle(if (w == 0) null else list[w - 1])
+                            if (feat("langMemory")) sp.edit().putString("subLang", if (w == 0) "off" else list[w - 1].lang.ifEmpty { list[w - 1].label }).apply()
+                            scheduleHide()
+                        }
+                    }
+                }
+                .setOnCancelListener { scheduleHide() }
+                .show()
+            return
+        }
         if (list.isEmpty() || (audio && list.size < 2)) {
             Toast.makeText(this, if (audio) "This video has only one audio track" else "This video has no subtitles", Toast.LENGTH_SHORT).show()
             return
@@ -1150,6 +1181,51 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             .setOnCancelListener { scheduleHide() }
             .show()
     }
+
+    /* ---------------- subtitles from the internet (Beta): SubDL, then OpenSubtitles ---------------- */
+
+    private fun canFindSubs() = feat("subSearch", false) && subCfg != null && items.getOrNull(index)?.subq != null && !isLive && replayUrl == null
+
+    private fun findSubs() {
+        val c = subCfg ?: return
+        val it = items.getOrNull(index) ?: return
+        val q = it.subq ?: return
+        val key = it.key
+        subHits[key]?.let { return showSubHits(c, q, key, it) }
+        flashBanner("Looking for subtitles…")
+        Thread {
+            val res = try { Result.success(SubSearch.search(c, q)) } catch (e: Exception) { Result.failure(e) }
+            ui.post {
+                if (isFinishing || items.getOrNull(index)?.key != key) return@post
+                banner.isVisible = false
+                res.onSuccess { l -> subHits[key] = l; showSubHits(c, q, key, it) }
+                    .onFailure { e -> Toast.makeText(this, "Couldn’t search: ${e.message}", Toast.LENGTH_LONG).show(); scheduleHide() }
+            }
+        }.start()
+    }
+
+    private fun showSubHits(c: SubSearch.Cfg, q: SubSearch.Query, key: String, it: Item) {
+        val l = subHits[key].orEmpty()
+        if (l.isEmpty()) { Toast.makeText(this, "Nothing found in your languages", Toast.LENGTH_LONG).show(); scheduleHide(); return }
+        val names = l.map { h -> "${langLabel(h.lang)} · ${h.name}${if (h.hi) " · HI" else ""}" }.toTypedArray()
+        dialog("Subtitles on the internet", names, -1) { w ->
+            val h = l[w]
+            flashBanner("Getting the subtitles…")
+            Thread {
+                val res = try { Result.success(SubSearch.fetch(c, h, q, java.io.File(cacheDir, "subs"))) } catch (e: Exception) { Result.failure(e) }
+                ui.post {
+                    if (isFinishing || items.getOrNull(index)?.key != key) return@post
+                    banner.isVisible = false
+                    res.onSuccess { f ->
+                        engine?.addSubtitle(f, h.lang, "${langLabel(h.lang)} · ${if (h.src == "subdl") "SubDL" else "OpenSubtitles"}")
+                        Toast.makeText(this, "Subtitles added", Toast.LENGTH_SHORT).show()
+                    }.onFailure { e -> Toast.makeText(this, "Couldn’t get the subtitles: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+            }.start()
+        }
+    }
+
+    private fun langLabel(code: String): String = try { Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).ifEmpty { code.uppercase() } } catch (_: Exception) { code.uppercase() }
 
     /** Only offered when both engines failed: hand the stream to VLC or another installed video app. */
     private fun openExternal() {

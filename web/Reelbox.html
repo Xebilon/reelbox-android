@@ -540,6 +540,7 @@ main{padding-bottom:70px}
 .p-pv span{font-size:12px;opacity:.82;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-pv span:empty{display:none}
 .p-seek.pv .tip{opacity:0!important}
+.p-menu .pm-note{padding:8px 14px 10px;margin:0;font-size:13.5px;opacity:.82;max-width:360px;line-height:1.4}
 .player.docked [data-p=close]{display:none}
 .player.docked .p-top{padding:10px 14px 34px}
 .player.docked .p-title b{font-size:15px}
@@ -3074,6 +3075,244 @@ const IntroDB = {
     return o.intro.length || o.recap.length || o.credits.length ? o : null;
   }
 };
+/* =====================================================================
+   SUBTITLES FROM THE INTERNET (Beta) — SubDL first, OpenSubtitles as the backup, each with your own free account
+   (the keys go in Settings; StreamMe has no account there of its own). Only the title's name, year, TMDB number,
+   season and episode, and your keys, are sent. The Android app's player has its own copy of this (SubSearch.kt).
+   ===================================================================== */
+// a small inflate (RFC 1951), for the zip files SubDL sends: TVs' browsers have no DecompressionStream
+function inflateRaw(src) {
+  let out = new Uint8Array(src.length * 4 + 1024), op = 0, ip = 0, bb = 0, bc = 0;
+  const bad = () => { throw new Error('zip'); };
+  const bits = n => { while (bc < n) { if (ip >= src.length) bad(); bb |= src[ip++] << bc; bc += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bc -= n; return v; };
+  const put = b => { if (op >= out.length) { const x = new Uint8Array(out.length * 2); x.set(out); out = x; } out[op++] = b; };
+  const table = lens => {   // canonical Huffman codes from their lengths
+    const count = new Uint16Array(16), offs = new Uint16Array(16), sym = new Uint16Array(lens.length);
+    for (let i = 0; i < lens.length; i++) count[lens[i]]++;
+    count[0] = 0;
+    for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    for (let i = 0; i < lens.length; i++) if (lens[i]) sym[offs[lens[i]]++] = i;
+    return { count, sym };
+  };
+  const decode = t => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = t.count[len];
+      if (code - c < first) return t.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    return bad();
+  };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const codes = (lt, dt) => {
+    for (;;) {
+      let s = decode(lt);
+      if (s < 256) put(s);
+      else if (s === 256) return;
+      else {
+        s -= 257; if (s >= 29) bad();
+        const len = LB[s] + bits(LE[s]), d = decode(dt); if (d >= 30) bad();
+        const dist = DB[d] + bits(DE[d]); if (dist > op) bad();
+        for (let i = 0; i < len; i++) put(out[op - dist]);
+      }
+    }
+  };
+  const fixed = () => {
+    const l = []; for (let i = 0; i < 288; i++) l.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+    const d = []; for (let i = 0; i < 30; i++) d.push(5);
+    return [table(l), table(d)];
+  };
+  const ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  const dynamic = () => {
+    const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = [];
+    for (let i = 0; i < 19; i++) cl.push(0);
+    for (let i = 0; i < nc; i++) cl[ORD[i]] = bits(3);
+    const ct = table(cl), lens = [];
+    while (lens.length < nl + nd) {
+      const s = decode(ct);
+      if (s < 16) lens.push(s);
+      else if (s === 16) { if (!lens.length) bad(); const p = lens[lens.length - 1]; for (let r = 3 + bits(2); r > 0; r--) lens.push(p); }
+      else if (s === 17) { for (let r = 3 + bits(3); r > 0; r--) lens.push(0); }
+      else { for (let r = 11 + bits(7); r > 0; r--) lens.push(0); }
+    }
+    return [table(lens.slice(0, nl)), table(lens.slice(nl, nl + nd))];
+  };
+  let last = 0;
+  do {
+    last = bits(1);
+    const type = bits(2);
+    if (type === 0) { bb = 0; bc = 0; if (ip + 4 > src.length) bad(); const len = src[ip] | (src[ip + 1] << 8); ip += 4; for (let i = 0; i < len; i++) put(src[ip++]); }
+    else if (type === 1) { const t = fixed(); codes(t[0], t[1]); }
+    else if (type === 2) { const t = dynamic(); codes(t[0], t[1]); }
+    else bad();
+  } while (!last);
+  return out.subarray(0, op);
+}
+// the files in a zip: [{ name, data() }]
+function unzip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = [];
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n && p + 46 <= u8.length; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = subDecode(u8.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (/\/$/.test(name) || lho + 30 > u8.length) continue;
+    const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), raw = u8.subarray(ds, ds + csize);
+    out.push({ name, data: () => method === 0 ? raw : method === 8 ? inflateRaw(raw) : null });
+  }
+  return out;
+}
+// subtitle files come in all sorts of old encodings: UTF-8 if it is, otherwise the usual one for that language
+function subDecode(bytes, lang) {
+  if (bytes[0] === 0xFF && bytes[1] === 0xFE) { try { return new TextDecoder('utf-16le').decode(bytes); } catch {} }
+  if (bytes[0] === 0xFE && bytes[1] === 0xFF) { try { return new TextDecoder('utf-16be').decode(bytes); } catch {} }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {}
+  const enc = { ru: 'windows-1251', uk: 'windows-1251', bg: 'windows-1251', mk: 'windows-1251', be: 'windows-1251', pl: 'windows-1250', cs: 'windows-1250', sk: 'windows-1250', hu: 'windows-1250', ro: 'windows-1250', hr: 'windows-1250', sl: 'windows-1250', sr: 'windows-1250', bs: 'windows-1250', sq: 'windows-1250',
+    el: 'windows-1253', tr: 'windows-1254', he: 'windows-1255', ar: 'windows-1256', fa: 'windows-1256', et: 'windows-1257', lv: 'windows-1257', lt: 'windows-1257', vi: 'windows-1258', th: 'windows-874' }[String(lang || '').slice(0, 2).toLowerCase()] || 'windows-1252';
+  try { return new TextDecoder(enc).decode(bytes); } catch { return new TextDecoder().decode(bytes); }
+}
+// SubRip and SubStation to WebVTT, what the browser shows
+function toVtt(t) {
+  t = String(t || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (/^WEBVTT/.test(t)) return t;
+  const tm = s => { const m = /(\d+):(\d\d):(\d\d)[.,](\d+)/.exec(s); if (!m) return null; const cs = (m[4] + '00').slice(0, 3); return `${String(m[1]).padStart(2, '0')}:${m[2]}:${m[3]}.${cs}`; };
+  if (/^\[Script Info\]/im.test(t) || /^Dialogue:/m.test(t)) {
+    const fmt = (/^Format:\s*(.+)$/im.exec(t.split(/^\[Events\]/im)[1] || '') || [, 'Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'])[1].split(',').map(x => x.trim().toLowerCase());
+    const iS = fmt.indexOf('start'), iE = fmt.indexOf('end'), iT = fmt.indexOf('text');
+    const cues = [];
+    for (const line of t.split('\n')) {
+      if (!/^Dialogue:/i.test(line)) continue;
+      const parts = line.replace(/^Dialogue:\s*/i, '').split(','), text = parts.slice(iT).join(',');
+      const a = tm(parts[iS] || ''), b = tm(parts[iE] || ''); if (!a || !b) continue;
+      cues.push(`${a} --> ${b}\n${text.replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').replace(/\\h/g, ' ').trim()}`);
+    }
+    return 'WEBVTT\n\n' + cues.join('\n\n') + '\n';
+  }
+  return 'WEBVTT\n\n' + t.replace(/^\s*\d+\s*\n(?=\s*\d+:\d\d:\d\d)/gm, '')
+    .replace(/(\d+:\d\d:\d\d)[,.](\d{1,3})\s*-->\s*(\d+:\d\d:\d\d)[,.](\d{1,3})[^\n]*/g, (_, a, x, b, y) => `${tm(a + '.' + x)} --> ${tm(b + '.' + y)}`)
+    .replace(/<\/?font[^>]*>/gi, '').replace(/\{\\[^}]*\}/g, '').trim() + '\n';
+}
+const SubWeb = {
+  cfg: () => store.get('subweb', {}) || {},
+  save(c) { store.set('subweb', c); this._tok = null; },
+  defLangs() { const l = String(navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'en' ? 'en' : l + ', en'; },
+  langs() { return String(this.cfg().langs || this.defLangs()).toLowerCase().split(/[\s,;]+/).filter(x => /^[a-z]{2,3}(-[a-z]{2})?$/.test(x)).slice(0, 4); },
+  ready() { const c = this.cfg(); return Feat.on('subSearch') && !!(c.subdl || c.osKey); },
+  // the request: in the LG app through the TV's service (it can send the headers these sites want), elsewhere directly
+  async req(method, url, headers = {}, body = '', bin = false) {
+    if (IS_LG) {
+      const r = await DevMode.luna('luna://app.streamme.lg.service/http', { method, url, headers: Object.assign({ 'User-Agent': 'StreamMe v' + (window.STREAMME_VERSION || '3') }, headers), body: body || '', b64: bin }, 40000);
+      if (r.status == null) throw new Error(r.errorText || r.why || 'service');
+      return { status: r.status, text: bin ? '' : r.body || '', bytes: bin ? Uint8Array.from(atob(r.body || ''), c => c.charCodeAt(0)) : null };
+    }
+    const r = await fetch(url, { method, headers, body: body || undefined, cache: 'no-store' });
+    return { status: r.status, text: bin ? '' : await r.text(), bytes: bin ? new Uint8Array(await r.arrayBuffer()) : null };
+  },
+  name(q) { return String(q.name || '').replace(/^\s*[A-Z]{2,4}\s*[|:-]\s*/, '').replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(19|20)\d\d\b.*$/, '').replace(/\s+/g, ' ').trim(); },
+  // what's there: SubDL first; OpenSubtitles if SubDL has nothing (or no key)
+  async search(q) {
+    const c = this.cfg(), langs = this.langs(), out = [], errs = [];
+    if (c.subdl) { try { out.push(...await this.subdl(q, langs, c.subdl)); } catch (e) { errs.push('SubDL: ' + (e.message || e)); } }
+    if (!out.length && c.osKey) { try { out.push(...await this.os(q, langs, c)); } catch (e) { errs.push('OpenSubtitles: ' + (e.message || e)); } }
+    if (!out.length && errs.length) { const e = new Error(errs.join(' · ')); e.user = true; throw e; }
+    const rank = x => (langs.indexOf(x.lang) < 0 ? 9 : langs.indexOf(x.lang)) * 1000 - (x.ep ? 500 : 0) - Math.min(400, (x.n || 0) / 100) + (x.hi ? 50 : 0);
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, 40);
+  },
+  async subdl(q, langs, key) {
+    const p = new URLSearchParams({ api_key: key, subs_per_page: '30', languages: langs.map(l => l.toUpperCase().replace('-', '_')).join(','), type: q.type === 'tv' ? 'tv' : 'movie' });
+    if (q.tmdb) p.set('tmdb_id', String(q.tmdb)); else { p.set('film_name', this.name(q)); if (q.year) p.set('year', String(q.year)); }
+    if (q.type === 'tv') { if (q.s) p.set('season_number', String(q.s)); if (q.e) p.set('episode_number', String(q.e)); }
+    const r = await this.req('GET', 'https://api.subdl.com/api/v1/subtitles?' + p);
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (r.status === 401 || r.status === 403 || /api.?key/i.test(j.error || '')) { const e = new Error('the API key wasn’t accepted'); throw e; }
+    if (!j.status) return [];
+    return (j.subtitles || []).filter(x => x && x.url).map(x => {
+      const lang = String(x.language || x.lang || '').toLowerCase().replace('_', '-').slice(0, 5);
+      return { src: 'subdl', id: 'subdl:' + x.url, name: x.release_name || x.name || 'SubDL', lang: lang.length > 3 && !lang.includes('-') ? lang.slice(0, 2) : lang, hi: !!x.hi, ep: q.type === 'tv' && +x.episode === +q.e, url: 'https://dl.subdl.com' + x.url };
+    });
+  },
+  async osToken(c) {
+    if (!c.osUser || !c.osPass) return '';
+    if (this._tok && this._tok.at > Date.now() - 20 * 3600e3) return this._tok.t;
+    const r = await this.req('POST', 'https://api.opensubtitles.com/api/v1/login', this.osH(c, { 'Content-Type': 'application/json' }), JSON.stringify({ username: c.osUser, password: c.osPass }));
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (!j.token) throw new Error(r.status === 401 ? 'the user name or password wasn’t accepted' : 'couldn’t sign in');
+    this._tok = { t: j.token, at: Date.now() }; return j.token;
+  },
+  osH(c, more) { return Object.assign({ 'Api-Key': c.osKey, 'X-User-Agent': 'StreamMe v' + (window.STREAMME_VERSION || '3'), Accept: 'application/json' }, more || {}); },
+  async os(q, langs, c) {
+    const p = {};
+    if (q.type === 'tv') { if (q.tmdb) p.parent_tmdb_id = String(q.tmdb); else p.query = this.name(q).toLowerCase(); if (q.s) p.season_number = String(q.s); if (q.e) p.episode_number = String(q.e); p.type = 'episode'; }
+    else { if (q.tmdb) p.tmdb_id = String(q.tmdb); else { p.query = this.name(q).toLowerCase(); if (q.year) p.year = String(q.year); } p.type = 'movie'; }
+    p.languages = langs.slice().sort().join(',');
+    const qs = Object.keys(p).sort().map(k => k + '=' + encodeURIComponent(p[k])).join('&');   // (in order and in lower case, as the site asks)
+    const r = await this.req('GET', 'https://api.opensubtitles.com/api/v1/subtitles?' + qs, this.osH(c));
+    if (r.status === 401 || r.status === 403) throw new Error('the API key wasn’t accepted');
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    return (j.data || []).map(x => x.attributes || {}).filter(a => a.files && a.files[0] && !a.machine_translated).map(a => ({
+      src: 'os', id: 'os:' + a.files[0].file_id, name: a.release || a.files[0].file_name || 'OpenSubtitles', lang: String(a.language || '').toLowerCase(), hi: !!a.hearing_impaired, n: a.download_count || 0,
+      ep: q.type === 'tv', file: a.files[0].file_id }));
+  },
+  // the subtitle itself, as WebVTT
+  async get(hit, q) {
+    if (hit.src === 'subdl') {
+      const r = await this.req('GET', hit.url, {}, '', true);
+      if (r.status !== 200 || !r.bytes || !r.bytes.length) throw new Error('download ' + r.status);
+      const isZip = r.bytes[0] === 0x50 && r.bytes[1] === 0x4b;
+      if (!isZip) return toVtt(subDecode(r.bytes, hit.lang));
+      const files = unzip(r.bytes).filter(f => /\.(srt|vtt|ass|ssa)$/i.test(f.name));
+      if (!files.length) throw new Error('no subtitle in the download');
+      const want = q && q.type === 'tv' && q.e ? files.find(f => { const m = /s(\d{1,2})\s*[._-]?\s*e(\d{1,3})|(\d{1,2})x(\d{2,3})/i.exec(f.name); return m && +(m[2] || m[4]) === +q.e && (!q.s || +(m[1] || m[3]) === +q.s); }) : null;
+      const f = want || files.sort((a, b) => (/\.srt$/i.test(b.name) ? 1 : 0) - (/\.srt$/i.test(a.name) ? 1 : 0))[0];
+      return toVtt(subDecode(f.data(), hit.lang));
+    }
+    const c = this.cfg(), tok = await this.osToken(c).catch(() => '');
+    const r = await this.req('POST', 'https://api.opensubtitles.com/api/v1/download', this.osH(c, Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {})), JSON.stringify({ file_id: hit.file }));
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (!j.link) { const e = new Error(r.status === 406 || /quota|limit/i.test(j.message || '') ? tr('You’ve used today’s OpenSubtitles downloads. A free account gives more.') : (j.message || 'download ' + r.status)); e.user = true; throw e; }
+    const f = await this.req('GET', j.link, {}, '', true);
+    return toVtt(subDecode(f.bytes || new Uint8Array(0), hit.lang));
+  },
+  setup() {
+    const c = this.cfg();
+    const fld = (id, label, val, type = 'text', ph = '') => `<label class="fl" for="${id}">${label}</label><input class="ta" id="${id}" type="${type}" autocomplete="off" spellcheck="false" value="${esc(val || '')}" placeholder="${esc(ph)}" style="width:100%">`;
+    const m = showModal(`<div class="m-pad sw-set"><span class="tag">Beta</span><h2>${tr('Subtitles from the internet')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('For films and episodes without the subtitles you want: in the player’s subtitle menu, choose Find subtitles. StreamMe has no account of its own on these sites, so you use your own free one.')}</p>`
+      + `<ol class="ts-steps"><li>${tr('SubDL (searched first): make a free account at subdl.com and copy the API key from your account page.')}</li>`
+      + `<li>${tr('OpenSubtitles (the backup, if SubDL has nothing): make a free account at opensubtitles.com and create an API key under API consumers. Your user name and password give you more downloads a day.')}</li></ol>`
+      + fld('swSubdl', tr('SubDL API key'), c.subdl) + fld('swOsKey', tr('OpenSubtitles API key'), c.osKey)
+      + fld('swOsUser', tr('OpenSubtitles user name (optional)'), c.osUser) + fld('swOsPass', tr('OpenSubtitles password (optional)'), c.osPass, 'password')
+      + fld('swLangs', tr('Languages, in order'), c.langs || '', 'text', this.defLangs())
+      + `<p class="muted" id="swMsg" style="min-height:22px;margin:10px 0 0;font-size:14px">${tr('Two-letter codes, like sv, en, de.')}</p>`
+      + `<div class="acts"><button class="btn primary" data-sw="save">${tr('Save')}</button><button class="btn" data-sw="cancel">${tr('Cancel')}</button></div></div>`, 'small');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-sw]'); if (!b) return;
+      if (b.dataset.sw === 'save') {
+        const v = id => ($('#' + id, m).value || '').trim();
+        this.save({ subdl: v('swSubdl'), osKey: v('swOsKey'), osUser: v('swOsUser'), osPass: $('#swOsPass', m).value, langs: v('swLangs') });
+        toast(tr('Saved'));
+      }
+      closeModal();
+      if (!this.cfg().subdl && !this.cfg().osKey && Feat.on('subSearch')) { Feat.set('subSearch', false); syncFeatRows(); }
+      $$('#swStat').forEach(x => { x.outerHTML = this.statusHTML(); });
+    });
+    setTimeout(() => { const i = $('#swSubdl', m); if (i) i.focus({ preventScroll: true }); }, 80);
+  },
+  statusHTML() {
+    const c = this.cfg(), on = [c.subdl ? 'SubDL' : '', c.osKey ? 'OpenSubtitles' : ''].filter(Boolean);
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="swStat">${on.length ? `${tr('Searches')} ${esc(on.join(', '))} · ${tr('languages')} ${esc(this.langs().join(', '))}` : tr('No account added yet.')}</p>`;
+  },
+  // what to look for, for a film or an episode
+  qMovie: it => ({ type: 'movie', tmdb: it.tmdb || '', name: it.cname || it.name, year: it.cyear || it.year || '' }),
+  qEp: (sit, data, ep) => ({ type: 'tv', tmdb: sit.tmdb || (data && data.tmdb) || '', name: sit.cname || sit.name, year: sit.year || '', s: +ep.season || 0, e: +ep.num || 0 })
+};
 // pause live TV: the provider's catch-up address from a moment on, in the provider's own clock (worked out from its guide)
 function serverOffset(it, alt) {
   const g = EPG.peek(it.id) || [], x = g.find(p => p.raw && p.start);
@@ -4184,6 +4423,7 @@ const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'subSearch', beta: true, sec: 'player', setup: () => SubWeb.setup(), name: 'Find subtitles on the internet', desc: 'In the player’s subtitle menu: look for subtitles on SubDL, with OpenSubtitles as the backup, for films and episodes without the ones you want. You add your own free accounts (StreamMe has none there). Turning it on opens the setup.', def: false },
   { id: 'liveBar', beta: true, sec: 'player', needs: 'pauseLive', name: 'Live TV bar', desc: 'On channels with catch-up, the player’s bar is the programme that’s on. Drag it (or press Left and Right) to go back in the programme, and to the end to return to live.' },
   { id: 'scenePreview', beta: true, sec: 'player', name: 'Pictures while you drag', desc: 'While you drag the bar, a small picture shows that part of the film, episode or programme. It uses a second connection, so it only works on accounts that allow two or more streams at once.', avail: () => !IS_LG },
   { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.' },
@@ -6520,7 +6760,7 @@ function playMovie(it, from, chosen, ok4k) {
   const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
   if (!IS_LG && !BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
-  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], vers: verList(it, 'movie'), resume: from != null ? from : resumeOf(Hist.get(key)), hist });
+  Player.open({ kind: 'movie', subq: SubWeb.qMovie(it), title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], vers: verList(it, 'movie'), resume: from != null ? from : resumeOf(Hist.get(key)), hist });
 }
 
 const seriesCache = new Map();
@@ -6627,7 +6867,7 @@ function playEpisode(sit, data, ep, from) {
   const idx = data.flat.indexOf(ep), next = data.flat[idx + 1], prev = data.flat[idx - 1];
   closeModal();
   Player.open({
-    kind: 'ep', title: sit.name, sub: `S${ep.season}:E${ep.num} · ${ep.title}`, url: epUrl(ep), ext: ep.ext,
+    kind: 'ep', subq: SubWeb.qEp(sit, data, ep), title: sit.name, sub: `S${ep.season}:E${ep.num} · ${ep.title}`, url: epUrl(ep), ext: ep.ext,
     resume: from != null ? from : resumeOf(Hist.get(hist.key)), hist,
     onNext: next ? () => playEpisode(sit, data, next, 0) : null,
     onPrev: prev ? () => playEpisode(sit, data, prev, 0) : null,
@@ -6944,8 +7184,9 @@ function settingsHTML(sec) {
       + `<div class="set-row">${segHTML('picMode', PIC_MODES, pf.picMode || 'fit').replace('class="seg"', 'class="seg pic"')}</div>` + featBox(['picMemory', 'frameRate'])
       + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
+      + featBox(['subSearch']) + `<div class="sw-dep${Feat.on('subSearch') ? '' : ' hidden'}" data-dep="subSearch">${SubWeb.statusHTML()}<div class="acts"><button class="btn" data-act="sw-setup">${tr('Accounts and languages')}</button></div></div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'liveBar', 'scenePreview', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
       + (Feat.avail(Feat.get('playOnTv')) ? `<h4>Play on your TV</h4>` + featBox(['playOnTv', 'watchNext']) + (Feat.on('playOnTv') ? TvLink.settingsHTML() : '') : '')
       + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
       + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
@@ -7322,6 +7563,7 @@ const Player = (() => {
     const had = !!cur, wasDocked = had && el.classList.contains('docked');
     if (cur) { save(); clearInterval(nextT); }
     chans.classList.add('hidden');
+    if (!(o.keep && had)) dropWebSubs();
     cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice(), verIdx: 0, verTried: new Set([0]) };
     const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
@@ -7354,7 +7596,7 @@ const Player = (() => {
     if (!cur) return;
     save();
     token++; clearInterval(nextT); clearTimeout(toastT);
-    tlPend = null; clearTimeout(tlT); hidePreview();
+    tlPend = null; clearTimeout(tlT); hidePreview(); dropWebSubs();
     destroyEngines(); clearSrc(v);
     if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
     if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
@@ -7429,10 +7671,59 @@ const Player = (() => {
     if (out.length) out.unshift({ label: 'Off', off: true, on: !out.some(s => s.on), set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = 'disabled'; } });
     return out;
   }
+  // subtitles from the internet (Beta): Find subtitles in the subtitle menu, and moving them when they're out of step
+  function subMenu() {
+    const out = subList(), web = cur && cur.webSub && cur.webSub.t.track && cur.webSub.t.track.mode === 'showing';
+    if (!cur || !cur.subq || !SubWeb.ready()) return out;
+    if (!out.length) out.push({ label: 'Off', off: true, on: true, set: () => {} });
+    if (web) out.push({ label: tr('Subtitles earlier (0.5 s)'), keep: true, set: () => shiftSub(-.5) }, { label: tr('Subtitles later (0.5 s)'), keep: true, set: () => shiftSub(.5) });
+    out.push({ label: tr('Find subtitles…'), find: true, set: () => setTimeout(findSubs, 30) });
+    return out;
+  }
+  async function findSubs() {
+    if (!cur || !cur.subq) return;
+    const want = cur, head = `<h5>${tr('Subtitles on the internet')}</h5>`;
+    menu.dataset.kind = 'subweb'; menuItems = [];
+    menu.innerHTML = head + `<p class="pm-note">${tr('Searching…')}</p>`;
+    menu.classList.remove('hidden'); showControls();
+    let list;
+    try { list = cur.subHits || (cur.subHits = await SubWeb.search(cur.subq)); }
+    catch (e) { if (cur === want && menu.dataset.kind === 'subweb') menu.innerHTML = head + `<p class="pm-note">${esc(tr('Couldn’t search') + ': ' + (e.message || e))}</p>`; return; }
+    if (cur !== want || menu.dataset.kind !== 'subweb') return;
+    if (!list.length) { menu.innerHTML = head + `<p class="pm-note">${tr('Nothing found in your languages.')}</p>`; return; }
+    menuItems = list.map(h => ({ label: `${langName(h.lang) || h.lang.toUpperCase()} · ${h.name}${h.hi ? ' · HI' : ''}`, set: () => loadWebSub(h) }));
+    menu.innerHTML = head + menuItems.map((t, i) => `<button data-p="pick" data-i="${i}"><span style="width:18px;flex:none"></span> ${esc(t.label)}</button>`).join('');
+    if (IS_LG || document.documentElement.classList.contains('kbd')) { const f = menu.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+  }
+  async function loadWebSub(h) {
+    const want = cur; pToast(tr('Getting the subtitles…'), 20000);
+    try {
+      const vtt = await SubWeb.get(h, cur.subq);
+      if (cur !== want) return;
+      if (cur.webSub) { try { URL.revokeObjectURL(cur.webSub.t.src); cur.webSub.t.remove(); } catch {} }
+      const t = document.createElement('track');
+      t.kind = 'subtitles'; t.label = `${langName(h.lang) || h.lang} · ${h.src === 'subdl' ? 'SubDL' : 'OpenSubtitles'}`; t.srclang = h.lang || 'und'; t.dataset.web = '1';
+      t.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+      v.appendChild(t);
+      cur.webSub = { t, shift: 0 };
+      const show = () => { const tt = v.textTracks; for (let i = 0; i < tt.length; i++) tt[i].mode = tt[i] === t.track ? 'showing' : 'disabled'; updateTrackBtns(); };
+      try { t.track.mode = 'showing'; } catch {}
+      t.addEventListener('load', show); setTimeout(show, 60);
+      pToast(esc(tr('Subtitles added')) + ' · ' + esc(h.name), 3500);
+    } catch (e) { if (cur === want) pToast(esc(tr('Couldn’t get the subtitles') + ': ' + (e.message || e)), 6000); }
+  }
+  function shiftSub(d) {
+    const w = cur && cur.webSub; if (!w) return;
+    const cues = w.t.track && w.t.track.cues; if (!cues) return;
+    for (let i = 0; i < cues.length; i++) { cues[i].startTime = Math.max(0, cues[i].startTime + d); cues[i].endTime = Math.max(0, cues[i].endTime + d); }
+    w.shift = Math.round((w.shift + d) * 10) / 10;
+    pToast(`${tr('Subtitles')}: ${w.shift > 0 ? '+' : w.shift < 0 ? '−' : ''}${Math.abs(w.shift).toFixed(1)} s`, 1800);
+  }
+  function dropWebSubs() { v.querySelectorAll('track[data-web]').forEach(t => { try { URL.revokeObjectURL(t.src); } catch {} t.remove(); }); }
   function updateTrackBtns() {
     if (!cur) return;
     q('[data-p=audio]').classList.toggle('hidden', audioList().length < 2);
-    q('[data-p=subs]').classList.toggle('hidden', subList().length < 2);
+    q('[data-p=subs]').classList.toggle('hidden', subMenu().length < 2);
   }
   // remembered languages: pick Swedish subtitles once and they're picked for you next time
   const matchPref = (list, pref) => pref && list.find(t => !t.off && (t.lang && t.lang.toLowerCase() === pref.toLowerCase() || t.label === pref));
@@ -7500,14 +7791,14 @@ const Player = (() => {
     toast(rows.map(([k, v]) => `${tr(k)}: ${v}`).join(' · '));
   }
   function allList() {   // LG: one menu with sound, subtitles and the options, for the remote
-    const a = audioList(), sb = subList();
+    const a = audioList(), sb = subMenu();
     return [...(a.length > 1 ? [{ head: 'Audio' }, ...a.map(x => ({ ...x, kind: 'audio' }))] : []),
-      ...(sb.length > 1 ? [{ head: 'Subtitles' }, ...sb.map(x => ({ ...x, kind: 'subs' }))] : []), ...optsList()];
+      ...(sb.length > 1 ? [{ head: 'Subtitles' }, ...sb.map(x => ({ ...x, kind: x.find || x.keep ? 'subweb' : 'subs' }))] : []), ...optsList()];
   }
   function toggleMenu(kind) {
     if (IS_LG && kind === 'opts') kind = 'all';
     if (!menu.classList.contains('hidden') && menu.dataset.kind === kind) { menu.classList.add('hidden'); return; }
-    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : kind === 'all' ? allList() : subList();
+    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : kind === 'all' ? allList() : subMenu();
     if (!menuItems.length) return;
     menu.dataset.kind = kind;
     menu.innerHTML = (kind === 'opts' || kind === 'all' ? '' : `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>`) + menuItems.map((t, i) => t.head ? `<h5>${esc(t.head)}</h5>` :
@@ -7775,8 +8066,8 @@ const Player = (() => {
       case 'subs': toggleMenu('subs'); break;
       case 'pick': {
         const it = menuItems[+b.dataset.i], kind = (it && it.kind) || menu.dataset.kind;
-        if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
-        menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
+        if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && !it.find && !it.keep && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
+        if (!(it && (it.find || it.keep))) menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
       }
       case 'opts': toggleMenu('opts'); break;
       case 'copy': copyLink(); break;
@@ -7824,7 +8115,7 @@ const Player = (() => {
     else if (k === 'ArrowDown') { if (!overlay && live && cur.onNext) cur.onNext(); else setVol(m.volume - .05); }
     else if (k === 'f' || k === 'F') toggleFs();
     else if (k === 'm' || k === 'M') m.muted = !m.muted;
-    else if ((k === 'c' || k === 'C') && subList().length > 1) toggleMenu('subs');
+    else if ((k === 'c' || k === 'C') && subMenu().length > 1) toggleMenu('subs');
     else if ((k === 'n' || k === 'N' || k === 'PageDown') && cur.onNext) { clearInterval(nextT); cur.onNext(); }
     else if ((k === 'p' || k === 'P' || k === 'PageUp') && cur.onPrev) cur.onPrev();
     else if (k === 'Escape') {
@@ -7988,6 +8279,7 @@ document.addEventListener('click', e => {
     case 'diag': showDiag(); break;
     case 'report': Report.open(); break;
     case 'xm-setup': Xmltv.setup(); break;
+    case 'sw-setup': SubWeb.setup(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
     case 'xm-update': toast(tr('Updating your guide…')); Xmltv.update().then(d => { toast(`${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')}`); $$('#xmStat').forEach(x => { x.outerHTML = Xmltv.statusHTML(); }); }).catch(e => toast(tr('Couldn’t load the guide') + ': ' + String(e.message || e).slice(0, 60))); break;
@@ -8188,6 +8480,7 @@ $('#fileIn').addEventListener('change', async e => {
     { const k = Theme.colors(); payload.accent = { c: k.c, ink: k.ink, def: k.accent === 'pink' ? 1 : 0 }; }
     const tvt = TvLink.target(); if (tvt) payload.tv = tvt;   // Play on your TV, from the player's options   // the player's buttons follow the theme colour
     payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
+    payload.subweb = SubWeb.ready() ? Object.assign({}, SubWeb.cfg(), { langs: SubWeb.langs().join(',') }) : null;   // subtitles from the internet: your own accounts
     if (LIB && LIB.mode === 'api' && Feat.on('startOver')) payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
@@ -8213,7 +8506,7 @@ $('#fileIn').addEventListener('change', async e => {
       return;
     }
     const loc = o.hist && o.url && !o.url.startsWith('file:') ? Downloads.local(o.hist.key) : null;
-    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null, vers: nativeVers(o.vers) }] });
+    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null, vers: nativeVers(o.vers), subq: o.subq || null }] });
   };
   // a series plays as a queue, so the app can go to the next episode by itself
   playEpisode = (sit, data, ep, from) => {
@@ -8224,7 +8517,7 @@ $('#fileIn').addEventListener('change', async e => {
       return {
         key, title: sit.name, sub: `S${e.season}:E${e.num} · ${e.title}`, urls: (Downloads.local(key) ? [{ url: Downloads.local(key), ext: e.ext }] : []).concat([{ url: epUrl(e), ext: e.ext }]),
         resume: ms(i === idx && from != null ? from : resumeOf(h)),
-        hist: epHist(sit, data, e), skip: skipOf(sit, data, e)
+        hist: epHist(sit, data, e), skip: skipOf(sit, data, e), subq: SubWeb.qEp(sit, data, e)
       };
     });
     Hist.touch(items[idx].hist);
