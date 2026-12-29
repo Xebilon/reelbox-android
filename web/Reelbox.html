@@ -540,6 +540,7 @@ main{padding-bottom:70px}
 .p-pv span{font-size:12px;opacity:.82;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-pv span:empty{display:none}
 .p-seek.pv .tip{opacity:0!important}
+.p-seek.pv .knob{transform:translate(-50%,-50%) scale(1)}
 .mv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 .mv-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:4px;padding:4px;min-height:0}
 .mv-grid.n2{grid-template-rows:1fr}
@@ -5674,7 +5675,7 @@ const BootStart = {
 };
 /* ---------- terms of use: what StreamMe is, shown once per device (again if they change) ---------- */
 const Terms = {
-  V: 1, DATE: '26 December 2026',
+  V: 2, DATE: '29 December 2026',
   ok() { return +store.get('terms', 0) >= this.V; },
   accept() { store.set('terms', this.V); },
   points() {
@@ -5687,7 +5688,7 @@ const Terms = {
       ['What StreamMe is', 'StreamMe is a media player. It has no channels, films, series, playlists or guides of its own, and it doesn’t host, sell, link to or recommend any. Nothing to watch comes with it.'],
       ['Your own sources', 'You sign in with an account or a playlist you already have, from a provider you chose yourself. StreamMe isn’t made, approved or paid by any provider, and it isn’t responsible for what a provider offers, how well it works or whether it keeps working.'],
       ['Your responsibility', 'Only play content you have the right to watch, and follow the law where you live. Using StreamMe with sources that break copyright is not allowed under these terms.'],
-      ['Names and pictures', 'Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe. Trailers open on YouTube.'],
+      ['Names and pictures', 'Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe.'],
       ['Free, and as it is', 'StreamMe is free, open-source software under the GNU General Public License version 3. It comes as it is, without any warranty. As far as the law allows, its authors aren’t liable for any loss or damage from using it.'],
       ['Privacy', 'StreamMe has no servers of its own and collects nothing. See Privacy for what it connects to.'],
       ['Rights holders', 'StreamMe hosts nothing, so there is nothing in it to take down. If you think StreamMe’s own code, texts or pictures infringe your rights, open an issue on GitHub.'],
@@ -5695,8 +5696,8 @@ const Terms = {
     privacy: [
       ['Nothing is collected', 'StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.'],
       ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. TheIntroDB, for the intro and recap times of the episode you watch (only the series’ TMDB number and the season and episode number are sent).'],
-      ['Only if you turn them on', 'Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone. Play on your TV talks to StreamMe on your TV over your home network only.'],
-      ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider.']]
+      ['Only if you turn them on', 'Your own guide addresses (XMLTV). A second provider you add: it is asked the same things as your main one. Subtitles from the internet: SubDL and OpenSubtitles, with your own keys, are sent only the title’s name, year, TMDB number, season and episode. Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone. Play on your TV talks to StreamMe on your TV over your home network only.'],
+      ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider. The same goes for a second provider and for your subtitle site keys: each is sent only to its own site.']]
   },
   textHTML(kind) {
     return (this.sections[kind] || []).map(([h, p]) => `<h5>${esc(tr(h))}</h5><p>${esc(tr(p))}</p>`).join('')
@@ -7524,7 +7525,7 @@ function renderMenu() { Panel.open('main'); }
 function openSettings() { Panel.open('settings'); }
 const SET_SECS = [
   ['player', 'Player, picture and sound', 'play', 'Picture, subtitles, languages and the buttons in the player'],
-  ['live', 'Live TV and guide', 'tv', 'Stream format, countries, channel versions and the guide'],
+  ['live', 'Live TV and guide', 'tv', 'Stream format, countries, channel versions, the guide, recordings and a second provider'],
   ['films', 'Films and series', 'film', 'Versions, merging and hidden titles'],
   ['home', 'Home and search', 'home', 'Home rows, the banner, voice search and where StreamMe starts'],
   ['data', 'Downloads and data', 'download', 'Downloads, mobile data and storage'],
