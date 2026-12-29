@@ -91,6 +91,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val asid: String = "",
         /** how many days back the provider keeps it */
         val arcDays: Int = 0,
+        /** the catch-up address of the version asid is on, when that's a second provider's */
+        val ats: String = "",
         /** what to look for when you search subtitles on the internet (films and episodes) */
         val subq: SubSearch.Query? = null
     ) {
@@ -100,7 +102,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val eids get() = (listOf(esid) + galt).filter { it.isNotEmpty() }.distinct()
     }
 
-    private data class Ver(val name: String, val sid: String, val urls: List<Pair<String, String>>, val arc: Boolean)
+    /** rid and ats: a second provider's version has its own id and catch-up address there */
+    private data class Ver(val name: String, val sid: String, val urls: List<Pair<String, String>>, val arc: Boolean, val rid: String = "", val ats: String = "")
 
     private lateinit var root: View
     private lateinit var exoView: PlayerView
@@ -380,11 +383,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             skipE = it.optJSONObject("skip")?.optInt("e", 0) ?: 0,
             vers = it.optJSONArray("vers")?.let { a -> (0 until a.length()).mapNotNull { j -> a.optJSONObject(j) }.map { v ->
                 val vu = v.optJSONArray("urls")
-                Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1)
+                Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1,
+                    v.optString("rid", ""), v.optString("ats", ""))
             }.filter { v -> v.urls.isNotEmpty() || v.sid.isNotEmpty() } } ?: emptyList(),
             arc = it.optInt("arc", 0) == 1,
             asid = it.optString("asid", ""),
             arcDays = it.optInt("adays", 0),
+            ats = it.optString("ats", ""),
             subq = SubSearch.query(it.optJSONObject("subq")),
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
@@ -783,8 +788,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun currentPos(): Long = engine?.position?.takeIf { it > 0 } ?: 0L
 
-    /** catch-up comes from the version playing if the provider records it, otherwise from a version of the same channel that has it */
-    private fun arcSid(it: Item): String = it.vers.getOrNull(verIdx)?.takeIf { v -> v.arc }?.sid ?: it.asid.ifEmpty { it.sid }
+    /** catch-up comes from the version playing if the provider records it, otherwise from a version of the same channel
+     *  that has it: that provider's catch-up address and the channel's id there */
+    private fun arcSrc(it: Item): Pair<String, String>? {
+        val v = it.vers.getOrNull(verIdx)?.takeIf { v -> v.arc }
+        if (v != null) return (v.ats.ifEmpty { tsBase ?: return null }) to v.rid.ifEmpty { v.sid }
+        return (it.ats.ifEmpty { tsBase ?: return null }) to it.asid.ifEmpty { it.sid }
+    }
     private fun canPauseLive(it: Item?) = it != null && isLive && !replay && it.arc && tsBase != null && feat("pauseLive")
     private fun togglePlay() {
         val e = engine ?: return
@@ -810,10 +820,10 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     /** the provider's catch-up address from a moment on, in its own clock */
     private fun arcUrlAt(it: Item, atMs: Long, mins: Int): String? {
-        val base = tsBase ?: return null
+        val (base, sid) = arcSrc(it) ?: return null
         val t = atMs + serverOffset(it)
         val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
-        return "$base$mins/$start/${arcSid(it)}.ts"
+        return "$base$mins/$start/$sid.ts"
     }
 
     /** carry on from a moment in the past through the provider's catch-up; Back returns to live */
@@ -1417,7 +1427,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }
             ?: SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(cur.start))
         val dur = ((cur.end - cur.start) / 60_000L).coerceAtLeast(1)
-        replayUrl = "$base$dur/$start/${arcSid(it)}.ts"
+        val (abase, asid) = arcSrc(it) ?: (base to it.sid)
+        replayUrl = "$abase$dur/$start/$asid.ts"
         tlAt = cur.start; tlPend = 0
         replay = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false

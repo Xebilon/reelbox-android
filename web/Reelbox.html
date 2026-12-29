@@ -1674,6 +1674,7 @@ async function fetchText(url, onProg, signal) {
 }
 const apiUrl = (q = '') => `${S.server}/player_api.php?username=${eu(S.user)}&password=${eu(S.pass)}${q ? '&' + q : ''}`;
 async function api(q, onProg, signal) {
+  if (/(?:stream_id|vod_id)=b%3A/.test(q || '')) return Prov2.api(q.replace(/(stream_id|vod_id)=b%3A/, '$1='), signal);   // the second provider's
   let t;
   try { t = await fetchText(apiUrl(q), onProg, signal); }
   catch (e) {
@@ -1707,8 +1708,115 @@ async function copyText(s) {
 }
 
 
+/* =====================================================================
+   A SECOND PROVIDER (Beta): its channels and films become extra versions of the same channels and films in your
+   library, to fall back on when one doesn't play (with Switch version by itself) or to pick yourself. Channels and
+   films only it has aren't added. Its ids get "b:" in front ("b:123"), so they're played and asked from it.
+   ===================================================================== */
+const isB = id => typeof id === 'string' && id.charCodeAt(0) === 98 && id.charCodeAt(1) === 58;
+const rawId = id => isB(id) ? id.slice(2) : id;
+const credsOf = it => it && isB(it.id) ? Prov2.creds() : S;
+const Prov2 = {
+  cfg: () => (S.acct && store.get('prov2:' + S.acct, null)) || null,
+  ready() { const c = this.cfg(); return Feat.on('prov2') && !!(c && c.server && c.user) && !S.fileMode; },
+  creds() { const c = this.cfg() || {}; return { server: String(c.server || '').replace(/\/+$/, ''), user: c.user || '', pass: c.pass || '' }; },
+  label() { return (this.cfg() || {}).name || tr('Backup provider'); },
+  tsBase() { const c = this.creds(); return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/`; },
+  apiUrl(q) { const c = this.creds(); return `${c.server}/player_api.php?username=${eu(c.user)}&password=${eu(c.pass)}${q ? '&' + q : ''}`; },
+  async api(q, signal) { const t = await fetchText(this.apiUrl(q), null, signal); try { return JSON.parse(t); } catch { const e = new Error('Not JSON'); e.notJson = true; throw e; } },
+  info: null,
+  // its channels and films, as library items (only those that match yours stay, see place)
+  async fetch(signal, onStep) {
+    if (!this.ready()) return null;
+    const info = await this.api('', signal), ui = info && info.user_info;
+    if (!ui || String(ui.auth) === '0') { const e = new Error(tr('The second provider didn’t accept the user name or password.')); e.user = true; throw e; }
+    this.info = ui;
+    if (onStep) onStep();
+    const [ls, vs] = await Promise.all(['get_live_streams', 'get_vod_streams'].map(a => this.api('action=' + a, signal).then(arr).catch(e => { if (e.name === 'AbortError') throw e; return []; })));
+    return {
+      live: ls.filter(s => s && s.stream_id != null).map(s => ({ k: 'live', id: 'b:' + s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: '__b', num: 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0, eid: String(s.epg_channel_id || ''), src: 2 })),
+      movie: vs.filter(s => s && s.stream_id != null).map(s => ({ k: 'movie', id: 'b:' + s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: '__b', ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: 0,
+        tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: '', src: 2 }))
+    };
+  },
+  // a channel's name without its quality, keeping its country: "SE: SVT1 HD" and "SWE| SVT 1 FHD" are both se:svt1
+  CC: { SWE: 'se', SV: 'se', SE: 'se', SVE: 'se', DEN: 'dk', DK: 'dk', DA: 'dk', NOR: 'no', NO: 'no', FIN: 'fi', FI: 'fi', UK: 'uk', GB: 'uk', ENG: 'uk', USA: 'us', US: 'us', GER: 'de', DE: 'de', DEU: 'de', FR: 'fr', FRA: 'fr', ES: 'es', ESP: 'es', IT: 'it', ITA: 'it', NL: 'nl', PL: 'pl', PT: 'pt', TR: 'tr', AR: 'ar' },
+  chanKey(c) {
+    if (!c._cb) chanParse(c);
+    const m = /^\s*[\[(]?([A-Za-z]{2,4})[\])]?\s*[|:\-–]\s*/.exec(c.name || ''), cc = m ? this.CC[m[1].toUpperCase()] || m[1].toLowerCase() : '';
+    let rest = c._cb || '';
+    if (m) rest = rest.replace(new RegExp('^' + m[1].toLowerCase() + '\\s+'), '');
+    return cc + ':' + rest.replace(/\s+/g, '');
+  },
+  // after the library is read: each of its channels joins the same channel in yours (in that channel's category),
+  // each film the same film (by TMDB number, or by title and year); the rest are dropped
+  place(lib) {
+    for (const k of ['live', 'movie']) {
+      const bs = lib[k].filter(it => it.src === 2 && it.cat === '__b');
+      if (!bs.length) continue;
+      const idx = new Map();
+      if (k === 'live') { for (const c of lib.live) if (c.src !== 2 && !isSepChannel(c)) { const key = this.chanKey(c); if (!idx.has(key)) idx.set(key, c); } }
+      else for (const f of lib.movie) if (f.src !== 2) {
+        if (f.tmdb && !idx.has('t' + f.tmdb)) idx.set('t' + f.tmdb, f);
+        if (f._tk) { const a = 'n' + f._tk + '|' + (f.cyear || ''); if (!idx.has(a)) idx.set(a, f); if (!idx.has('n' + f._tk + '|')) idx.set('n' + f._tk + '|', f); }
+      }
+      const keep = new Set();
+      for (const b of bs) {
+        const a = k === 'live' ? idx.get(this.chanKey(b)) : (b.tmdb && idx.get('t' + b.tmdb)) || (b._tk && (idx.get('n' + b._tk + '|' + (b.cyear || '')) || (!b.cyear && idx.get('n' + b._tk + '|'))));
+        if (!a) continue;
+        b.cat = a.cat; keep.add(b);
+        if (k === 'live') { b._cb = a._cb; b.num = a.num || 0; }
+      }
+      lib[k] = lib[k].filter(it => !(it.src === 2 && !keep.has(it)));
+      lib.byCat[k].delete('__b'); lib.cats[k] = lib.cats[k].filter(c => c.id !== '__b');
+      for (const b of bs) {
+        if (!keep.has(b)) { lib.byKey.delete(k + ':' + b.id); continue; }
+        let a = lib.byCat[k].get(b.cat); if (!a) lib.byCat[k].set(b.cat, a = []); a.push(b);
+      }
+      lib.prov2 = Object.assign(lib.prov2 || {}, { [k]: keep.size });
+    }
+  },
+  statusHTML() {
+    const c = this.cfg(), p = LIB && LIB.prov2;
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="p2Stat">${!c ? tr('No second provider yet.') : `${esc(this.label())} · ${esc(c.server.replace(/^https?:\/\//, ''))}`
+      + (p ? ` · ${fmtNum(p.live || 0)} ${tr('channels')} ${tr('and')} ${fmtNum(p.movie || 0)} ${tr('films match yours')}` : '')}</p>`;
+  },
+  setup() {
+    const c = this.cfg() || {};
+    const fld = (id, label, val, type = 'text', ph = '') => `<label class="fl" for="${id}">${label}</label><input class="ta" id="${id}" type="${type}" autocomplete="off" spellcheck="false" value="${esc(val || '')}" placeholder="${esc(ph)}" style="width:100%">`;
+    const m = showModal(`<div class="m-pad"><span class="tag">Beta</span><h2>${tr('A second provider')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('Another subscription you have (Xtream Codes). Its channels and films become extra versions of the same channels and films in your library, to fall back on when one doesn’t play. What only it has isn’t added. It also has its own connections, if your main account allows only one.')}</p>`
+      + fld('p2Server', tr('Server address'), c.server, 'url', 'http://provider.com:8080') + fld('p2User', tr('Username'), c.user) + fld('p2Pass', tr('Password'), c.pass, 'password') + fld('p2Name', tr('Name it (shown on its versions)'), c.name, 'text', tr('Backup provider'))
+      + `<p class="muted" id="p2Msg" style="min-height:22px;margin:10px 0 0;font-size:14px"></p>`
+      + `<div class="acts"><button class="btn primary" data-p2="save">${tr('Save and update the library')}</button>${c.server ? `<button class="btn" data-p2="remove">${tr('Remove')}</button>` : ''}<button class="btn" data-p2="cancel">${tr('Cancel')}</button></div></div>`, 'small');
+    const msg = t => { const e = $('#p2Msg', m); if (e) e.textContent = t; };
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-p2]'); if (!b) return;
+      const act = b.dataset.p2;
+      if (act === 'cancel') { closeModal(); if (!this.cfg()) { Feat.set('prov2', false); syncFeatRows(); } return; }
+      if (act === 'remove') { store.del('prov2:' + S.acct); closeModal(); Feat.set('prov2', false); syncFeatRows(); refreshLibrary(); return; }
+      const v = id => ($('#' + id, m).value || '').trim();
+      let server = v('p2Server'); if (server && !/^https?:\/\//i.test(server)) server = 'http://' + server;
+      if (!/^https?:\/\/\S+$/i.test(server) || !v('p2User')) { msg(tr('Fill in the server address and the username.')); return; }
+      if (server.replace(/\/+$/, '').toLowerCase() === String(S.server || '').replace(/\/+$/, '').toLowerCase() && v('p2User') === S.user) { msg(tr('That’s your main account.')); return; }
+      const keep = this.cfg();
+      store.set('prov2:' + S.acct, { server: server.replace(/\/+$/, ''), user: v('p2User'), pass: $('#p2Pass', m).value, name: v('p2Name') });
+      b.disabled = true; msg(tr('Checking the account…'));
+      try {
+        const info = await this.api(''); const ui = info && info.user_info;
+        if (!ui || String(ui.auth) === '0') throw userErr(tr('The second provider didn’t accept the user name or password.'));
+        closeModal(); toast(tr('Updating the library with the second provider…')); refreshLibrary();
+      } catch (err) {
+        if (keep) store.set('prov2:' + S.acct, keep); else store.del('prov2:' + S.acct);
+        b.disabled = false; msg(err.user ? err.message : tr('Couldn’t reach that server') + ` (${String(err.message || err).slice(0, 60)}).`);
+      }
+    });
+    setTimeout(() => { const i = $('#p2Server', m); if (i) i.focus({ preventScroll: true }); }, 80);
+  }
+};
+
 /* ---------- stream URLs ---------- */
-const movieUrl = it => it.url || `${S.server}/movie/${eu(S.user)}/${eu(S.pass)}/${it.id}.${it.ext}`;
+const movieUrl = it => { if (it.url) return it.url; const c = credsOf(it); return `${c.server}/movie/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}.${it.ext}`; };
 const epUrl = ep => ep.url || `${S.server}/series/${eu(S.user)}/${eu(S.pass)}/${ep.id}.${ep.ext}`;
 function liveFmt() {
   const s = S.settings.liveFmt;
@@ -1725,7 +1833,7 @@ function liveUrls(it) {
     if (list.length > 1 && list[0].ext !== f) list.reverse();
     return list;
   }
-  const base = `${S.server}/live/${eu(S.user)}/${eu(S.pass)}/${it.id}`, other = f === 'm3u8' ? 'ts' : 'm3u8';
+  const c = credsOf(it), base = `${c.server}/live/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}`, other = f === 'm3u8' ? 'ts' : 'm3u8';
   return [{ url: `${base}.${f}`, ext: f }, ...(auto ? [{ url: `${base}.${other}`, ext: other }] : [])];
 }
 
@@ -1783,6 +1891,12 @@ async function loadFresh(signal, prev) {
   let [ls, vs, ss] = await Promise.all([get('live', 'get_live_streams'), get('movie', 'get_vod_streams'), get('series', 'get_series')]);
   const failed = { live: !ls, movie: !vs, series: !ss };
   ls = ls || []; vs = vs || []; ss = ss || [];
+  let b2 = null;
+  if (Prov2.ready()) {   // a second provider (Beta): read now, matched to yours once the library is worked out
+    Steps.add([['prov2', tr('Second provider')]]); Steps.set('prov2', 'active');
+    b2 = await Prov2.fetch(signal).catch(e => { if (e.name === 'AbortError') throw e; Steps.set('prov2', 'fail', e.user ? e.message : tr('unavailable')); return null; });
+    if (b2) Steps.set('prov2', 'done', fmtNum(b2.live.length + b2.movie.length));
+  }
   Steps.set('build', 'active');
   await sleep(30);
   const catList = k => arr(k).map(c => ({ id: String(c.category_id), name: c.category_name || 'Unnamed' }));
@@ -1792,9 +1906,11 @@ async function loadFresh(signal, prev) {
     live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0, eid: String(s.epg_channel_id || '') })),
     movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0,
       tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: /^https?:\/\//.test(s.direct_source || '') ? s.direct_source : '' })),
+    prov2: b2 ? {} : null,
     series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path),
       tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, genre: genreList(s.genre).join(', '), cast: String(s.cast || '').slice(0, 240), dir: String(s.director || '').slice(0, 100), run: +s.episode_run_time || 0 }))
   };
+  if (b2) { lib.live = lib.live.concat(b2.live); lib.movie = lib.movie.concat(b2.movie); }
   if (refresh) {
     // an update never wipes out what you have: a part that fails or comes back empty keeps the old one
     const plain = ({ _s, ...rest }) => rest;
@@ -2031,7 +2147,7 @@ function langMatch(v, lang) {
 function versionScore(v, pref) {
   pref = pref || versionPref();
   const q = v.q || [];
-  return (v.cam ? -50 : 0) + (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 1 : 0)
+  return (v.cam ? -50 : 0) + (v.src === 2 ? -30 : 0) + (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 1 : 0)
     + (pref.lang !== 'any' && langMatch(v, pref.lang) ? 12 : 0)
     + (pref.quality === '4k' ? (q.includes('4K') ? 3 : q.includes('FHD') ? 1 : 0) : pref.quality === 'hd' ? (q.includes('4K') ? -1 : 1) : 0)
     + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
@@ -2044,7 +2160,7 @@ function* groupSteps(lib) {
   const pref = versionPref(), off = prefs().merge === 'off', fix = off ? { split: [], join: {} } : MergeFix.get(), split = new Set(fix.split);
   for (const k of ['movie', 'series']) {
     for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; if (it.cname != null) { it.name = it.cname; it.year = it.cyear; } }
-    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv); yield; continue; }
+    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv && it.src !== 2); yield; continue; }
     const groups = new Map();   // key -> items
     const add = (key, it) => { let a = groups.get(key); if (!a) groups.set(key, a = []); a.push(it); return a; };
     const loose = [];
@@ -2085,14 +2201,14 @@ function* groupSteps(lib) {
       const bk = titleKey(best.name), pretty = g.filter(v => titleKey(v.name) === bk).sort((a, b) => b.name.length - a.name.length)[0];   // "Alien: Romulus" over "Alien Romulus"
       g[0].name = pretty.name; if (gy) for (const v of g) if (!v.year) v.year = gy[0];
     }
-    lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv);   // one card per title; music videos stay in their own category
+    lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv && (it.src !== 2 || (it.versions && it.versions.some(v => v.src !== 2))));   // one card per title; music videos stay in their own category
     yield;
   }
   groupChannels(lib);
 }
 const uniq = list => { const seen = new Set(); return list.filter(it => { const g = it.versions || it; if (seen.has(g)) return false; seen.add(g); return true; }); };
 function versionLabel(v) {
-  return [catName(v.k, v.cat), v.cam ? 'Cinema recording' : '', v.dub === 'SV' ? 'Swedish speech' : '', v.sub === 'SV' ? 'Swedish subtitles' : '', v.svc || '', ...(v.q || []), ...(v.lang || []).filter(l => !(l === 'SE' && (v.dub || v.sub))), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
+  return [v.src === 2 ? Prov2.label() : '', catName(v.k, v.cat), v.cam ? 'Cinema recording' : '', v.dub === 'SV' ? 'Swedish speech' : '', v.sub === 'SV' ? 'Swedish subtitles' : '', v.svc || '', ...(v.q || []), ...(v.lang || []).filter(l => !(l === 'SE' && (v.dub || v.sub))), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
 }
 // several versions: play your preferred one, or let you pick (each shown with its full provider name)
 /* on mobile data: one question before streaming a 4K film (it uses about twice the data of Full HD) */
@@ -2204,9 +2320,10 @@ function* indexSteps(lib) {
     lib.cats[k] = lib.cats[k].filter(c => m.has(c.id));
     yield;
   }
+  Prov2.place(lib);
   lib.live.sort((a, b) => (a.num || 0) - (b.num || 0));
   const byAdded = (a, b) => b.added - a.added;
-  lib.recentMovies = lib.movie.slice().sort(byAdded);
+  lib.recentMovies = lib.movie.filter(m => m.src !== 2).sort(byAdded);
   lib.recentSeries = lib.series.slice().sort(byAdded);
   lib.hasDates = lib.movie.some(m => m.added) || lib.series.some(s => s.added);
   lib.catName = {};
@@ -2242,7 +2359,7 @@ function hevcOk() {
 const chanPick = () => store.get('chanpick:' + S.acct, {}) || {};
 function chanScore(c, mode) {
   const hevcFirst = mode === 'hevc' || (mode === 'auto' && hevcOk());
-  return c._cq * 10 + (c._ch ? (hevcFirst ? 15 : -3) : 0) + (/\b(RAW|BACKUP|BKP|ALT)\b/i.test(c.name) ? -1 : 0);
+  return c._cq * 10 + (c._ch ? (hevcFirst ? 15 : -3) : 0) + (/\b(RAW|BACKUP|BKP|ALT)\b/i.test(c.name) ? -1 : 0) + (c.src === 2 ? -100 : 0);
 }
 function groupChannels(lib) {
   const mode = prefs().chanVer || 'auto', pick = chanPick();
@@ -2256,7 +2373,7 @@ function groupChannels(lib) {
     for (const c of a) if (!c.eid) gsrc.set(String(c.id), String(src.id));
   }
   lib._gsrc = gsrc; lib._gfam = byBase;
-  if (mode === 'off') { lib.liveU = lib.live; return; }
+  if (mode === 'off') { lib.liveU = lib.live.filter(c => c.src !== 2); return; }
   // one row per channel in each category
   const fam = new Map();
   for (const c of lib.live) { if (!c._cb) continue; const key = c.cat + '|' + c._cb; let a = fam.get(key); if (!a) fam.set(key, a = []); a.push(c); }
@@ -2303,9 +2420,10 @@ function guideChain(sid) {
 function chanVersionLabel(c) {
   const q = c._cq >= 4 ? '4K' : c._cq >= 3 ? 'Full HD' : c._cq >= 2 ? 'HD' : c._cq <= 1 ? 'SD' : '';
   const d = EPG.cache.get(String(c.id)), own = d && d.data;   // known once its guide has been asked for
-  if (own && own.length) return [q, c._ch ? 'HEVC' : '', tr('guide')].filter(Boolean);
+  const p2 = c.src === 2 ? Prov2.label() : '';
+  if (own && own.length) return [p2, q, c._ch ? 'HEVC' : '', tr('guide')].filter(Boolean);
   const src = guideSid(c.id), sd = src !== String(c.id) && EPG.cache.get(src), borrowed = sd && sd.data && sd.data.length;
-  return [q, c._ch ? 'HEVC' : '', borrowed ? tr('guide from another version') : own || (sd && sd.data) ? tr('no guide from the provider') : ''].filter(Boolean);
+  return [p2, q, c._ch ? 'HEVC' : '', borrowed ? tr('guide from another version') : own || (sd && sd.data) ? tr('no guide from the provider') : ''].filter(Boolean);
 }
 function pickChanVersion(it) {
   const c = chanRep(it); if (!c || !c.versions) return;
@@ -3324,7 +3442,8 @@ function serverOffset(it, alt) {
 function tsUrlAt(it, atMs, mins = 240) {
   const orig = it; it = arcVer(it) || it;
   const pad = n => String(n).padStart(2, '0'), d = new Date(Math.floor((atMs + serverOffset(it, orig)) / 60000) * 60000);
-  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${mins}/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}/${it.id}.ts`;
+  const c = credsOf(it);
+  return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/${mins}/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}/${rawId(it.id)}.ts`;
 }
 function replayUrl(it, x) {
   it = arcVer(it) || it;
@@ -3334,7 +3453,8 @@ function replayUrl(it, x) {
   if (m) s = `${m[1]}:${m[2]}-${m[3]}`;   // the provider's own local time, as listed in its guide
   else { const d = new Date(x.start); s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}`; }
   const dur = Math.max(1, Math.round((x.end - x.start) / 60000));
-  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${dur}/${s}/${it.id}.ts`;
+  const c = credsOf(it);
+  return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/${dur}/${s}/${rawId(it.id)}.ts`;
 }
 function playReplay(it, x) {
   if (!Feat.on('startOver')) return;
@@ -4423,6 +4543,7 @@ const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'prov2', beta: true, sec: 'live', setup: () => Prov2.setup(), off: () => { if (LIB && (LIB.live.some(c => c.src === 2) || LIB.movie.some(m => m.src === 2))) refreshLibrary(true); }, name: 'A second provider', desc: 'Another subscription you have: its channels and films become extra versions of yours, to fall back on when one doesn’t play. What only it has isn’t added. Turning it on opens the setup.', def: false, avail: () => !S.fileMode },
   { id: 'subSearch', beta: true, sec: 'player', setup: () => SubWeb.setup(), name: 'Find subtitles on the internet', desc: 'In the player’s subtitle menu: look for subtitles on SubDL, with OpenSubtitles as the backup, for films and episodes without the ones you want. You add your own free accounts (StreamMe has none there). Turning it on opens the setup.', def: false },
   { id: 'liveBar', beta: true, sec: 'player', needs: 'pauseLive', name: 'Live TV bar', desc: 'On channels with catch-up, the player’s bar is the programme that’s on. Drag it (or press Left and Right) to go back in the programme, and to the end to return to live.' },
   { id: 'scenePreview', beta: true, sec: 'player', name: 'Pictures while you drag', desc: 'While you drag the bar, a small picture shows that part of the film, episode or programme. It uses a second connection, so it only works on accounts that allow two or more streams at once.', avail: () => !IS_LG },
@@ -5009,7 +5130,10 @@ function XmltvReader(want) {
 const Xmltv = {
   d: null,   // the saved guide: { url, at, stats, chans, map, prog }
   key: () => 'xmltv:' + S.acct,
-  url: () => store.get('xmltvUrl:' + S.acct, '') || '',
+  // up to five guide addresses, in order: a channel takes its guide from the first one that has it
+  urls() { const l = store.get('xmltvUrls:' + S.acct, null); if (Array.isArray(l)) return l.filter(Boolean); const u = store.get('xmltvUrl:' + S.acct, '') || ''; return u ? [u] : []; },
+  url() { return this.urls()[0] || ''; },
+  setUrls(l) { l = l.filter(Boolean).slice(0, 5); store.set('xmltvUrls:' + S.acct, l); store.set('xmltvUrl:' + S.acct, l[0] || ''); },
   picks: () => store.get('xmltvPick:' + S.acct, {}) || {},
   on: () => Feat.on('xmltv') && !!Xmltv.url(),
   async load() { if (!this.d) { try { this.d = (await idb.get(this.key())) || {}; } catch { this.d = {}; } } return this.d; },
@@ -5030,16 +5154,34 @@ const Xmltv = {
     }
     return c;
   },
-  async update(url, onStep) {
-    url = url || this.url(); if (!url || !LIB) return null;
-    const want = { cand: this.cand(), manual: Object.values(this.picks()).filter(Boolean), from: Date.now() - 3 * 3600e3, to: Date.now() + 50 * 3600e3 };
-    const res = IS_LG ? await this.viaService(url, want, onStep) : await this.inPage(url, want, onStep);
-    this.d = { url, at: Date.now(), stats: res.stats, chans: res.chans, map: res.map, prog: res.prog };
+  async update(urls, onStep) {
+    urls = (urls || this.urls()).filter(Boolean); if (!urls.length || !LIB) return null;
+    // the guides one after the other; the second and later ones are only asked for channels still without one.
+    // Their guide ids get "2|", "3|"… in front, so the same id in two guides stays apart.
+    const all = this.cand(), picks = Object.values(this.picks()).filter(Boolean), d = { url: urls[0], urls, at: Date.now(), chans: [], map: {}, prog: {}, stats: { matched: 0, channels: 0, programmes: 0, each: [] } };
+    for (let i = 0; i < urls.length; i++) {
+      const pre = i ? (i + 1) + '|' : '', have = new Set(Object.keys(d.map)), cand = {};
+      for (const k in all) { const l = all[k].filter(x => !have.has(x)); if (l.length) cand[k] = l; }
+      const manual = picks.filter(x => i ? x.startsWith(pre) : !/^\d\|/.test(x)).map(x => i ? x.slice(pre.length) : x);
+      const want = { cand, manual, from: Date.now() - 3 * 3600e3, to: Date.now() + 50 * 3600e3 };
+      let res;
+      try { res = IS_LG ? await this.viaService(urls[i], want, onStep, i) : await this.inPage(urls[i], want, onStep, i); }
+      catch (e) { if (urls.length === 1) throw e; d.stats.each.push({ url: urls[i], err: String(e.message || e).slice(0, 80) }); continue; }
+      for (const c of res.chans || []) d.chans.push([pre + c[0], c[1]].concat(c.slice(2)));
+      for (const sid in res.map || {}) if (!(sid in d.map)) d.map[sid] = pre + res.map[sid];
+      for (const x in res.prog || {}) d.prog[pre + x] = res.prog[x];
+      const st = res.stats || {};
+      d.stats.channels += st.channels || 0; d.stats.programmes += st.programmes || 0;
+      d.stats.each.push({ url: urls[i], matched: st.matched || 0, channels: st.channels || 0 });
+    }
+    if (!d.chans.length && d.stats.each.every(x => x.err)) throw new Error(d.stats.each.map(x => x.err).join(' · '));
+    d.stats.matched = Object.keys(d.map).length;
+    this.d = d;
     try { await idb.set(this.key(), this.d); } catch {}
     for (const c of EPG.cache.values()) if (c.data && !c.data.length) c.t = 0;   // channels that had nothing: ask again
     return this.d;
   },
-  async inPage(url, want, onStep) {   // the app and the PC: read it as it downloads, a piece at a time
+  async inPage(url, want, onStep, nr = 0) {   // the app and the PC: read it as it downloads, a piece at a time
     const r = await fetch(url, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rd = XmltvReader(want);
@@ -5051,17 +5193,17 @@ const Xmltv = {
     if (gz) { if (typeof DecompressionStream === 'undefined') throw new Error('gzip'); stream = stream.pipeThrough(new DecompressionStream('gzip')); }
     const txt = stream.pipeThrough(new TextDecoderStream()).getReader();
     let k = 0;
-    for (;;) { const x = await txt.read(); if (x.done) break; rd.feed(x.value); if (++k % 8 === 0) { if (onStep) onStep(n); await stepPause(); } }
+    for (;;) { const x = await txt.read(); if (x.done) break; rd.feed(x.value); if (++k % 8 === 0) { if (onStep) onStep(n, nr); await stepPause(); } }
     return rd.done();
   },
-  async viaService(url, want, onStep) {   // LG: the TV's service downloads and reads it (guide servers rarely allow a TV app to ask directly)
-    if (onStep) onStep(0);
+  async viaService(url, want, onStep, nr = 0) {   // LG: the TV's service downloads and reads it (guide servers rarely allow a TV app to ask directly)
+    if (onStep) onStep(0, nr);
     const r = await DevMode.luna('luna://app.streamme.lg.service/xmltv', { url, want }, 240000);
     if (!r.ok) throw new Error(r.why || r.errorText || 'service');
     const prog = {}, xs = [...new Set(Object.values(r.map || {}).concat(want.manual))];
     for (let i = 0; i < xs.length; i += 40) {
       const p = await DevMode.luna('luna://app.streamme.lg.service/xmltvProg', { xids: xs.slice(i, i + 40) }, 30000);
-      Object.assign(prog, p.prog || {}); if (onStep) onStep(-1);
+      Object.assign(prog, p.prog || {}); if (onStep) onStep(-1, nr);
     }
     return { chans: r.chans || [], map: r.map || {}, prog, stats: r.stats || {} };
   },
@@ -5071,7 +5213,8 @@ const Xmltv = {
   },
   statusHTML() {
     const d = this.d || {}, st = d.stats;
-    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="xmStat">${!this.url() ? tr('No guide address yet.') : st
+    const many = this.urls().length > 1 ? ` · ${this.urls().length} ${tr('guide addresses')}` : '';
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="xmStat">${!this.url() ? tr('No guide address yet.') : st && many ? `${esc(tr('Matched'))} ${fmtNum(st.matched)} ${esc(tr('of your channels'))}${many} · ${esc(tr('updated'))} ${ago(d.at)}` : st
       ? `${esc(tr('Matched'))} ${fmtNum(st.matched)} ${esc(tr('of your channels'))} · ${fmtNum(st.channels)} ${esc(tr('channels in the guide'))} · ${esc(tr('updated'))} ${ago(d.at)}`
       : tr('Not loaded yet.')}</p>`;
   },
@@ -5079,22 +5222,25 @@ const Xmltv = {
     const m = showModal(`<div class="m-pad xm"><span class="tag">Beta</span><h2>${tr('Your own guide (XMLTV)')}</h2>`
       + `<p class="muted" style="margin:0 0 12px">${tr('Your provider’s guide always comes first. A guide of your own fills in channels where your provider has none, and you can choose it for single channels too.')}</p>`
       + `<ol class="ts-steps"><li>${tr('StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.')}</li>`
-      + `<li>${tr('Paste or type it below and choose Load.')}</li>`
+      + `<li>${tr('Paste or type it below and choose Load. You can add up to five guides, one address on each line: a channel takes its guide from the first one that has it.')}</li>`
       + `<li>${tr('StreamMe matches it to your channels by guide id and name, keeps the next two days, and updates it once a day. To change a match, hold OK (or long-press) on a channel and choose Guide.')}</li></ol>`
-      + `<label class="fl" for="xmUrl">${tr('Guide address')}</label><input class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/guide.xml.gz" value="${esc(this.url())}" style="width:100%">`
+      + `<label class="fl" for="xmUrl">${tr('Guide addresses')}</label><textarea class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" rows="3" placeholder="https://…/guide.xml.gz" style="width:100%;resize:vertical">${esc(this.urls().join('\n'))}</textarea>`
       + `<p class="muted" id="xmMsg" style="min-height:22px;margin:10px 0 0;font-size:14px"></p>`
       + `<div class="acts"><button class="btn primary" data-xm="load">${tr('Load')}</button><button class="btn" data-xm="cancel">${tr('Cancel')}</button></div></div>`, 'small');
     const msg = t => { const e = $('#xmMsg', m); if (e) e.textContent = t; };
     m.addEventListener('click', async e => {
       const b = e.target.closest('[data-xm]'); if (!b) return;
       if (b.dataset.xm === 'cancel' || b.dataset.xm === 'done') { closeModal(); if (!this.url()) { Feat.set('xmltv', false); syncFeatRows(); } return; }
-      const u = $('#xmUrl', m).value.trim();
-      if (!/^https?:\/\/\S+$/i.test(u)) { msg(tr('That doesn’t look like a web address (it starts with http:// or https://).')); return; }
+      const us = [...new Set($('#xmUrl', m).value.split(/[\s,]+/).map(x => x.trim()).filter(Boolean))].slice(0, 5);
+      if (!us.length || us.some(u => !/^https?:\/\/\S+$/i.test(u))) { msg(tr('That doesn’t look like a web address (it starts with http:// or https://).')); return; }
       b.disabled = true; msg(tr('Loading the guide… a big guide can take a minute.'));
       try {
-        const d = await this.update(u, n => msg(n > 0 ? `${tr('Loading the guide…')} ${(n / 1048576).toFixed(1)} MB` : tr('Loading the guide…')));
-        store.set('xmltvUrl:' + S.acct, u); this.d = d;
-        msg(`${tr('Done.')} ${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')} (${fmtNum(d.stats.channels)} ${tr('channels in the guide')}, ${fmtNum(d.stats.programmes)} ${tr('programmes')}).`);
+        const lbl = i => us.length > 1 ? ` (${i + 1}/${us.length})` : '';
+        const d = await this.update(us, (n, i = 0) => msg(n > 0 ? `${tr('Loading the guide…')}${lbl(i)} ${(n / 1048576).toFixed(1)} MB` : tr('Loading the guide…') + lbl(i)));
+        this.setUrls(us); this.d = d;
+        const bad = (d.stats.each || []).filter(x => x.err);
+        msg(`${tr('Done.')} ${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')} (${fmtNum(d.stats.channels)} ${tr('channels in the guide')}, ${fmtNum(d.stats.programmes)} ${tr('programmes')}).`
+          + (bad.length ? ' ' + tr('Couldn’t load') + ': ' + bad.map(x => x.url.replace(/^https?:\/\//, '').slice(0, 40)).join(', ') + '.' : ''));
         b.textContent = tr('Done'); b.dataset.xm = 'done'; b.disabled = false;
         $$('#xmStat').forEach(x => { x.outerHTML = this.statusHTML(); });
       } catch (err) {
@@ -7201,7 +7347,8 @@ function settingsHTML(sec) {
       + `<div class="sw-dep${Feat.on('chanMerge') ? '' : ' hidden'}" data-dep="chanMerge"><div class="set-row"><span>Plays</span>${segHTML('chanVer', [['auto', 'Automatic'], ['best', 'HD first'], ['hevc', 'HEVC first']], pf.chanVer === 'off' ? 'auto' : pf.chanVer || 'auto', true)}</div></div>`
       + featBox(['chanLists', 'numKeys'])
       + `<h4>TV guide</h4>` + featBox(['guide', 'startOver', 'reminders', 'remSwitch'])
-      + (Feat.on('guide') ? `<h4>${tr('Your own guide (XMLTV)')}</h4>` + featBox(['xmltv']) + `<div class="sw-dep${Feat.on('xmltv') ? '' : ' hidden'}" data-dep="xmltv">${Xmltv.statusHTML()}<div class="acts"><button class="btn" data-act="xm-setup">${tr('Guide address')}</button>${Xmltv.url() ? `<button class="btn" data-act="xm-update">${I.refresh} ${tr('Update now')}</button>` : ''}</div></div>` : '');
+      + (Feat.on('guide') ? `<h4>${tr('Your own guide (XMLTV)')}</h4>` + featBox(['xmltv']) + `<div class="sw-dep${Feat.on('xmltv') ? '' : ' hidden'}" data-dep="xmltv">${Xmltv.statusHTML()}<div class="acts"><button class="btn" data-act="xm-setup">${tr('Guide addresses')}</button>${Xmltv.url() ? `<button class="btn" data-act="xm-update">${I.refresh} ${tr('Update now')}</button>` : ''}</div></div>` : '')
+      + (Feat.avail(Feat.get('prov2')) && LIB && LIB.mode === 'api' ? `<h4>${tr('A second provider')}</h4>` + featBox(['prov2']) + `<div class="sw-dep${Feat.on('prov2') ? '' : ' hidden'}" data-dep="prov2">${Prov2.statusHTML()}<div class="acts"><button class="btn" data-act="p2-setup">${tr('Its account')}</button></div></div>` : '');
   } else if (sec === 'films') {
     h += `<h4>Versions</h4>` + P('When a title exists in several versions (languages, 4K…).') + featBox(['merge'])
       + `<div class="set-row"><span>Play</span>${segHTML('verAsk', [['ask', 'Ask me'], ['auto', 'My preferred version']], versionPref().ask, true)}</div>`
@@ -8280,6 +8427,7 @@ document.addEventListener('click', e => {
     case 'report': Report.open(); break;
     case 'xm-setup': Xmltv.setup(); break;
     case 'sw-setup': SubWeb.setup(); break;
+    case 'p2-setup': Prov2.setup(); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
     case 'xm-update': toast(tr('Updating your guide…')); Xmltv.update().then(d => { toast(`${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')}`); $$('#xmStat').forEach(x => { x.outerHTML = Xmltv.statusHTML(); }); }).catch(e => toast(tr('Couldn’t load the guide') + ': ' + String(e.message || e).slice(0, 60))); break;
@@ -8485,12 +8633,14 @@ $('#fileIn').addEventListener('change', async e => {
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
-  const nativeVers = vs => (vs || []).map(v => ({ name: v.name, sid: v.id, urls: v.urls, arc: v.arc ? 1 : 0 }));
+  // (a second provider's version: its own id and catch-up address)
+  const nativeVers = vs => (vs || []).map(v => ({ name: v.name + (isB(v.id) ? ' · ' + Prov2.label() : ''), sid: v.id, rid: String(rawId(v.id)), ats: isB(v.id) ? Prov2.tsBase() : '', urls: v.urls, arc: v.arc ? 1 : 0 }));
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), resume: 0,
     urls: Feat.on('verSwitch') ? liveUrls(ch) : liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // switch off: another version if this one won't start, as before 2.2
     vers: nativeVers(verList(ch, 'live')),
-    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id) : [], num: ch.num || 0, logo: ch.logo || '', arc: chanArc(ch) ? 1 : 0, asid: chanArc(ch) ? String(arcVer(ch).id) : '', adays: arcDaysOf(ch),
+    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id).filter(x => !isB(x)) : [], num: ch.num || 0, logo: ch.logo || '', arc: chanArc(ch) ? 1 : 0,
+    asid: chanArc(ch) ? String(rawId(arcVer(ch).id)) : '', ats: chanArc(ch) && isB(arcVer(ch).id) ? Prov2.tsBase() : '', adays: arcDaysOf(ch),
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
   Player.open = o => {
