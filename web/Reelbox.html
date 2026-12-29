@@ -427,6 +427,8 @@ main{padding-bottom:70px}
 .epg-row .tm{flex:none;min-width:52px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13.5px}
 .epg-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-row.past .t{color:var(--muted)}
+.epg-row.all .t{color:var(--accent);font-weight:650}
+.epg-row.all .tm svg{width:15px;height:15px;color:var(--accent)}
 .epg-row .tn-rem svg{width:15px;height:15px;color:var(--accent)}
 .epg-day{font-size:12.5px;font-weight:750;color:var(--accent);padding:12px 8px 4px;text-transform:capitalize}
 .epg-more{display:flex;align-items:center;gap:8px;width:100%;text-align:left;color:var(--text);padding:6px 8px;border-radius:8px;font-weight:650;font-size:14px;cursor:pointer}
@@ -627,6 +629,8 @@ main{padding-bottom:70px}
 .cn-none{font-size:11.5px;color:var(--dim)}
 .cn-wait{display:block;width:55%;height:8px;border-radius:4px;background:rgba(var(--fg-rgb),.06);margin-top:3px}
 .chan .arc,.gd-ch .arc,.gl-ch .arc{color:var(--accent);display:grid;place-items:center;flex:none;opacity:.85}
+.chan .arc{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;background:rgba(var(--accent-rgb),.14);opacity:1}
+.chan .arc b{font-size:11.5px;font-weight:750;white-space:nowrap}
 .chan .arc svg,.gd-ch .arc svg,.gl-ch .arc svg{width:14px;height:14px}
 .dock-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);padding:60px 20px;border:1px dashed var(--line);border-radius:14px}
 .dock-hint svg{width:42px;height:42px;color:var(--dim)}
@@ -2529,7 +2533,9 @@ const ChanLists = {
 };
 const isListCat = c => c === '__fav' || String(c || '').startsWith('__l:');
 const listKeys = cat => cat === '__fav' ? Fav._l.filter(f => f.key.startsWith('live:')).map(f => f.key) : ((ChanLists.get(String(cat).slice(4)) || {}).keys || []);
-function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...(Feat.on('chanLists') ? ChanLists.all() : []).map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
+const chanArc = c => !!c && (!!c.arc || (c.versions || []).some(v => v.arc));
+const hasArc = () => !!LIB && LIB.mode === 'api' && Feat.on('startOver') && (LIB._arc !== undefined ? LIB._arc : (LIB._arc = (LIB.live || []).some(chanArc)));
+function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...(hasArc() ? [['__arc', 'Catch-up']] : []), ...(Feat.on('chanLists') ? ChanLists.all() : []).map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
 function listPicker(it) {
   const key = 'live:' + chanRep(it).id;
   const m = showModal(`<div class="m-pad lists-pick"><h2>${tr('Add to a list')}</h2><p class="muted" style="margin:0 0 12px">${esc(it.name)}</p><div id="lpRows"></div>`
@@ -3066,7 +3072,7 @@ function playReplay(it, x) {
 }
 async function openReplay(it) {
   if (!Feat.on('startOver')) return;
-  const m = showModal(`<div class="m-pad"><span class="tag">Replay</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${it.arcDays || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
+  const m = showModal(`<div class="m-pad"><span class="tag">${tr('Catch-up')}</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${it.arcDays || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
   const d = await EPG.full(it.id);
   if (!m.isConnected) return;
   const now = Date.now(), since = now - (it.arcDays || 7) * 86400e3, anyFlag = d.some(y => y.archive);
@@ -3718,6 +3724,7 @@ function itemsFor(kind, cat) {
   if (cat === '__fav') return kind === 'live' ? [...new Set(Fav.items(kind).map(chanRep))] : Fav.items(kind);
   if (kind === 'live' && String(cat).startsWith('__l:')) return [...new Set(listKeys(cat).map(k => chanRep(LIB.byKey.get(k))).filter(itemVisible))];
   if (cat === '__recent') return [...new Set(Hist.list().filter(h => h.k === 'live').map(h => chanRep(LIB.byKey.get('live:' + h.id))).filter(itemVisible))];
+  if (cat === '__arc') return (LIB.liveU || LIB.live).filter(c => !c.dup && chanArc(c));   // channels you can watch back
   return kind === 'live' ? (LIB.byCat[kind].get(cat) || []).filter(c => !c.dup) : uniq(LIB.byCat[kind].get(cat) || []);
 }
 function catsHTML(kind) {
@@ -3825,7 +3832,7 @@ function chanHTML(it, i) {
   return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${(R.livePos && R.livePos.get(it)) || it.num || i + 1}</span>`
     + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
     + (it.versions && it.versions.length > 1 ? `<span class="cvers" data-act="chan-vers" data-key="${esc(key)}" role="button" title="${esc(tr('Versions'))}">${it.versions.length}</span>` : '')
-    + (it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : '')
+    + (chanArc(it) ? `<span class="arc" title="${esc(tr('Catch-up') + (it.arcDays ? ': ' + it.arcDays + ' ' + tr('days back') : ''))}">${I.restart}${it.arcDays ? `<b>${it.arcDays} ${tr('d')}</b>` : ''}</span>` : '')
     + `<span class="star${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="Favorite" role="button">${fav ? I.starF : I.star}</span></button>`;
 }
 function fillChannels() {
@@ -3908,7 +3915,7 @@ function renderDockInfo(it, preview) {
   el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${it.num ? `<span class="ch-no">${it.num}</span>` : ''}${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div></div>`
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
-    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.clock} Replay</button>` : '')
+    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.restart} ${tr('Catch-up')}</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
     + (TV_PLAYER ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
     + `</div><div class="epg" id="epg"></div>`;
@@ -3944,7 +3951,8 @@ function drawEpg(it) {
   const earlier = it.arc ? d.filter(x => x.end <= now && x.end > now - 18 * 3600e3).slice(-24) : [];
   let h = '';
   // (a button and a hidden list, not <details>: a current Chromium still lays out a closed one, and the remote would land in it)
-  if (earlier.length) h += `<div class="epg-earlier"><button class="epg-more" data-act="epg-earlier" aria-expanded="false">${I.clock} ${tr('Earlier')} <span class="muted">${tr('watch again')} · ${earlier.length}</span></button><div class="epg-rows hidden">${earlier.map(x => row(x, ' past')).join('')}</div></div>`;
+  if (earlier.length) h += `<div class="epg-earlier"><button class="epg-more" data-act="epg-earlier" aria-expanded="false">${I.restart} ${tr('Catch-up: earlier programmes')} <span class="muted">· ${earlier.length}</span></button><div class="epg-rows hidden">${earlier.map(x => row(x, ' past')).join('')}`
+    + `<button class="epg-row all" data-act="replay-list" data-key="${esc(key)}"><span class="tm">${I.clock}</span><span class="t">${tr('All recorded programmes')}${it.arcDays ? ` (${it.arcDays} ${tr('days')})` : ''}</span></button></div></div>`;
   h += (cur ? card(cur, tr('NOW'), 'now') : '') + (next ? card(next, tr('NEXT'), 'next') : '');
   if (later.length) {
     let day = new Date(now).toDateString(), rows = '';
@@ -4137,8 +4145,8 @@ const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
-  { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.', beta: true },
-  { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.', beta: true },
+  { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.' },
   { id: 'playOnTv', sec: 'player', name: 'Play on your TV', desc: 'Send what you’re watching on your phone to StreamMe on an Android TV box on the same home network, and carry on there. The first time, you type a code the TV shows.', avail: inApp, beta: true,
     setup: () => TvLink.changed(), off: () => TvLink.changed() },
   { id: 'watchNext', sec: 'player', name: 'Continue watching on the home screen', desc: 'Films and episodes you stopped part of the way through show in the Android TV / Google TV home screen’s Continue watching row, and open where you left off.', avail: () => inApp() && document.documentElement.classList.contains('tv'), beta: true },
@@ -4159,7 +4167,7 @@ const FEATS = [
     get: () => (prefs().bgAudio || 'off') === 'on', set: v => setPref('bgAudio', v ? 'on' : 'off') },
   // live TV and the guide
   { id: 'guide', sec: 'live', name: 'TV guide and programme info', desc: 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.' },
-  { id: 'startOver', beta: () => IS_LG, sec: 'live', name: 'Start over and replay', desc: 'Watch a programme from its start, or one that was on earlier, on channels your provider records.', needs: 'guide' },
+  { id: 'startOver', sec: 'live', name: 'Start over and replay', desc: 'Watch a programme from its start, or one that was on earlier, on channels your provider records.', needs: 'guide' },
   { id: 'reminders', beta: true, sec: 'live', name: 'Programme reminders', desc: 'A reminder a minute before a programme you picked starts.', needs: 'guide' },
   { id: 'chanMerge', sec: 'live', name: 'Channel versions as one', desc: 'When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.', re: true,
     get: () => (prefs().chanVer || 'auto') !== 'off',
@@ -4195,8 +4203,8 @@ const FEATS = [
   { id: 'shortcuts', sec: 'app', name: 'App shortcuts', desc: 'Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.', avail: () => touchApp() && typeof window.ReelboxApp.setShortcuts === 'function' },
   /* new in 2.1: all beta until they're confirmed on real devices */
   { id: 'zapList', sec: 'player', name: 'Channel list in the player', desc: 'When you change channel, what’s on now and next shows for a moment. The channel list opens inside the player with the list button, the L key, or OK on a TV remote.', avail: () => !inApp(), beta: true },
-  { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false, beta: true },
-  { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound', beta: true },
+  { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false },
+  { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound' },
   { id: 'remSwitch', sec: 'live', name: 'Switch to the programme when it starts', desc: 'When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.', needs: 'reminders', beta: true },
   { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
   { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films and series where your provider includes the trailer. It opens that video in YouTube.', beta: true },
@@ -6256,10 +6264,25 @@ const Reminders = {
   }
 };
 function reminderToast(r) {
+  const it = LIB && LIB.byKey.get('live:' + r.sid);
+  if (Player.isActive() && R.curLiveKey === 'live:' + r.sid) return;   // already on it
+  const when = r.start > Date.now() ? tr('starts at') + ' ' + fmtClock(r.start) : tr('starts now');
+  if (isTvUi() && it) {   // a TV: a window you can answer with the remote (it waits for one that's open to close first)
+    const open = () => {
+      if ($('.modal-wrap')) { if (Date.now() < r.end) setTimeout(open, 1500); return; }
+      const m = showModal(`<div class="m-pad rs"><span class="tag">${I.clock} ${tr('Reminder')}</span><h2>${esc(r.title)}</h2><p class="muted" style="margin:4px 0 14px">${esc(r.ch)} · ${esc(when)}</p>`
+        + `<div class="acts"><button class="btn primary" data-rm="go">${I.play} ${tr('Watch now')}</button><button class="btn" data-rm="close">${tr('Close')}</button></div></div>`, 'small');
+      const w = m.closest('.modal-wrap'); if (w) w.classList.add('top');
+      m.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; closeModal(); if (b.dataset.rm === 'go') playLive(it); });
+    };
+    open(); return;
+  }
   const t = document.createElement('div'); t.className = 'toast big';
-  t.innerHTML = `<span>${I.clock}</span><span><b>${esc(r.title)}</b> starts ${r.start > Date.now() ? 'at ' + fmtClock(r.start) : 'now'} on ${esc(r.ch)}</span><button class="btn sm primary" data-act="open" data-key="live:${esc(r.sid)}">Watch</button>`;
+  t.innerHTML = `<span>${I.clock}</span><span><b>${esc(r.title)}</b> ${esc(when)} ${tr('on')} ${esc(r.ch)}</span><button class="btn sm primary" data-act="open" data-key="live:${esc(r.sid)}">${tr('Watch')}</button><button class="icon-btn sm t-x" title="${esc(tr('Close'))}" aria-label="${esc(tr('Close'))}">${I.x}</button>`;
   $('#toasts').appendChild(t); t.style.pointerEvents = 'auto';
-  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 30000);
+  const bye = () => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); };
+  t.querySelector('.t-x').addEventListener('click', bye); t.querySelector('[data-act=open]').addEventListener('click', () => setTimeout(bye));
+  setTimeout(bye, 60000);
 }
 setInterval(() => Reminders.check(), 30000);
 /* when a programme with a reminder starts: switch to it after a short countdown, or ask if you're watching something else */
