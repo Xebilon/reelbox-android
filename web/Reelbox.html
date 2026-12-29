@@ -540,6 +540,28 @@ main{padding-bottom:70px}
 .p-pv span{font-size:12px;opacity:.82;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-pv span:empty{display:none}
 .p-seek.pv .tip{opacity:0!important}
+.mv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.mv-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:4px;padding:4px;min-height:0}
+.mv-grid.n2{grid-template-rows:1fr}
+.mv-t{position:relative;background:#0b0b0e;border-radius:8px;overflow:hidden;outline:none;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.mv-t.on{box-shadow:inset 0 0 0 3px #fff}
+.mv-t video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.mv-t.empty video{display:none}
+.mv-lbl{position:absolute;left:10px;bottom:8px;font-size:14px;font-weight:650;text-shadow:0 1px 3px #000;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-t.bad .mv-lbl{color:#ffb4ab}
+.mv-add{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:.75}
+.mv-add svg{width:34px;height:34px}
+.mv-t.empty .mv-add{display:flex}
+.mv-bar{display:flex;align-items:center;gap:14px;padding:8px 14px;font-size:14px}
+.mv-bar b{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mv-bar b svg{width:18px;height:18px}
+.mv-bar .muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-list{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow:auto;margin-top:10px}
+.mv-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(var(--fg-rgb),.05);border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mv-row:hover,.mv-row:focus-visible{background:rgba(var(--fg-rgb),.12)}
+.mv-row .no{min-width:28px;opacity:.6;font-size:13px}
+.mv-row .lg{width:40px;height:26px;display:grid;place-items:center;flex:none}
+.mv-row .lg img{max-width:100%;max-height:100%}
 .rc-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .rc-row{display:flex;align-items:center;gap:8px}
 .rc-main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(var(--fg-rgb),.05);color:inherit;border:0;font:inherit;cursor:pointer}
@@ -4323,6 +4345,7 @@ function renderDockInfo(it, preview) {
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
     + (chanArc(it) && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.arc} ${tr('Catch-up')}</button>` : '')
+    + (Multi.ok() ? `<button class="btn sm" data-act="multi" data-key="${esc(key)}">${I.grid} ${tr('Multi-view')}</button>` : '')
     + (Rec.ok() ? `<button class="btn sm" data-act="rec-now" data-key="${esc(key)}">${I.rec} ${tr('Record')}</button><button class="btn sm" data-act="rec-list">${I.list} ${tr('Recordings')}</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
     + (TV_PLAYER ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
@@ -4556,6 +4579,7 @@ const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
   { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'multiView', beta: true, sec: 'player', name: 'Multi-view', desc: 'Two to four channels at once, from Live TV. Each picture is its own stream, so it needs an account that allows that many at once (a second provider’s streams count too). The picture with the frame has the sound.', avail: () => !IS_LG },
   { id: 'record', beta: true, sec: 'live', name: 'Recordings', desc: 'Record a programme from the guide on this TV box, or on a USB drive when one is plugged in. On a channel your provider records, it’s copied from catch-up once it has ended; on any other channel it’s saved while it’s on. Your account’s stream limit counts: with one stream, watching something else while it records can stop it.', avail: () => inApp() && typeof window.ReelboxApp.record === 'function' },
   { id: 'prov2', beta: true, sec: 'live', setup: () => Prov2.setup(), off: () => { if (LIB && (LIB.live.some(c => c.src === 2) || LIB.movie.some(m => m.src === 2))) refreshLibrary(true); }, name: 'A second provider', desc: 'Another subscription you have: its channels and films become extra versions of yours, to fall back on when one doesn’t play. What only it has isn’t added. Turning it on opens the setup.', def: false, avail: () => !S.fileMode },
   { id: 'subSearch', beta: true, sec: 'player', setup: () => SubWeb.setup(), name: 'Find subtitles on the internet', desc: 'In the player’s subtitle menu: look for subtitles on SubDL, with OpenSubtitles as the backup, for films and episodes without the ones you want. You add your own free accounts (StreamMe has none there). Turning it on opens the setup.', def: false },
@@ -4947,6 +4971,119 @@ const Rec = {
     return `<button class="btn" data-act="rec" data-sid="${esc(it.id)}" data-start="${x.start}">${I.rec} ${tr('Record')}</button>`;
   }
 };
+/* =====================================================================
+   MULTI-VIEW (Beta): two to four channels at once. Each one is its own stream, so it needs an account that allows
+   that many at once (a second provider's streams count too). The Android app shows them itself (MultiViewActivity);
+   the computer page does it here. Not on LG TVs: they play one video at a time.
+   ===================================================================== */
+const Multi = (() => {
+  let el = null, tiles = [], at = 0;
+  const conns = () => (+((S.userInfo || {}).max_connections) || 0) + (Prov2.ready() && Prov2.info ? +Prov2.info.max_connections || 0 : 0);
+  const app = () => !!(window.ReelboxApp && typeof window.ReelboxApp.multiView === 'function');
+  const ok = () => Feat.on('multiView') && !IS_LG && !!LIB && LIB.mode === 'api' && conns() >= 2;
+  const max = () => Math.max(2, Math.min(4, conns()));
+  const chans = () => ((R.liveList && R.liveList.length ? R.liveList : LIB.liveU) || []).filter(c => !isSepChannel(c));
+  function open(first) {
+    if (!ok()) { toast(tr('Multi-view needs an account that allows two or more streams at once.')); return; }
+    if (app()) {   // the app's own screen with one player per picture
+      const list = chans().slice(0, 600), n = max();
+      if (first && !list.includes(first)) list.unshift(first);
+      try { window.ReelboxApp.multiView(JSON.stringify({ n, first: first ? 'live:' + first.id : '', chans: list.map(c => ({ key: 'live:' + c.id, name: c.name, num: (R.livePos && R.livePos.get(c)) || c.num || 0, urls: liveUrls(c) })) })); } catch { toast(tr('Couldn’t open multi-view')); }
+      return;
+    }
+    Player.close(); closeModal();
+    const n = max();
+    el = document.createElement('div'); el.className = 'mv'; el.tabIndex = -1;
+    el.innerHTML = `<div class="mv-grid n${n}">${Array.from({ length: n }, (_, i) => `<div class="mv-t empty" data-i="${i}" tabindex="0"><video playsinline muted></video><div class="mv-lbl"></div><div class="mv-add">${I.plus}<span>${tr('Add a channel')}</span></div></div>`).join('')}</div>`
+      + `<div class="mv-bar"><b>${I.grid} ${tr('Multi-view')}</b><span class="muted">${tr('The picture with the frame has the sound. Click or OK on a picture to change, enlarge or remove it.')}</span><button class="btn sm" data-mv="close">${I.x} ${tr('Close')}</button></div>`;
+    document.body.appendChild(el); document.body.classList.add('noscroll');
+    tiles = Array.from({ length: n }, () => null);
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-mv=close]')) { close(); return; }
+      const t = e.target.closest('.mv-t'); if (!t) return;
+      const i = +t.dataset.i; focus(i); act(i);
+    });
+    if (first) set(0, first);
+    focus(0);
+  }
+  async function set(i, ch) {
+    stop(i);
+    const t = el && el.querySelectorAll('.mv-t')[i]; if (!t) return;
+    const v = t.querySelector('video'), urls = liveUrls(ch), u = urls[0];
+    const tile = tiles[i] = { ch, v, hls: null, mpg: null };
+    t.classList.remove('empty', 'bad'); t.querySelector('.mv-lbl').textContent = ch.name;
+    v.muted = i !== at;
+    const bad = () => { if (tiles[i] === tile) { t.classList.add('bad'); t.querySelector('.mv-lbl').textContent = ch.name + ' · ' + tr('won’t play (the account may be busy)'); } };
+    try {
+      if (u.ext === 'm3u8' && !v.canPlayType('application/vnd.apple.mpegurl')) {
+        await loadScript(CDN.hls); if (tiles[i] !== tile) return;
+        tile.hls = new Hls({ maxBufferLength: 10, liveSyncDurationCount: 3 }); tile.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) bad(); });
+        tile.hls.loadSource(u.url); tile.hls.attachMedia(v);
+      } else if (u.ext === 'ts') {
+        await loadScript(CDN.mpegts); if (tiles[i] !== tile) return;
+        tile.mpg = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: u.url }, { enableWorker: false, liveBufferLatencyChasing: true, autoCleanupSourceBuffer: true });
+        tile.mpg.on(mpegts.Events.ERROR, bad); tile.mpg.attachMediaElement(v); tile.mpg.load();
+      } else v.src = u.url;
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+    } catch { bad(); }
+  }
+  function stop(i) {
+    const t = tiles[i]; if (!t) return;
+    tiles[i] = null;
+    if (t.hls) { try { t.hls.destroy(); } catch {} }
+    if (t.mpg) { try { t.mpg.pause(); t.mpg.detachMediaElement(); t.mpg.unload(); t.mpg.destroy(); } catch {} }
+    try { t.v.pause(); t.v.removeAttribute('src'); t.v.load(); } catch {}
+    const box = el && el.querySelectorAll('.mv-t')[i];
+    if (box) { box.classList.add('empty'); box.classList.remove('bad'); box.querySelector('.mv-lbl').textContent = ''; }
+  }
+  function focus(i) {
+    at = i;
+    tiles.forEach((t, j) => { if (t) t.v.muted = j !== i; });
+    if (!el) return;
+    el.querySelectorAll('.mv-t').forEach((b, j) => b.classList.toggle('on', j === i));
+    const b = el.querySelectorAll('.mv-t')[i]; if (b && document.activeElement !== b) b.focus({ preventScroll: true });
+  }
+  function act(i) {
+    if (!tiles[i]) return pick(i);
+    const ch = tiles[i].ch;
+    const m = showModal(`<div class="m-pad"><h2>${esc(ch.name)}</h2><div class="acts" style="flex-direction:column;align-items:stretch">`
+      + `<button class="btn primary" data-mvx="full">${I.fs} ${tr('Watch it on its own')}</button><button class="btn" data-mvx="pick">${I.list} ${tr('Change channel')}</button><button class="btn" data-mvx="rm">${I.x} ${tr('Remove')}</button></div></div>`, 'small');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-mvx]'); if (!b) return;
+      closeModal();
+      if (b.dataset.mvx === 'full') { close(); playLive(ch); }
+      else if (b.dataset.mvx === 'pick') pick(i);
+      else { stop(i); focus(i); }
+    });
+  }
+  function pick(i) {
+    const all = chans();
+    const m = showModal(`<div class="m-pad"><h2>${tr('Add a channel')}</h2><input class="ta" id="mvQ" placeholder="${esc(tr('Find a channel'))}" autocomplete="off" style="width:100%"><div class="mv-list" id="mvList"></div></div>`, 'small');
+    const draw = () => {
+      const q = norm($('#mvQ', m).value || ''), hits = all.filter(c => !q || (c._s || norm(c.name)).includes(q)).slice(0, 120);
+      $('#mvList', m).innerHTML = hits.map(c => `<button class="mv-row" data-k="live:${esc(c.id)}"><span class="no">${(R.livePos && R.livePos.get(c)) || c.num || ''}</span><span class="lg">${c.logo ? imgTag(c.logo) : ''}</span><b>${esc(c.name)}</b></button>`).join('') || `<p class="muted">${tr('Nothing found')}</p>`;
+    };
+    draw(); $('#mvQ', m).addEventListener('input', debounce(draw, 150));
+    m.addEventListener('click', e => { const b = e.target.closest('.mv-row'); if (!b) return; const c = LIB.byKey.get(b.dataset.k); closeModal(); if (c) { set(i, c); focus(i); } });
+    setTimeout(() => { const f = document.documentElement.classList.contains('kbd') ? $('.mv-row', m) : $('#mvQ', m); if (f) f.focus({ preventScroll: true }); }, 60);
+  }
+  function close() {
+    if (!el) return;
+    tiles.forEach((_, i) => stop(i));
+    el.remove(); el = null; tiles = [];
+    if (!$('.modal-wrap') && !Panel.isOpen()) document.body.classList.remove('noscroll');
+  }
+  function handleKey(e) {
+    if (!el || $('.modal-wrap')) return false;
+    const n = tiles.length, cols = n === 2 ? 2 : 2, k = e.key;
+    if (k === 'Escape' || k === 'Backspace' || k === 'GoBack') { close(); e.preventDefault(); return true; }
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[k];
+    if (mv != null) { const j = at + mv; if (j >= 0 && j < n) focus(j); e.preventDefault(); return true; }
+    if (k === 'Enter' || k === ' ') { act(at); e.preventDefault(); return true; }
+    return false;
+  }
+  return { ok, open, close, handleKey, isOpen: () => !!el, _tiles: () => tiles.map(t => t && t.ch.id) };
+})();
 /* the app can show StreamMe once the page is ready (its start screen stays up until then) */
 function appReady() { setTimeout(() => { Dim.arm(); Xmltv.load(); Sync.maybe(true); }, 0); try { if (window.ReelboxApp && window.ReelboxApp.ready) window.ReelboxApp.ready(); } catch {} }
 /* =====================================================================
@@ -7417,7 +7554,7 @@ function settingsHTML(sec) {
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
       + featBox(['subSearch']) + `<div class="sw-dep${Feat.on('subSearch') ? '' : ' hidden'}" data-dep="subSearch">${SubWeb.statusHTML()}<div class="acts"><button class="btn" data-act="sw-setup">${tr('Accounts and languages')}</button></div></div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'liveBar', 'scenePreview', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'liveBar', 'scenePreview', 'multiView', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
       + (Feat.avail(Feat.get('playOnTv')) ? `<h4>Play on your TV</h4>` + featBox(['playOnTv', 'watchNext']) + (Feat.on('playOnTv') ? TvLink.settingsHTML() : '') : '')
       + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
       + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
@@ -8517,6 +8654,7 @@ document.addEventListener('click', e => {
     case 'rec': { const ch = LIB.byKey.get('live:' + a.dataset.sid), x = ch && progList(ch.id).find(p => p.start === +a.dataset.start); if (ch && x) { Rec.add(ch, x); closeModal(); } break; }
     case 'rec-now': { const ch = it || null, d = ch && progList(ch.id), x = d && nowNext(d).cur; if (x) Rec.add(ch, x); else toast(tr('No programme info for this channel right now')); break; }
     case 'rec-list': closeModal(); Rec.open(); break;
+    case 'multi': Multi.open(it); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
     case 'xm-update': toast(tr('Updating your guide…')); Xmltv.update().then(d => { toast(`${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')}`); $$('#xmStat').forEach(x => { x.outerHTML = Xmltv.statusHTML(); }); }).catch(e => toast(tr('Couldn’t load the guide') + ': ' + String(e.message || e).slice(0, 60))); break;
@@ -8598,6 +8736,7 @@ document.addEventListener('keydown', e => {
   const t = e.target, tag = (t.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
   if (Player.handleKey(e, typing)) return;
+  if (!typing && Multi.handleKey(e)) return;
   if (e.key === 'Escape') {
     if ($('.modal.locked')) return;
     if ($('.modal-wrap')) { closeModal(); return; }

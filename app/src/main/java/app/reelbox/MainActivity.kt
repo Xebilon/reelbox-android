@@ -491,6 +491,14 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun download(json: String): Boolean = try { Downloads.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "download: ${e.message}"); false }
 
+        /** multi-view (Beta): two to four channels at once, in the app's own screen */
+        @JavascriptInterface
+        fun multiView(json: String) {
+            MultiSession.payload = json
+            MultiSession.onWatch = { key -> runOnUiThread { js("window.ReelboxNative && ReelboxNative.openKey && ReelboxNative.openKey(${JSONObject.quote(key)})") } }
+            runOnUiThread { try { startActivity(Intent(this@MainActivity, MultiViewActivity::class.java)) } catch (e: Exception) { Diag.log(this@MainActivity, "multiview: ${e.message}") } }
+        }
+
         /** recordings (Beta): see Recorder */
         @JavascriptInterface
         fun record(json: String): Boolean = try { Recorder.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "record: ${e.message}"); false }

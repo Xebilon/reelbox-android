@@ -88,6 +88,13 @@
             android:supportsPictureInPicture="true"
             android:taskAffinity="app.reelbox.player"
             android:theme="@style/Theme.Reelbox.Player" />
+        <!-- multi-view (Beta): two to four channels at once -->
+        <activity
+            android:name=".MultiViewActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Reelbox.Player" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
