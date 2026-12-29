@@ -2941,7 +2941,13 @@ const EPG = {
     this.pump();
     return p;
   },
-  peek(sid) { const c = this.cache.get(guideSid(sid)); return c && c.data; },
+  // what's known now. A channel your provider has nothing for (or one you chose your own guide for) shows your
+  // own guide (XMLTV): everything on screen is drawn from here
+  peek(sid) {
+    const c = this.cache.get(guideSid(sid)), d = c && c.data;
+    if (Xmltv.d && Xmltv.d.prog && (d ? !d.length : Xmltv.forced(sid)) && Xmltv.on()) { const x = Xmltv.listC(sid); if (x.length || Xmltv.forced(sid)) return x; }
+    return d;
+  },
   pump() {
     while (this.active < this.MAX && this.queue.length) {
       const job = this.queue.pop();   // newest first = what's on screen right now
@@ -5276,7 +5282,8 @@ const Report = {
    Plain older JavaScript on purpose, so it also runs in the TV's Node.js. */
 function xmNorm(s) {
   s = String(s || '').toLowerCase();
-  s = s.replace(/^\s*[a-z]{2,4}\s*[|:\u2022\-\u2013]\s*/, '');
+  // the country in front: "SE: ", "SE | ", "|SE| ", "SE ▎", "┃SE┃ ", "SE • " (brackets go below)
+  s = s.replace(/^\s*[|\u2502\u2503\u2551\u258e\uff5c]?\s*[a-z]{2,4}\s*[|:\u2022\-\u2013\u2502\u2503\u2551\u258e\uff5c]+\s*/, '');
   s = s.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
   s = s.replace(/\b(hd|fhd|uhd|sd|hq|lq|4k|8k|hevc|h\.?26[45]|50fps|60fps|backup|raw)\b/g, ' ');
   try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* old engines */ }
@@ -5356,15 +5363,37 @@ const Xmltv = {
   // up to five guide addresses, in order: a channel takes its guide from the first one that has it
   urls() { const l = store.get('xmltvUrls:' + S.acct, null); if (Array.isArray(l)) return l.filter(Boolean); const u = store.get('xmltvUrl:' + S.acct, '') || ''; return u ? [u] : []; },
   url() { return this.urls()[0] || ''; },
-  setUrls(l) { l = l.filter(Boolean).slice(0, 5); store.set('xmltvUrls:' + S.acct, l); store.set('xmltvUrl:' + S.acct, l[0] || ''); },
-  picks: () => store.get('xmltvPick:' + S.acct, {}) || {},
-  on: () => Feat.on('xmltv') && !!Xmltv.url(),
-  async load() { if (!this.d) { try { this.d = (await idb.get(this.key())) || {}; } catch { this.d = {}; } } return this.d; },
+  setUrls(l) { l = l.filter(Boolean).slice(0, 5); store.set('xmltvUrls:' + S.acct, l); store.set('xmltvUrl:' + S.acct, l[0] || ''); this.fresh(); },
+  picks() { const t = Date.now(); if (!this._pk || t - this._pk.t > 1000) this._pk = { t, v: store.get('xmltvPick:' + S.acct, {}) || {} }; return this._pk.v; },
+  on() { const t = Date.now(); if (!this._on || t - this._on.t > 1000) this._on = { t, v: Feat.on('xmltv') && !!this.url() }; return this._on.v; },
+  async load() { if (!this.d) { try { this.d = (await idb.get(this.key())) || {}; } catch { this.d = {}; } this.fresh(); } return this.d; },
   xid(sid) { const d = this.d || {}; return this.picks()[String(sid)] || (d.map && d.map[String(sid)]) || ''; },
   forced: sid => Xmltv.on() && !!Xmltv.picks()[String(sid)],   // you chose this guide for the channel
+  // (asked for every row on screen: the settings are read at most once a second, and each channel's list made once)
+  _on: null, _pk: null, _lc: new Map(),
+  fresh() { this._on = null; this._pk = null; this._lc = new Map(); },
   list(sid) {
     const x = this.xid(sid), p = x && this.d && this.d.prog && this.d.prog[x];
     return p ? p.map(a => ({ title: a[2], desc: a[3], start: a[0], end: a[1], raw: '', archive: false, xmltv: true })) : [];
+  },
+  // for the app's player: the next day or so of each channel in its list that your own guide has
+  forNative(items) {
+    if (!this.on() || !this.d || !this.d.prog) return null;
+    const now = nowMs(), to = now + 30 * 3600e3, map = {}, forced = [], pk = this.picks(); let n = 0;
+    for (const it of items) {
+      const x = this.xid(it.sid), p = x && this.d.prog[x]; if (!p || map[it.sid]) continue;
+      const l = [];
+      for (const a of p) { if (a[1] <= now - 3600e3) continue; if (a[0] > to || l.length >= 30) break; l.push([a[0], a[1], a[2] || '', String(a[3] || '').slice(0, 120)]); }
+      if (!l.length) continue;
+      map[it.sid] = l; if (pk[it.sid]) forced.push(it.sid);
+      if (++n >= 600) break;
+    }
+    return n ? { map, forced } : null;
+  },
+  listC(sid) {
+    const x = this.xid(sid); if (!x) return [];
+    let l = this._lc.get(x); if (!l) { l = this.list(sid); this._lc.set(x, l); }
+    return l;
   },
   async short(sid, limit = 4) { if (!this.on()) return []; await this.load(); const now = nowMs(); return this.list(sid).filter(x => x.end > now).slice(0, Math.max(limit, 4)); },
   async full(sid) { if (!this.on()) return []; await this.load(); return this.list(sid); },
@@ -5399,7 +5428,7 @@ const Xmltv = {
     }
     if (!d.chans.length && d.stats.each.every(x => x.err)) throw new Error(d.stats.each.map(x => x.err).join(' · '));
     d.stats.matched = Object.keys(d.map).length;
-    this.d = d;
+    this.d = d; this.fresh();
     try { await idb.set(this.key(), this.d); } catch {}
     for (const c of EPG.cache.values()) if (c.data && !c.data.length) c.t = 0;   // channels that had nothing: ask again
     return this.d;
@@ -5490,7 +5519,7 @@ const Xmltv = {
       m.addEventListener('click', e => {
         const b = e.target.closest('[data-xp]'); if (!b) return;
         const pk = this.picks(); if (b.dataset.xp) pk[String(it.id)] = b.dataset.xp; else delete pk[String(it.id)];
-        store.set('xmltvPick:' + S.acct, pk); closeModal();
+        store.set('xmltvPick:' + S.acct, pk); this.fresh(); closeModal();
         EPG.cache.delete(guideSid(it.id)); EPG.fullCache.delete(guideSid(it.id));
         if (b.dataset.xp && !(this.d.prog && this.d.prog[b.dataset.xp])) { toast(tr('Updating your guide…')); this.update().then(() => { R.needRender = true; render(); }).catch(() => toast(tr('Couldn’t load the guide'))); }
         else { toast(tr('Saved')); render(); }
@@ -8278,7 +8307,7 @@ const Player = (() => {
   const tlNow = () => !cur || !cur.tl ? 0 : cur.tl.at == null ? nowMs() : cur.tl.at + (m.currentTime || 0) * 1000;
   const tlBack = () => nowMs() - (arcDaysOf(cur.tl.ch) || 2) * 86400e3;
   function tlWin(t) {   // the programme on at that time, or the hour if the guide has nothing
-    const d = progList(cur.tl.ch.id) || [], p = d.find(x => x.start <= t && x.end > t);
+    const d = progList(cur.tl.ch.id) || [], p = d.filter(x => x.start <= t && x.end > t).pop();   // (programmes that overlap: the one that started last)
     if (p) return { a: p.start, b: p.end, p };
     const h = 3600e3, a = Math.floor(t / h) * h; return { a, b: a + h, p: null };
   }
@@ -8881,7 +8910,9 @@ $('#fileIn').addEventListener('change', async e => {
       if (idx < 0) { const it = LIB.byKey.get(key); if (!it) return; idx = list.indexOf(chanRep(it)); if (idx >= 0) list[idx] = it; else { list = [it]; idx = 0; } }   // a particular version: in the list's place
       const lo = Math.max(0, idx - 1500), part = list.slice(lo, idx + 1500);   // channel up/down works through this list
       const prev = R.prevLiveKey && LIB.byKey.get(R.prevLiveKey);
-      send({ kind: 'live', index: idx - lo, items: part.map((c, j) => R.liveNumbered ? Object.assign(liveItem(c), { num: lo + j + 1 }) : liveItem(c)), epgApi: LIB.mode === 'api' ? apiUrl('') : null, prev: prev && prev !== list[idx] ? liveItem(prev) : null });
+      const items = part.map((c, j) => R.liveNumbered ? Object.assign(liveItem(c), { num: lo + j + 1 }) : liveItem(c)), xm = Xmltv.forNative(items);
+      send({ kind: 'live', index: idx - lo, items, epgApi: LIB.mode === 'api' ? apiUrl('') : null, prev: prev && prev !== list[idx] ? liveItem(prev) : null,
+        xmltv: xm ? xm.map : null, xmltvForced: xm ? xm.forced : [] });   // your own guide, for the player's channel list and info
       return;
     }
     const loc = o.hist && o.url && !o.url.startsWith('file:') ? Downloads.local(o.hist.key) : null;
