@@ -79,26 +79,31 @@ It works with any provider that uses the **Xtream Codes API**, or with a plain *
 - **Surprise me** picks a well-rated title you haven't seen, leaning towards the genres you watch most.
 - **Search** that tolerates typos and spaces (*tv4* finds both *TV4* and *TV 4*), remembers recent searches, matches original titles and supports **voice search** on remotes with a microphone. It also finds **programmes in the TV guide** of your channels.
 - Hold or right-click any poster for **My List**, **Mark as watched**, **Hide this title** and more.
-- **Watch trailer** on films and series where your provider includes the trailer: it opens that exact video in YouTube.
 
 ### Live TV
 - **One row per channel:** "TV 6", "TV 6 HD" and "TV 6 HEVC" become one row that plays the best version (HEVC first on devices that decode it in hardware). Pick another version from the channel's menu, and StreamMe remembers it.
 - **A guide for every version:** a version without guide info uses the guide of whichever other version really has listings, in the channel list, the TV guide and the player. StreamMe remembers which version worked, and the version list shows which ones have their own guide.
-- **Your own guide (XMLTV)** as a backup (off unless you turn it on): for channels where your provider has no guide, or ones you pick. A setup guide walks you through it; StreamMe matches your channels, keeps two days and updates it daily.
+- **Your own guide (XMLTV)** as a backup (off unless you turn it on): for channels where your provider has no guide, or ones you pick. Up to five guide addresses: a channel takes its guide from the first one that has it. A setup guide walks you through it; StreamMe matches your channels, keeps two days and updates it daily.
+- **A second provider** (off unless you turn it on): another subscription you have. Its channels and films become extra versions of the same channels and films in yours, after your own, to fall back on when one doesn't play. What only it has isn't added.
 - **Keeps itself up to date:** what's on now and next moves on by itself while you look, and when you come back to the app.
 - **Divider "channels"** from the provider (`##### SPORTS #####`) are shown as headings and skipped when you change channel.
 - **Your own channel lists** (Sport, News…) next to Favorites, in your own order. Inside a list, the number keys and channel up/down follow the list.
 - **Now and next** under every channel, plus a full **TV Guide** (grid or list) that you can scroll back three days and forward a day.
 - **The channel's programmes** beside the list: now and next, then the rest of the day and tomorrow to scroll through, with *Remind me*; on channels with catch-up, what was on earlier, to watch again.
 - **Search the guide** ("football") across your favourite channels and the category you are in.
-- **Replay and Start over** on channels your provider records (timeshift).
-- **Reminders:** a notification a minute before a programme starts, and (if you like) a 10-second countdown that switches to it.
+- **Replay and Start over** on channels your provider records (timeshift). A **Catch-up** list next to Favorites shows only those channels, each with a clock-going-backwards mark and how many days back it goes. If one version of a channel has no catch-up but another one has, StreamMe uses that one by itself.
+- **The live TV bar:** on a channel with catch-up, the player's bar is the programme that's on. Drag it, or press Left and Right, to go back in the programme; while you move, the time and the programme show above the bar. The end of the bar is live.
+- **Recordings** on a TV box, phone or tablet (off unless you turn it on): *Record* on a programme in the guide or the channel's list. On a channel your provider records, it's copied from catch-up once it has ended; on any other channel the stream is saved while it's on. On a USB drive when one is plugged in, or on the device; they play from Live TV → *Recordings*.
+- **Multi-view:** two to four channels at once, when your account allows that many streams at once (a second provider's count too). The remote moves the frame from picture to picture, and that one has the sound.
+- **Reminders:** a notification a minute before a programme starts, and (if you like) a 10-second countdown that switches to it. While StreamMe is open: on a TV a window with *Watch now* and *Close*, on a phone a message with *Watch*.
 - In the player: a channel list, number keys to jump to a channel, and a button to go back to the last channel.
 - **Choose your countries:** with a big provider (tens of thousands of channels), pick the countries you watch once, and the rest stays out of Live TV, the guide and search. The app reads countries from category names such as "SWEDEN HD", "UK | News" or "|DE| Sport", and from channel names such as "SWE| TV4".
 - Categories with search, country groups, pins and hidden categories.
 
 ### A proper player
 - **Switches version by itself** when a channel or film won't play: a clear error switches at once, no picture switches after 5, 8 or 15 seconds (you choose *Quick*, *Normal* or *Patient*), and a freeze gets one reconnect first. A short message says which version it switched to.
+- **Pictures while you drag** the bar (films, episodes and live TV with catch-up): a small picture of that spot, on accounts that allow two or more streams at once (it uses a second one). Downloads always get them.
+- **Subtitles from the internet** (off unless you turn it on): *Find subtitles* in the player's subtitle menu looks on **SubDL**, then **OpenSubtitles** if SubDL has nothing, in your languages, for films and episodes. You add your own free accounts in Settings; StreamMe has none there. The right episode is picked out of a season's pack.
 - **Skip intro** and **Skip recap** buttons, with times per episode from [TheIntroDB](https://theintrodb.org), a free shared database. The next episode's countdown starts when the credits do.
 - **Pause live TV** on channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.
 - The **sleep timer** can stop at the end of the episode or film, and turns the sound down over its last 45 seconds.
@@ -251,14 +256,17 @@ StreamMe has version numbers: **2.3** is the current version. Smaller updates ar
 ## Privacy
 
 - Your sign-in, lists, history and settings are stored **only on your device**.
-- The app talks to **your provider's server**, loads the poster and backdrop images that the provider's data points to, asks **GitHub** whether there's a new version, and loads the player and QR code parts of the page from **jsDelivr**. Trailers open in **YouTube**. For *Skip intro* it asks **TheIntroDB** about the episode you're watching (the series' TMDB number, season and episode only). *Play on your TV* stays on your home network. Nothing else.
+- The app talks to **your provider's server**, loads the poster and backdrop images that the provider's data points to, asks **GitHub** whether there's a new version, and loads the player and QR code parts of the page from **jsDelivr**. For *Skip intro* it asks **TheIntroDB** about the episode you're watching (the series' TMDB number, season and episode only). *Play on your TV* stays on your home network. Nothing else.
 - No accounts, no analytics, no ads, no tracking.
 - *Backup* writes a file that you control. It contains your sign-in details, so keep it private.
 - Downloads are stored in the app's own folder on the device and are deleted with the app.
 - **Casting** needs no account: the Chromecast plays the stream straight from your provider. It uses Google's own media receiver on the Chromecast and Google Play services on the phone.
 - **Set up from your phone** runs a small page on the TV only while that screen is open. It's protected by a one-time code, only works on your home network, and stops after use, after 10 minutes, or after five wrong codes.
 - **Sync** (off unless you turn it on) sends one file to *your own* WebDAV storage, and nowhere else. It's encrypted on the device with your passphrase (AES-256), so the storage can't read it. Your passphrase and WebDAV password are kept on the device only.
-- **Your own guide (XMLTV)** is downloaded from the address you enter, and nothing is sent to it.
+- **Your own guide (XMLTV)** is downloaded from the addresses you enter, and nothing is sent to them.
+- **A second provider** (off unless you add one) is asked the same things as your main provider. Its address, username and password stay on the device and are sent only to it.
+- **Subtitles from the internet** (off unless you turn it on) asks **SubDL** and **OpenSubtitles** with your own keys, sending only the title's name, year, TMDB number, season and episode. Your keys and OpenSubtitles password stay on the device and are sent only to that site.
+- **Recordings** are saved in the app's own folder (on a USB drive when one is in) and are deleted with the app.
 - **Report a problem** only opens a page on GitHub with the diagnostics filled in; nothing is sent until you send it yourself.
 - *Copy diagnostics* only copies text to your clipboard. Nothing is sent anywhere, and stream links lose their user name, password and server address.
 
@@ -302,7 +310,19 @@ None known right now. Fixed in 2.3: on an Android TV box, OK in the search box d
 
 These are new, or depend on your device or provider, and haven't been tried on enough real devices yet, so they may have bugs. They have a **Beta** tag in **Settings → Features**, where each one can be turned off, and the rest of StreamMe keeps working. *Turn off all beta features* at the top of that page turns them all off at once.
 
-Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search**, **voice search**, and since 2.3 **switch version by itself**, **themes**, **set up a TV from a phone**, **match the frame rate** and **Dolby and DTS passthrough**.
+Confirmed on real devices, and no longer beta: **sound with the screen off**, **downloads**, **TV programmes in search**, **voice search**, since 2.3 **switch version by itself**, **themes**, **set up a TV from a phone**, **match the frame rate** and **Dolby and DTS passthrough**, and since 3.0 **skip intro and recap**, **pause live TV**, **start over and replay**, **even sound between channels** and **night mode for sound**.
+
+New in 3.0, still beta:
+
+| Feature | Where it may go wrong | If it does |
+|---|---|---|
+| **The live TV bar** | Needs catch-up from your provider for that channel, and a guide for the programme's times (without one, the bar is the hour). Moving along it starts a new catch-up stream, which takes a moment. | Turn off *Live TV bar*; Rewind still goes back 30 seconds. |
+| **Pictures while you drag** | Uses a second stream, so only on accounts that allow two or more at once; a provider that counts strictly may say no, and then there's only the time. Not on LG TVs. | Turn off *Pictures while you drag*. |
+| **Subtitles from the internet** | Not every film or episode has subtitles there, and a provider's copy can be a little out of step with them (the subtitle menu can move them, and on a TV box *Sound and subtitle sync* too). Free accounts have a daily limit. | Turn it off. |
+| **A second provider** | Channels and films are matched by name (and TMDB number); a few may not match, or match the wrong one. Its guide comes from your provider's channel. | Pick another version, or turn it off and *Refresh library*. |
+| **Recordings** (Android only) | Needs the box to be on at the time (it can be in standby). With an account that allows one stream, watching something else while a channel without catch-up records can stop the recording. Not yet tried on a real TV box. | Remove the recording; turn the feature off. |
+| **Multi-view** | Each picture is a stream: the account's limit counts, and some TV boxes can't decode four videos at once (that picture says it won't play). Not on LG TVs. | Use fewer pictures, or turn it off. |
+| **Several guide addresses** | A guide that can't be read is skipped (the setup says which). | Remove that address. |
 
 New in 2.2, still beta:
 
@@ -310,8 +330,6 @@ New in 2.2, still beta:
 |---|---|---|
 | **Play on your TV** | StreamMe has to be open on the TV box, and the phone and TV on the same home network; some routers keep devices apart (guest networks, "AP isolation"). If StreamMe is in the background, newer Android versions may not let it come to the front by itself. | Open StreamMe on the TV, or turn the feature off. |
 | **Continue watching on the TV home screen** | Google TV decides which apps' rows it shows, and may not show apps from outside the Play Store. | Turn it off; StreamMe's own Continue watching row is unaffected. |
-| **Skip intro and recap** | Only episodes that are in TheIntroDB get the button, and your provider's copy can be a few seconds different from the one the times were measured on. | Turn off *Skip intro and recap*. |
-| **Pause live TV** | Needs catch-up from your provider for that channel. Some providers' catch-up lags a few minutes behind live; then StreamMe goes back to live and says so. | Turn off *Pause live TV*. |
 | **Advanced filters** | Each film's own genres are looked up from its details in the background, the films on the page you're on first. Until a film's are known, a genre filter leaves it out (the panel says how many are known so far). | Turn off *Genre filter*. |
 | **Ask StreamMe** | It understands set words and phrases in English, not everything; it says when it doesn't. People, length and story words only work for films whose details StreamMe has looked up so far. | Turn off *Ask StreamMe*. |
 
@@ -322,10 +340,8 @@ New in 2.2, still beta:
 | **Offline notice** | It could show by mistake on some networks, such as wired TV boxes or hotel Wi-Fi. | Turn off *Offline notice*. |
 | **Programme reminders** and **New-episode alerts** | Battery saving on some phones (Samsung, Xiaomi, Huawei and others) can delay or block the notifications. | Let StreamMe run without battery limits in Android's settings (Apps → StreamMe → Battery), or turn the feature off. |
 | **Sound and subtitle sync** | It works a little differently in the two playback engines. | Set it back to 0, or switch the player engine in the player's options. |
-| **Even sound between channels** and **Night mode for sound** (new in 2.1, off unless you turn them on) | Android 9 and newer. How well it evens out depends on the channel; it can't work while Dolby/DTS passthrough is on. | Turn it off again. |
 | **Switch to the programme when it starts** (new in 2.1) | Counts down 10 seconds when a programme with a reminder starts, while StreamMe is open. | Press *Stay here*, or turn the feature off. |
 | **Your own guide (XMLTV)** (new in 2.1, off unless you turn it on) | Matching your channels to a guide by name can pick the wrong channel, and a very big guide takes a while on a TV box. | Fix a match from the channel's menu (*Guide*), or turn it off. |
-| **Watch trailer** (new in 2.1; since 2.3 only your provider's own trailer) | Only films and series your provider has a trailer for get the button, and it opens that video. On a TV it needs the YouTube app. | Turn off *Watch trailer*. |
 | **Choose what kids profiles show** (new in 2.1) | You pick the categories; providers with many similar categories need some ticking. | Turn it off, and StreamMe picks children's categories by itself again. |
 | **Sync with your own WebDAV** (new in 2.1, off unless you turn it on) | Tested with a standard WebDAV server; Nextcloud, Synology and others can differ a little. If two devices change the same list at once, the newest change wins. | *Sync now* in Settings → Profiles, or turn it off; every device keeps its own lists. |
 | **Dim the screen on menus** (new in 2.1, TV boxes) | Android TV boxes usually have their own screensaver too. | Turn it off. |

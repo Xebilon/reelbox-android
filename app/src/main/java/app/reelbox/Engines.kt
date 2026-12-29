@@ -87,6 +87,8 @@ interface Engine {
     val shownFrames: Int get() = -1
     /** language codes or names to pick automatically ("" = no preference, "off" = no subtitles) */
     fun preferLanguages(audio: String, sub: String) {}
+    /** a subtitle file from the internet (srt, ass or vtt on this device): add it and show it */
+    fun addSubtitle(file: java.io.File, lang: String, label: String) {}
     fun release()
 }
 
@@ -189,6 +191,8 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
             }
 
             override fun onTracksChanged(tracks: Tracks) {
+                // a subtitle just added: show it
+                wantSub?.let { want -> subtitleTracks().firstOrNull { t -> t.label.startsWith(want) }?.let { t -> wantSub = null; selectSubtitle(t) } }
                 l.onTracksChanged()
                 // the file loaded but nothing in it can be decoded (e.g. a rare audio codec): let VLC try
                 val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
@@ -205,12 +209,35 @@ class ExoEngine(ctx: Context, private val view: PlayerView, private val l: Engin
         l.onState(s == Player.STATE_BUFFERING, player.isPlaying)
     }
 
+    private var curUrl = ""
+    private var curExt = ""
+    private val extraSubs = mutableListOf<MediaItem.SubtitleConfiguration>()
+    private var wantSub: String? = null
+    private fun item(): MediaItem {
+        val b = MediaItem.Builder().setUri(curUrl)
+        if (curExt == "m3u8") b.setMimeType(MimeTypes.APPLICATION_M3U8)
+        if (extraSubs.isNotEmpty()) b.setSubtitleConfigurations(extraSubs.toList())
+        return b.build()
+    }
     override fun load(url: String, ext: String, startMs: Long) {
-        val b = MediaItem.Builder().setUri(url)
-        if (ext == "m3u8") b.setMimeType(MimeTypes.APPLICATION_M3U8)
-        if (startMs > 0) player.setMediaItem(b.build(), startMs) else player.setMediaItem(b.build())
+        if (url != curUrl) { extraSubs.clear(); wantSub = null }
+        curUrl = url; curExt = ext
+        if (startMs > 0) player.setMediaItem(item(), startMs) else player.setMediaItem(item())
         player.prepare()
         player.playWhenReady = true
+    }
+    override fun addSubtitle(file: java.io.File, lang: String, label: String) {
+        if (curUrl.isEmpty()) return
+        val mime = when (file.extension.lowercase()) { "vtt" -> MimeTypes.TEXT_VTT; "ass", "ssa" -> MimeTypes.TEXT_SSA; else -> MimeTypes.APPLICATION_SUBRIP }
+        extraSubs.removeAll { it.label == label }
+        extraSubs += MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(file)).setMimeType(mime).setLanguage(lang.ifEmpty { null }).setLabel(label)
+            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()
+        wantSub = label
+        // ExoPlayer adds a subtitle file by loading the video again, from where it was
+        val pos = player.currentPosition; val playing = player.playWhenReady
+        player.setMediaItem(item(), pos)
+        player.prepare()
+        player.playWhenReady = playing
     }
 
     override fun play() = player.play()
@@ -419,6 +446,9 @@ class VlcEngine(ctx: Context, private val layout: VLCVideoLayout, private val l:
 
     override fun play() { mp.play() }
     override fun pause() { mp.pause() }
+    override fun addSubtitle(file: java.io.File, lang: String, label: String) {
+        try { mp.addSlave(org.videolan.libvlc.interfaces.IMedia.Slave.Type.Subtitle, Uri.fromFile(file), true) } catch (_: Throwable) {}
+    }
     override val isPlaying get() = mp.isPlaying
     override val position get() = mp.getTime()
     override val duration: Long

@@ -427,6 +427,8 @@ main{padding-bottom:70px}
 .epg-row .tm{flex:none;min-width:52px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13.5px}
 .epg-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-row.past .t{color:var(--muted)}
+.epg-row.all .t{color:var(--accent);font-weight:650}
+.epg-row.all .tm svg{width:15px;height:15px;color:var(--accent)}
 .epg-row .tn-rem svg{width:15px;height:15px;color:var(--accent)}
 .epg-day{font-size:12.5px;font-weight:750;color:var(--accent);padding:12px 8px 4px;text-transform:capitalize}
 .epg-more{display:flex;align-items:center;gap:8px;width:100%;text-align:left;color:var(--text);padding:6px 8px;border-radius:8px;font-weight:650;font-size:14px;cursor:pointer}
@@ -523,6 +525,56 @@ main{padding-bottom:70px}
 .spacer{flex:1}
 .player.is-live .vod{display:none!important}
 .player.is-live .p-seek{display:none}
+/* the live bar: the programme on at that moment; the lighter part is what has been on, the line is live */
+.player.is-tl .p-seek{display:flex!important}
+.player.is-tl .p-time{display:none!important}
+.p-seek .edge{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#fff;display:none}
+.player.is-tl .p-seek .edge{display:block}
+.player.is-tl .p-seek .buf{background:rgba(var(--fg-rgb),.42)}
+.p-tlt{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.92;margin-left:4px}
+.p-pv{position:absolute;bottom:26px;left:0;transform:translateX(-50%);background:rgba(0,0,0,.9);border-radius:8px;padding:6px 8px;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:96px;max-width:260px;z-index:3}
+.p-pv .pv-f{width:224px;height:126px;border-radius:5px;overflow:hidden;background:#000;display:none;margin-bottom:5px}
+.p-pv.frame .pv-f{display:block}
+.p-pv .pv-f video{width:100%;height:100%;object-fit:cover;display:block}
+.p-pv b{font-size:14px;font-variant-numeric:tabular-nums}
+.p-pv span{font-size:12px;opacity:.82;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-pv span:empty{display:none}
+.p-seek.pv .tip{opacity:0!important}
+.p-seek.pv .knob{transform:translate(-50%,-50%) scale(1)}
+.mv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.mv-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:4px;padding:4px;min-height:0}
+.mv-grid.n2{grid-template-rows:1fr}
+.mv-t{position:relative;background:#0b0b0e;border-radius:8px;overflow:hidden;outline:none;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}
+.mv-t.on{box-shadow:inset 0 0 0 3px #fff}
+.mv-t video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.mv-t.empty video{display:none}
+.mv-lbl{position:absolute;left:10px;bottom:8px;font-size:14px;font-weight:650;text-shadow:0 1px 3px #000;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-t.bad .mv-lbl{color:#ffb4ab}
+.mv-add{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;opacity:.75}
+.mv-add svg{width:34px;height:34px}
+.mv-t.empty .mv-add{display:flex}
+.mv-bar{display:flex;align-items:center;gap:14px;padding:8px 14px;font-size:14px}
+.mv-bar b{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.mv-bar b svg{width:18px;height:18px}
+.mv-bar .muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-list{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow:auto;margin-top:10px}
+.mv-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(var(--fg-rgb),.05);border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mv-row:hover,.mv-row:focus-visible{background:rgba(var(--fg-rgb),.12)}
+.mv-row .no{min-width:28px;opacity:.6;font-size:13px}
+.mv-row .lg{width:40px;height:26px;display:grid;place-items:center;flex:none}
+.mv-row .lg img{max-width:100%;max-height:100%}
+.rc-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.rc-row{display:flex;align-items:center;gap:8px}
+.rc-main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(var(--fg-rgb),.05);color:inherit;border:0;font:inherit;cursor:pointer}
+.rc-main:hover,.rc-main:focus-visible{background:rgba(var(--fg-rgb),.12)}
+.rc-main .tm{font-size:13px;opacity:.75;min-width:64px;font-variant-numeric:tabular-nums}
+.rc-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.rc-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-t small{opacity:.75;font-size:13px}
+.rc-main svg{width:20px;height:20px;flex:none}
+.rc-dot{width:12px;height:12px;border-radius:50%;background:#ff3b30;flex:none;animation:pulse 1.4s ease-in-out infinite}
+.tn-rem.rec{color:#ff3b30}
+.p-menu .pm-note{padding:8px 14px 10px;margin:0;font-size:13.5px;opacity:.82;max-width:360px;line-height:1.4}
 .player.docked [data-p=close]{display:none}
 .player.docked .p-top{padding:10px 14px 34px}
 .player.docked .p-title b{font-size:15px}
@@ -627,6 +679,8 @@ main{padding-bottom:70px}
 .cn-none{font-size:11.5px;color:var(--dim)}
 .cn-wait{display:block;width:55%;height:8px;border-radius:4px;background:rgba(var(--fg-rgb),.06);margin-top:3px}
 .chan .arc,.gd-ch .arc,.gl-ch .arc{color:var(--accent);display:grid;place-items:center;flex:none;opacity:.85}
+.chan .arc{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;background:rgba(var(--accent-rgb),.14);opacity:1}
+.chan .arc b{font-size:11.5px;font-weight:750;white-space:nowrap}
 .chan .arc svg,.gd-ch .arc svg,.gl-ch .arc svg{width:14px;height:14px}
 .dock-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);padding:60px 20px;border:1px dashed var(--line);border-radius:14px}
 .dock-hint svg{width:42px;height:42px;color:var(--dim)}
@@ -1370,7 +1424,7 @@ html.kbd .th-sw button:focus-visible{outline:3px solid var(--text);outline-offse
 const DiagLog = (() => {
   const KEY = 'rb_diaglog', MAX = 40;
   let buf = []; try { buf = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch {}
-  const PUBLIC = /^(image\.tmdb\.org|api\.github\.com|github\.com|cdn\.jsdelivr\.net|www\.youtube\.com)$/i;
+  const PUBLIC = /^(image\.tmdb\.org|api\.github\.com|github\.com|cdn\.jsdelivr\.net)$/i;
   const scrub = s => String(s).replace(/\/(live|movie|series|timeshift)\/[^/\s]+\/[^/\s]+\//g, '/$1/***/***/').replace(/(username|password)=[^&\s"']+/gi, '$1=***')
     .replace(/\b(https?:\/\/)([^/\s:?#]+)(:\d+)?/gi, (m, pr, host) => PUBLIC.test(host) ? m : pr + 'server');
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(buf)); } catch {} };
@@ -1551,6 +1605,9 @@ const I = {
   trash: sv('<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'),
   lock: sv('<rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
   restart: sv('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+  arc: sv('<path d="M3.2 12a8.8 8.8 0 1 0 2.6-6.2L3.2 8.4"/><path d="M3.2 3.4v5h5"/><path d="M12 7.5V12l3.2 2"/>'),
+  rec: sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/>'),
+  grid: sv('<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>'),
   cast: sv('<path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6M2 12a9 9 0 0 1 8 8M2 16a5 5 0 0 1 4 4M2 20h.01"/>'),
   moon: sv('<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.6 6.6 0 0 0 11 11z"/>'),
   wifiOff: sv('<path d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M1.4 9a15 15 0 0 1 4.7-2.9M10.7 5.1A15 15 0 0 1 22.6 9M12 20h.01"/>')
@@ -1651,6 +1708,7 @@ async function fetchText(url, onProg, signal) {
 }
 const apiUrl = (q = '') => `${S.server}/player_api.php?username=${eu(S.user)}&password=${eu(S.pass)}${q ? '&' + q : ''}`;
 async function api(q, onProg, signal) {
+  if (/(?:stream_id|vod_id)=b%3A/.test(q || '')) return Prov2.api(q.replace(/(stream_id|vod_id)=b%3A/, '$1='), signal);   // the second provider's
   let t;
   try { t = await fetchText(apiUrl(q), onProg, signal); }
   catch (e) {
@@ -1684,8 +1742,115 @@ async function copyText(s) {
 }
 
 
+/* =====================================================================
+   A SECOND PROVIDER (Beta): its channels and films become extra versions of the same channels and films in your
+   library, to fall back on when one doesn't play (with Switch version by itself) or to pick yourself. Channels and
+   films only it has aren't added. Its ids get "b:" in front ("b:123"), so they're played and asked from it.
+   ===================================================================== */
+const isB = id => typeof id === 'string' && id.charCodeAt(0) === 98 && id.charCodeAt(1) === 58;
+const rawId = id => isB(id) ? id.slice(2) : id;
+const credsOf = it => it && isB(it.id) ? Prov2.creds() : S;
+const Prov2 = {
+  cfg: () => (S.acct && store.get('prov2:' + S.acct, null)) || null,
+  ready() { const c = this.cfg(); return Feat.on('prov2') && !!(c && c.server && c.user) && !S.fileMode; },
+  creds() { const c = this.cfg() || {}; return { server: String(c.server || '').replace(/\/+$/, ''), user: c.user || '', pass: c.pass || '' }; },
+  label() { return (this.cfg() || {}).name || tr('Backup provider'); },
+  tsBase() { const c = this.creds(); return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/`; },
+  apiUrl(q) { const c = this.creds(); return `${c.server}/player_api.php?username=${eu(c.user)}&password=${eu(c.pass)}${q ? '&' + q : ''}`; },
+  async api(q, signal) { const t = await fetchText(this.apiUrl(q), null, signal); try { return JSON.parse(t); } catch { const e = new Error('Not JSON'); e.notJson = true; throw e; } },
+  info: null,
+  // its channels and films, as library items (only those that match yours stay, see place)
+  async fetch(signal, onStep) {
+    if (!this.ready()) return null;
+    const info = await this.api('', signal), ui = info && info.user_info;
+    if (!ui || String(ui.auth) === '0') { const e = new Error(tr('The second provider didn’t accept the user name or password.')); e.user = true; throw e; }
+    this.info = ui;
+    if (onStep) onStep();
+    const [ls, vs] = await Promise.all(['get_live_streams', 'get_vod_streams'].map(a => this.api('action=' + a, signal).then(arr).catch(e => { if (e.name === 'AbortError') throw e; return []; })));
+    return {
+      live: ls.filter(s => s && s.stream_id != null).map(s => ({ k: 'live', id: 'b:' + s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: '__b', num: 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0, eid: String(s.epg_channel_id || ''), src: 2 })),
+      movie: vs.filter(s => s && s.stream_id != null).map(s => ({ k: 'movie', id: 'b:' + s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: '__b', ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: 0,
+        tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: '', src: 2 }))
+    };
+  },
+  // a channel's name without its quality, keeping its country: "SE: SVT1 HD" and "SWE| SVT 1 FHD" are both se:svt1
+  CC: { SWE: 'se', SV: 'se', SE: 'se', SVE: 'se', DEN: 'dk', DK: 'dk', DA: 'dk', NOR: 'no', NO: 'no', FIN: 'fi', FI: 'fi', UK: 'uk', GB: 'uk', ENG: 'uk', USA: 'us', US: 'us', GER: 'de', DE: 'de', DEU: 'de', FR: 'fr', FRA: 'fr', ES: 'es', ESP: 'es', IT: 'it', ITA: 'it', NL: 'nl', PL: 'pl', PT: 'pt', TR: 'tr', AR: 'ar' },
+  chanKey(c) {
+    if (!c._cb) chanParse(c);
+    const m = /^\s*[\[(]?([A-Za-z]{2,4})[\])]?\s*[|:\-–]\s*/.exec(c.name || ''), cc = m ? this.CC[m[1].toUpperCase()] || m[1].toLowerCase() : '';
+    let rest = c._cb || '';
+    if (m) rest = rest.replace(new RegExp('^' + m[1].toLowerCase() + '\\s+'), '');
+    return cc + ':' + rest.replace(/\s+/g, '');
+  },
+  // after the library is read: each of its channels joins the same channel in yours (in that channel's category),
+  // each film the same film (by TMDB number, or by title and year); the rest are dropped
+  place(lib) {
+    for (const k of ['live', 'movie']) {
+      const bs = lib[k].filter(it => it.src === 2 && it.cat === '__b');
+      if (!bs.length) continue;
+      const idx = new Map();
+      if (k === 'live') { for (const c of lib.live) if (c.src !== 2 && !isSepChannel(c)) { const key = this.chanKey(c); if (!idx.has(key)) idx.set(key, c); } }
+      else for (const f of lib.movie) if (f.src !== 2) {
+        if (f.tmdb && !idx.has('t' + f.tmdb)) idx.set('t' + f.tmdb, f);
+        if (f._tk) { const a = 'n' + f._tk + '|' + (f.cyear || ''); if (!idx.has(a)) idx.set(a, f); if (!idx.has('n' + f._tk + '|')) idx.set('n' + f._tk + '|', f); }
+      }
+      const keep = new Set();
+      for (const b of bs) {
+        const a = k === 'live' ? idx.get(this.chanKey(b)) : (b.tmdb && idx.get('t' + b.tmdb)) || (b._tk && (idx.get('n' + b._tk + '|' + (b.cyear || '')) || (!b.cyear && idx.get('n' + b._tk + '|'))));
+        if (!a) continue;
+        b.cat = a.cat; keep.add(b);
+        if (k === 'live') { b._cb = a._cb; b.num = a.num || 0; }
+      }
+      lib[k] = lib[k].filter(it => !(it.src === 2 && !keep.has(it)));
+      lib.byCat[k].delete('__b'); lib.cats[k] = lib.cats[k].filter(c => c.id !== '__b');
+      for (const b of bs) {
+        if (!keep.has(b)) { lib.byKey.delete(k + ':' + b.id); continue; }
+        let a = lib.byCat[k].get(b.cat); if (!a) lib.byCat[k].set(b.cat, a = []); a.push(b);
+      }
+      lib.prov2 = Object.assign(lib.prov2 || {}, { [k]: keep.size });
+    }
+  },
+  statusHTML() {
+    const c = this.cfg(), p = LIB && LIB.prov2;
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="p2Stat">${!c ? tr('No second provider yet.') : `${esc(this.label())} · ${esc(c.server.replace(/^https?:\/\//, ''))}`
+      + (p ? ` · ${fmtNum(p.live || 0)} ${tr('channels')} ${tr('and')} ${fmtNum(p.movie || 0)} ${tr('films match yours')}` : '')}</p>`;
+  },
+  setup() {
+    const c = this.cfg() || {};
+    const fld = (id, label, val, type = 'text', ph = '') => `<label class="fl" for="${id}">${label}</label><input class="ta" id="${id}" type="${type}" autocomplete="off" spellcheck="false" value="${esc(val || '')}" placeholder="${esc(ph)}" style="width:100%">`;
+    const m = showModal(`<div class="m-pad"><span class="tag">Beta</span><h2>${tr('A second provider')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('Another subscription you have (Xtream Codes). Its channels and films become extra versions of the same channels and films in your library, to fall back on when one doesn’t play. What only it has isn’t added. It also has its own connections, if your main account allows only one.')}</p>`
+      + fld('p2Server', tr('Server address'), c.server, 'url', 'http://provider.com:8080') + fld('p2User', tr('Username'), c.user) + fld('p2Pass', tr('Password'), c.pass, 'password') + fld('p2Name', tr('Name it (shown on its versions)'), c.name, 'text', tr('Backup provider'))
+      + `<p class="muted" id="p2Msg" style="min-height:22px;margin:10px 0 0;font-size:14px"></p>`
+      + `<div class="acts"><button class="btn primary" data-p2="save">${tr('Save and update the library')}</button>${c.server ? `<button class="btn" data-p2="remove">${tr('Remove')}</button>` : ''}<button class="btn" data-p2="cancel">${tr('Cancel')}</button></div></div>`, 'small');
+    const msg = t => { const e = $('#p2Msg', m); if (e) e.textContent = t; };
+    m.addEventListener('click', async e => {
+      const b = e.target.closest('[data-p2]'); if (!b) return;
+      const act = b.dataset.p2;
+      if (act === 'cancel') { closeModal(); if (!this.cfg()) { Feat.set('prov2', false); syncFeatRows(); } return; }
+      if (act === 'remove') { store.del('prov2:' + S.acct); closeModal(); Feat.set('prov2', false); syncFeatRows(); refreshLibrary(); return; }
+      const v = id => ($('#' + id, m).value || '').trim();
+      let server = v('p2Server'); if (server && !/^https?:\/\//i.test(server)) server = 'http://' + server;
+      if (!/^https?:\/\/\S+$/i.test(server) || !v('p2User')) { msg(tr('Fill in the server address and the username.')); return; }
+      if (server.replace(/\/+$/, '').toLowerCase() === String(S.server || '').replace(/\/+$/, '').toLowerCase() && v('p2User') === S.user) { msg(tr('That’s your main account.')); return; }
+      const keep = this.cfg();
+      store.set('prov2:' + S.acct, { server: server.replace(/\/+$/, ''), user: v('p2User'), pass: $('#p2Pass', m).value, name: v('p2Name') });
+      b.disabled = true; msg(tr('Checking the account…'));
+      try {
+        const info = await this.api(''); const ui = info && info.user_info;
+        if (!ui || String(ui.auth) === '0') throw userErr(tr('The second provider didn’t accept the user name or password.'));
+        closeModal(); toast(tr('Updating the library with the second provider…')); refreshLibrary();
+      } catch (err) {
+        if (keep) store.set('prov2:' + S.acct, keep); else store.del('prov2:' + S.acct);
+        b.disabled = false; msg(err.user ? err.message : tr('Couldn’t reach that server') + ` (${String(err.message || err).slice(0, 60)}).`);
+      }
+    });
+    setTimeout(() => { const i = $('#p2Server', m); if (i) i.focus({ preventScroll: true }); }, 80);
+  }
+};
+
 /* ---------- stream URLs ---------- */
-const movieUrl = it => it.url || `${S.server}/movie/${eu(S.user)}/${eu(S.pass)}/${it.id}.${it.ext}`;
+const movieUrl = it => { if (it.url) return it.url; const c = credsOf(it); return `${c.server}/movie/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}.${it.ext}`; };
 const epUrl = ep => ep.url || `${S.server}/series/${eu(S.user)}/${eu(S.pass)}/${ep.id}.${ep.ext}`;
 function liveFmt() {
   const s = S.settings.liveFmt;
@@ -1702,7 +1867,7 @@ function liveUrls(it) {
     if (list.length > 1 && list[0].ext !== f) list.reverse();
     return list;
   }
-  const base = `${S.server}/live/${eu(S.user)}/${eu(S.pass)}/${it.id}`, other = f === 'm3u8' ? 'ts' : 'm3u8';
+  const c = credsOf(it), base = `${c.server}/live/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}`, other = f === 'm3u8' ? 'ts' : 'm3u8';
   return [{ url: `${base}.${f}`, ext: f }, ...(auto ? [{ url: `${base}.${other}`, ext: other }] : [])];
 }
 
@@ -1760,6 +1925,12 @@ async function loadFresh(signal, prev) {
   let [ls, vs, ss] = await Promise.all([get('live', 'get_live_streams'), get('movie', 'get_vod_streams'), get('series', 'get_series')]);
   const failed = { live: !ls, movie: !vs, series: !ss };
   ls = ls || []; vs = vs || []; ss = ss || [];
+  let b2 = null;
+  if (Prov2.ready()) {   // a second provider (Beta): read now, matched to yours once the library is worked out
+    Steps.add([['prov2', tr('Second provider')]]); Steps.set('prov2', 'active');
+    b2 = await Prov2.fetch(signal).catch(e => { if (e.name === 'AbortError') throw e; Steps.set('prov2', 'fail', e.user ? e.message : tr('unavailable')); return null; });
+    if (b2) Steps.set('prov2', 'done', fmtNum(b2.live.length + b2.movie.length));
+  }
   Steps.set('build', 'active');
   await sleep(30);
   const catList = k => arr(k).map(c => ({ id: String(c.category_id), name: c.category_name || 'Unnamed' }));
@@ -1768,10 +1939,12 @@ async function loadFresh(signal, prev) {
     cats: { live: catList(cats[0]), movie: catList(cats[1]), series: catList(cats[2]) },
     live: ls.map(s => ({ k: 'live', id: s.stream_id, name: s.name || 'Channel', logo: s.stream_icon || '', cat: String(s.category_id), num: +s.num || 0, arc: +s.tv_archive === 1 ? 1 : 0, arcDays: +s.tv_archive_duration || 0, eid: String(s.epg_channel_id || '') })),
     movie: vs.map(s => ({ k: 'movie', id: s.stream_id, name: s.name || 'Untitled', logo: firstUrl(s.stream_icon) || s.stream_icon || '', cat: String(s.category_id), ext: String(s.container_extension || 'mp4').toLowerCase(), rating: parseFloat(s.rating) || 0, added: +s.added || 0,
-      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: /^https?:\/\//.test(s.direct_source || '') ? s.direct_source : '', trailer: s.trailer || s.youtube_trailer || '' })),
+      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, ds: /^https?:\/\//.test(s.direct_source || '') ? s.direct_source : '' })),
+    prov2: b2 ? {} : null,
     series: ss.map(s => ({ k: 'series', id: s.series_id, name: s.name || 'Untitled', logo: s.cover || '', cat: String(s.category_id), rating: parseFloat(s.rating) || 0, added: +s.last_modified || 0, year: String(s.releaseDate || s.release_date || s.year || '').slice(0, 4), plot: s.plot || '', bd: firstUrl(s.backdrop_path),
-      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, genre: genreList(s.genre).join(', '), cast: String(s.cast || '').slice(0, 240), dir: String(s.director || '').slice(0, 100), trailer: s.youtube_trailer || s.trailer || '', run: +s.episode_run_time || 0 }))
+      tmdb: tmdbOf(s), adult: String(s.is_adult) === '1' ? 1 : 0, genre: genreList(s.genre).join(', '), cast: String(s.cast || '').slice(0, 240), dir: String(s.director || '').slice(0, 100), run: +s.episode_run_time || 0 }))
   };
+  if (b2) { lib.live = lib.live.concat(b2.live); lib.movie = lib.movie.concat(b2.movie); }
   if (refresh) {
     // an update never wipes out what you have: a part that fails or comes back empty keeps the old one
     const plain = ({ _s, ...rest }) => rest;
@@ -2008,7 +2181,7 @@ function langMatch(v, lang) {
 function versionScore(v, pref) {
   pref = pref || versionPref();
   const q = v.q || [];
-  return (v.cam ? -50 : 0) + (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 1 : 0)
+  return (v.cam ? -50 : 0) + (v.src === 2 ? -30 : 0) + (v.k === 'movie' && BROWSER_EXT.has(v.ext) ? 4 : 0) + (v.logo ? 1 : 0)
     + (pref.lang !== 'any' && langMatch(v, pref.lang) ? 12 : 0)
     + (pref.quality === '4k' ? (q.includes('4K') ? 3 : q.includes('FHD') ? 1 : 0) : pref.quality === 'hd' ? (q.includes('4K') ? -1 : 1) : 0)
     + (v.rating ? .3 : 0) + (v.added || 0) / 1e11;
@@ -2021,7 +2194,7 @@ function* groupSteps(lib) {
   const pref = versionPref(), off = prefs().merge === 'off', fix = off ? { split: [], join: {} } : MergeFix.get(), split = new Set(fix.split);
   for (const k of ['movie', 'series']) {
     for (const it of lib.allItems[k]) { it.versions = null; it.dup = false; if (it.cname != null) { it.name = it.cname; it.year = it.cyear; } }
-    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv); yield; continue; }
+    if (off) { lib[k + 'U'] = lib[k].filter(it => !it.mv && it.src !== 2); yield; continue; }
     const groups = new Map();   // key -> items
     const add = (key, it) => { let a = groups.get(key); if (!a) groups.set(key, a = []); a.push(it); return a; };
     const loose = [];
@@ -2062,14 +2235,14 @@ function* groupSteps(lib) {
       const bk = titleKey(best.name), pretty = g.filter(v => titleKey(v.name) === bk).sort((a, b) => b.name.length - a.name.length)[0];   // "Alien: Romulus" over "Alien Romulus"
       g[0].name = pretty.name; if (gy) for (const v of g) if (!v.year) v.year = gy[0];
     }
-    lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv);   // one card per title; music videos stay in their own category
+    lib[k + 'U'] = lib[k].filter(it => !it.dup && !it.mv && (it.src !== 2 || (it.versions && it.versions.some(v => v.src !== 2))));   // one card per title; music videos stay in their own category
     yield;
   }
   groupChannels(lib);
 }
 const uniq = list => { const seen = new Set(); return list.filter(it => { const g = it.versions || it; if (seen.has(g)) return false; seen.add(g); return true; }); };
 function versionLabel(v) {
-  return [catName(v.k, v.cat), v.cam ? 'Cinema recording' : '', v.dub === 'SV' ? 'Swedish speech' : '', v.sub === 'SV' ? 'Swedish subtitles' : '', v.svc || '', ...(v.q || []), ...(v.lang || []).filter(l => !(l === 'SE' && (v.dub || v.sub))), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
+  return [v.src === 2 ? Prov2.label() : '', catName(v.k, v.cat), v.cam ? 'Cinema recording' : '', v.dub === 'SV' ? 'Swedish speech' : '', v.sub === 'SV' ? 'Swedish subtitles' : '', v.svc || '', ...(v.q || []), ...(v.lang || []).filter(l => !(l === 'SE' && (v.dub || v.sub))), ...(v.xtra || []), v.k === 'movie' && v.ext ? v.ext.toUpperCase() : ''].filter(Boolean);
 }
 // several versions: play your preferred one, or let you pick (each shown with its full provider name)
 /* on mobile data: one question before streaming a 4K film (it uses about twice the data of Full HD) */
@@ -2181,9 +2354,10 @@ function* indexSteps(lib) {
     lib.cats[k] = lib.cats[k].filter(c => m.has(c.id));
     yield;
   }
+  Prov2.place(lib);
   lib.live.sort((a, b) => (a.num || 0) - (b.num || 0));
   const byAdded = (a, b) => b.added - a.added;
-  lib.recentMovies = lib.movie.slice().sort(byAdded);
+  lib.recentMovies = lib.movie.filter(m => m.src !== 2).sort(byAdded);
   lib.recentSeries = lib.series.slice().sort(byAdded);
   lib.hasDates = lib.movie.some(m => m.added) || lib.series.some(s => s.added);
   lib.catName = {};
@@ -2219,11 +2393,11 @@ function hevcOk() {
 const chanPick = () => store.get('chanpick:' + S.acct, {}) || {};
 function chanScore(c, mode) {
   const hevcFirst = mode === 'hevc' || (mode === 'auto' && hevcOk());
-  return c._cq * 10 + (c._ch ? (hevcFirst ? 15 : -3) : 0) + (/\b(RAW|BACKUP|BKP|ALT)\b/i.test(c.name) ? -1 : 0);
+  return c._cq * 10 + (c._ch ? (hevcFirst ? 15 : -3) : 0) + (/\b(RAW|BACKUP|BKP|ALT)\b/i.test(c.name) ? -1 : 0) + (c.src === 2 ? -100 : 0);
 }
 function groupChannels(lib) {
   const mode = prefs().chanVer || 'auto', pick = chanPick();
-  for (const c of lib.allItems.live) { c.versions = null; c.dup = false; if (c._s0) c._s = c._s0; if (!c._cb && c._ix !== IX_V) chanParse(c); }
+  for (const c of lib.allItems.live) { c.versions = null; c.dup = false; c._av = undefined; if (c._s0) c._s = c._s0; if (!c._cb && c._ix !== IX_V) chanParse(c); }
   // one guide for every version: versions without a guide id borrow one from a version that has it (any category)
   const gsrc = new Map(), byBase = new Map();
   for (const c of lib.allItems.live) { if (!c._cb) continue; let a = byBase.get(c._cb); if (!a) byBase.set(c._cb, a = []); a.push(c); }
@@ -2233,7 +2407,7 @@ function groupChannels(lib) {
     for (const c of a) if (!c.eid) gsrc.set(String(c.id), String(src.id));
   }
   lib._gsrc = gsrc; lib._gfam = byBase;
-  if (mode === 'off') { lib.liveU = lib.live; return; }
+  if (mode === 'off') { lib.liveU = lib.live.filter(c => c.src !== 2); return; }
   // one row per channel in each category
   const fam = new Map();
   for (const c of lib.live) { if (!c._cb) continue; const key = c.cat + '|' + c._cb; let a = fam.get(key); if (!a) fam.set(key, a = []); a.push(c); }
@@ -2280,9 +2454,10 @@ function guideChain(sid) {
 function chanVersionLabel(c) {
   const q = c._cq >= 4 ? '4K' : c._cq >= 3 ? 'Full HD' : c._cq >= 2 ? 'HD' : c._cq <= 1 ? 'SD' : '';
   const d = EPG.cache.get(String(c.id)), own = d && d.data;   // known once its guide has been asked for
-  if (own && own.length) return [q, c._ch ? 'HEVC' : '', tr('guide')].filter(Boolean);
+  const p2 = c.src === 2 ? Prov2.label() : '';
+  if (own && own.length) return [p2, q, c._ch ? 'HEVC' : '', tr('guide')].filter(Boolean);
   const src = guideSid(c.id), sd = src !== String(c.id) && EPG.cache.get(src), borrowed = sd && sd.data && sd.data.length;
-  return [q, c._ch ? 'HEVC' : '', borrowed ? tr('guide from another version') : own || (sd && sd.data) ? tr('no guide from the provider') : ''].filter(Boolean);
+  return [p2, q, c._ch ? 'HEVC' : '', borrowed ? tr('guide from another version') : own || (sd && sd.data) ? tr('no guide from the provider') : ''].filter(Boolean);
 }
 function pickChanVersion(it) {
   const c = chanRep(it); if (!c || !c.versions) return;
@@ -2529,7 +2704,21 @@ const ChanLists = {
 };
 const isListCat = c => c === '__fav' || String(c || '').startsWith('__l:');
 const listKeys = cat => cat === '__fav' ? Fav._l.filter(f => f.key.startsWith('live:')).map(f => f.key) : ((ChanLists.get(String(cat).slice(4)) || {}).keys || []);
-function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...(Feat.on('chanLists') ? ChanLists.all() : []).map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
+// catch-up: the version of a channel to watch back from. The one asked for if the provider records it, otherwise the
+// version of the same channel that keeps the most days (some versions of a channel have no catch-up)
+function arcVer(c) {
+  if (!c) return null;
+  if (c.arc) return c;
+  if (c._av !== undefined) return c._av;
+  const r = chanRep(c), vs = ((r && r.versions) || c.versions || []).filter(v => v.arc && !isSepChannel(v));
+  return (c._av = vs.slice().sort((a, b) => (b.arcDays || 0) - (a.arcDays || 0))[0] || null);
+}
+const chanArc = c => !!arcVer(c);
+// the catch-up mark on a channel: a clock going backwards, and how many days back you can watch
+const arcPill = (c, short) => { const d = arcDaysOf(c); return `<span class="arc" title="${esc(tr('Catch-up') + (d ? ': ' + d + ' ' + tr('days back') : ''))}">${I.arc}${d && !short ? `<b>${d} ${tr('d')}</b>` : ''}</span>`; };
+const arcDaysOf = c => { const a = arcVer(c); return a ? a.arcDays || 0 : 0; };
+const hasArc = () => !!LIB && LIB.mode === 'api' && Feat.on('startOver') && (LIB._arc !== undefined ? LIB._arc : (LIB._arc = (LIB.live || []).some(chanArc)));
+function specialCats(k) { return k === 'live' ? [SPECIAL.live[0], SPECIAL.live[1], ...(hasArc() ? [['__arc', 'Catch-up']] : []), ...(Feat.on('chanLists') ? ChanLists.all() : []).map(l => ['__l:' + l.id, l.name]), SPECIAL.live[2]] : SPECIAL[k]; }
 function listPicker(it) {
   const key = 'live:' + chanRep(it).id;
   const m = showModal(`<div class="m-pad lists-pick"><h2>${tr('Add to a list')}</h2><p class="muted" style="margin:0 0 12px">${esc(it.name)}</p><div id="lpRows"></div>`
@@ -2853,7 +3042,7 @@ async function guideSearch(q) {
   for (let i = 0; i < chans.length; i += 30) {
     const part = chans.slice(i, i + 30);
     await Promise.all(part.map(it => EPG.get(it.id, 24).then(() => {
-      for (const x of progList(it.id)) { if ((x.end > now || it.arc) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x }); }
+      for (const x of progList(it.id)) { if ((x.end > now || chanArc(it)) && terms.every(t => norm(x.title).includes(t))) hits.push({ it, x }); }
     })));
     if (tok !== _gsTok) return;
     draw(Math.min(chans.length, i + 30), chans.length);
@@ -3038,38 +3227,282 @@ const IntroDB = {
     return o.intro.length || o.recap.length || o.credits.length ? o : null;
   }
 };
+/* =====================================================================
+   SUBTITLES FROM THE INTERNET (Beta) — SubDL first, OpenSubtitles as the backup, each with your own free account
+   (the keys go in Settings; StreamMe has no account there of its own). Only the title's name, year, TMDB number,
+   season and episode, and your keys, are sent. The Android app's player has its own copy of this (SubSearch.kt).
+   ===================================================================== */
+// a small inflate (RFC 1951), for the zip files SubDL sends: TVs' browsers have no DecompressionStream
+function inflateRaw(src) {
+  let out = new Uint8Array(src.length * 4 + 1024), op = 0, ip = 0, bb = 0, bc = 0;
+  const bad = () => { throw new Error('zip'); };
+  const bits = n => { while (bc < n) { if (ip >= src.length) bad(); bb |= src[ip++] << bc; bc += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bc -= n; return v; };
+  const put = b => { if (op >= out.length) { const x = new Uint8Array(out.length * 2); x.set(out); out = x; } out[op++] = b; };
+  const table = lens => {   // canonical Huffman codes from their lengths
+    const count = new Uint16Array(16), offs = new Uint16Array(16), sym = new Uint16Array(lens.length);
+    for (let i = 0; i < lens.length; i++) count[lens[i]]++;
+    count[0] = 0;
+    for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    for (let i = 0; i < lens.length; i++) if (lens[i]) sym[offs[lens[i]]++] = i;
+    return { count, sym };
+  };
+  const decode = t => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = t.count[len];
+      if (code - c < first) return t.sym[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    return bad();
+  };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const codes = (lt, dt) => {
+    for (;;) {
+      let s = decode(lt);
+      if (s < 256) put(s);
+      else if (s === 256) return;
+      else {
+        s -= 257; if (s >= 29) bad();
+        const len = LB[s] + bits(LE[s]), d = decode(dt); if (d >= 30) bad();
+        const dist = DB[d] + bits(DE[d]); if (dist > op) bad();
+        for (let i = 0; i < len; i++) put(out[op - dist]);
+      }
+    }
+  };
+  const fixed = () => {
+    const l = []; for (let i = 0; i < 288; i++) l.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8);
+    const d = []; for (let i = 0; i < 30; i++) d.push(5);
+    return [table(l), table(d)];
+  };
+  const ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  const dynamic = () => {
+    const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = [];
+    for (let i = 0; i < 19; i++) cl.push(0);
+    for (let i = 0; i < nc; i++) cl[ORD[i]] = bits(3);
+    const ct = table(cl), lens = [];
+    while (lens.length < nl + nd) {
+      const s = decode(ct);
+      if (s < 16) lens.push(s);
+      else if (s === 16) { if (!lens.length) bad(); const p = lens[lens.length - 1]; for (let r = 3 + bits(2); r > 0; r--) lens.push(p); }
+      else if (s === 17) { for (let r = 3 + bits(3); r > 0; r--) lens.push(0); }
+      else { for (let r = 11 + bits(7); r > 0; r--) lens.push(0); }
+    }
+    return [table(lens.slice(0, nl)), table(lens.slice(nl, nl + nd))];
+  };
+  let last = 0;
+  do {
+    last = bits(1);
+    const type = bits(2);
+    if (type === 0) { bb = 0; bc = 0; if (ip + 4 > src.length) bad(); const len = src[ip] | (src[ip + 1] << 8); ip += 4; for (let i = 0; i < len; i++) put(src[ip++]); }
+    else if (type === 1) { const t = fixed(); codes(t[0], t[1]); }
+    else if (type === 2) { const t = dynamic(); codes(t[0], t[1]); }
+    else bad();
+  } while (!last);
+  return out.subarray(0, op);
+}
+// the files in a zip: [{ name, data() }]
+function unzip(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = [];
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('zip');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n && p + 46 <= u8.length; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+    const name = subDecode(u8.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (/\/$/.test(name) || lho + 30 > u8.length) continue;
+    const ds = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true), raw = u8.subarray(ds, ds + csize);
+    out.push({ name, data: () => method === 0 ? raw : method === 8 ? inflateRaw(raw) : null });
+  }
+  return out;
+}
+// subtitle files come in all sorts of old encodings: UTF-8 if it is, otherwise the usual one for that language
+function subDecode(bytes, lang) {
+  if (bytes[0] === 0xFF && bytes[1] === 0xFE) { try { return new TextDecoder('utf-16le').decode(bytes); } catch {} }
+  if (bytes[0] === 0xFE && bytes[1] === 0xFF) { try { return new TextDecoder('utf-16be').decode(bytes); } catch {} }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {}
+  const enc = { ru: 'windows-1251', uk: 'windows-1251', bg: 'windows-1251', mk: 'windows-1251', be: 'windows-1251', pl: 'windows-1250', cs: 'windows-1250', sk: 'windows-1250', hu: 'windows-1250', ro: 'windows-1250', hr: 'windows-1250', sl: 'windows-1250', sr: 'windows-1250', bs: 'windows-1250', sq: 'windows-1250',
+    el: 'windows-1253', tr: 'windows-1254', he: 'windows-1255', ar: 'windows-1256', fa: 'windows-1256', et: 'windows-1257', lv: 'windows-1257', lt: 'windows-1257', vi: 'windows-1258', th: 'windows-874' }[String(lang || '').slice(0, 2).toLowerCase()] || 'windows-1252';
+  try { return new TextDecoder(enc).decode(bytes); } catch { return new TextDecoder().decode(bytes); }
+}
+// SubRip and SubStation to WebVTT, what the browser shows
+function toVtt(t) {
+  t = String(t || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (/^WEBVTT/.test(t)) return t;
+  const tm = s => { const m = /(\d+):(\d\d):(\d\d)[.,](\d+)/.exec(s); if (!m) return null; const cs = (m[4] + '00').slice(0, 3); return `${String(m[1]).padStart(2, '0')}:${m[2]}:${m[3]}.${cs}`; };
+  if (/^\[Script Info\]/im.test(t) || /^Dialogue:/m.test(t)) {
+    const fmt = (/^Format:\s*(.+)$/im.exec(t.split(/^\[Events\]/im)[1] || '') || [, 'Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'])[1].split(',').map(x => x.trim().toLowerCase());
+    const iS = fmt.indexOf('start'), iE = fmt.indexOf('end'), iT = fmt.indexOf('text');
+    const cues = [];
+    for (const line of t.split('\n')) {
+      if (!/^Dialogue:/i.test(line)) continue;
+      const parts = line.replace(/^Dialogue:\s*/i, '').split(','), text = parts.slice(iT).join(',');
+      const a = tm(parts[iS] || ''), b = tm(parts[iE] || ''); if (!a || !b) continue;
+      cues.push(`${a} --> ${b}\n${text.replace(/\{[^}]*\}/g, '').replace(/\\N/gi, '\n').replace(/\\h/g, ' ').trim()}`);
+    }
+    return 'WEBVTT\n\n' + cues.join('\n\n') + '\n';
+  }
+  return 'WEBVTT\n\n' + t.replace(/^\s*\d+\s*\n(?=\s*\d+:\d\d:\d\d)/gm, '')
+    .replace(/(\d+:\d\d:\d\d)[,.](\d{1,3})\s*-->\s*(\d+:\d\d:\d\d)[,.](\d{1,3})[^\n]*/g, (_, a, x, b, y) => `${tm(a + '.' + x)} --> ${tm(b + '.' + y)}`)
+    .replace(/<\/?font[^>]*>/gi, '').replace(/\{\\[^}]*\}/g, '').trim() + '\n';
+}
+const SubWeb = {
+  cfg: () => store.get('subweb', {}) || {},
+  save(c) { store.set('subweb', c); this._tok = null; },
+  defLangs() { const l = String(navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'en' ? 'en' : l + ', en'; },
+  langs() { return String(this.cfg().langs || this.defLangs()).toLowerCase().split(/[\s,;]+/).filter(x => /^[a-z]{2,3}(-[a-z]{2})?$/.test(x)).slice(0, 4); },
+  ready() { const c = this.cfg(); return Feat.on('subSearch') && !!(c.subdl || c.osKey); },
+  // the request: in the LG app through the TV's service (it can send the headers these sites want), elsewhere directly
+  async req(method, url, headers = {}, body = '', bin = false) {
+    if (IS_LG) {
+      const r = await DevMode.luna('luna://app.streamme.lg.service/http', { method, url, headers: Object.assign({ 'User-Agent': 'StreamMe v' + (window.STREAMME_VERSION || '3') }, headers), body: body || '', b64: bin }, 40000);
+      if (r.status == null) throw new Error(r.errorText || r.why || 'service');
+      return { status: r.status, text: bin ? '' : r.body || '', bytes: bin ? Uint8Array.from(atob(r.body || ''), c => c.charCodeAt(0)) : null };
+    }
+    const r = await fetch(url, { method, headers, body: body || undefined, cache: 'no-store' });
+    return { status: r.status, text: bin ? '' : await r.text(), bytes: bin ? new Uint8Array(await r.arrayBuffer()) : null };
+  },
+  name(q) { return String(q.name || '').replace(/^\s*[A-Z]{2,4}\s*[|:-]\s*/, '').replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(19|20)\d\d\b.*$/, '').replace(/\s+/g, ' ').trim(); },
+  // what's there: SubDL first; OpenSubtitles if SubDL has nothing (or no key)
+  async search(q) {
+    const c = this.cfg(), langs = this.langs(), out = [], errs = [];
+    if (c.subdl) { try { out.push(...await this.subdl(q, langs, c.subdl)); } catch (e) { errs.push('SubDL: ' + (e.message || e)); } }
+    if (!out.length && c.osKey) { try { out.push(...await this.os(q, langs, c)); } catch (e) { errs.push('OpenSubtitles: ' + (e.message || e)); } }
+    if (!out.length && errs.length) { const e = new Error(errs.join(' · ')); e.user = true; throw e; }
+    const rank = x => (langs.indexOf(x.lang) < 0 ? 9 : langs.indexOf(x.lang)) * 1000 - (x.ep ? 500 : 0) - Math.min(400, (x.n || 0) / 100) + (x.hi ? 50 : 0);
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, 40);
+  },
+  async subdl(q, langs, key) {
+    const p = new URLSearchParams({ api_key: key, subs_per_page: '30', languages: langs.map(l => l.toUpperCase().replace('-', '_')).join(','), type: q.type === 'tv' ? 'tv' : 'movie' });
+    if (q.tmdb) p.set('tmdb_id', String(q.tmdb)); else { p.set('film_name', this.name(q)); if (q.year) p.set('year', String(q.year)); }
+    if (q.type === 'tv') { if (q.s) p.set('season_number', String(q.s)); if (q.e) p.set('episode_number', String(q.e)); }
+    const r = await this.req('GET', 'https://api.subdl.com/api/v1/subtitles?' + p);
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (r.status === 401 || r.status === 403 || /api.?key/i.test(j.error || '')) { const e = new Error('the API key wasn’t accepted'); throw e; }
+    if (!j.status) return [];
+    return (j.subtitles || []).filter(x => x && x.url).map(x => {
+      const lang = String(x.language || x.lang || '').toLowerCase().replace('_', '-').slice(0, 5);
+      return { src: 'subdl', id: 'subdl:' + x.url, name: x.release_name || x.name || 'SubDL', lang: lang.length > 3 && !lang.includes('-') ? lang.slice(0, 2) : lang, hi: !!x.hi, ep: q.type === 'tv' && +x.episode === +q.e, url: 'https://dl.subdl.com' + x.url };
+    });
+  },
+  async osToken(c) {
+    if (!c.osUser || !c.osPass) return '';
+    if (this._tok && this._tok.at > Date.now() - 20 * 3600e3) return this._tok.t;
+    const r = await this.req('POST', 'https://api.opensubtitles.com/api/v1/login', this.osH(c, { 'Content-Type': 'application/json' }), JSON.stringify({ username: c.osUser, password: c.osPass }));
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (!j.token) throw new Error(r.status === 401 ? 'the user name or password wasn’t accepted' : 'couldn’t sign in');
+    this._tok = { t: j.token, at: Date.now() }; return j.token;
+  },
+  osH(c, more) { return Object.assign({ 'Api-Key': c.osKey, 'X-User-Agent': 'StreamMe v' + (window.STREAMME_VERSION || '3'), Accept: 'application/json' }, more || {}); },
+  async os(q, langs, c) {
+    const p = {};
+    if (q.type === 'tv') { if (q.tmdb) p.parent_tmdb_id = String(q.tmdb); else p.query = this.name(q).toLowerCase(); if (q.s) p.season_number = String(q.s); if (q.e) p.episode_number = String(q.e); p.type = 'episode'; }
+    else { if (q.tmdb) p.tmdb_id = String(q.tmdb); else { p.query = this.name(q).toLowerCase(); if (q.year) p.year = String(q.year); } p.type = 'movie'; }
+    p.languages = langs.slice().sort().join(',');
+    const qs = Object.keys(p).sort().map(k => k + '=' + encodeURIComponent(p[k])).join('&');   // (in order and in lower case, as the site asks)
+    const r = await this.req('GET', 'https://api.opensubtitles.com/api/v1/subtitles?' + qs, this.osH(c));
+    if (r.status === 401 || r.status === 403) throw new Error('the API key wasn’t accepted');
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    return (j.data || []).map(x => x.attributes || {}).filter(a => a.files && a.files[0] && !a.machine_translated).map(a => ({
+      src: 'os', id: 'os:' + a.files[0].file_id, name: a.release || a.files[0].file_name || 'OpenSubtitles', lang: String(a.language || '').toLowerCase(), hi: !!a.hearing_impaired, n: a.download_count || 0,
+      ep: q.type === 'tv', file: a.files[0].file_id }));
+  },
+  // the subtitle itself, as WebVTT
+  async get(hit, q) {
+    if (hit.src === 'subdl') {
+      const r = await this.req('GET', hit.url, {}, '', true);
+      if (r.status !== 200 || !r.bytes || !r.bytes.length) throw new Error('download ' + r.status);
+      const isZip = r.bytes[0] === 0x50 && r.bytes[1] === 0x4b;
+      if (!isZip) return toVtt(subDecode(r.bytes, hit.lang));
+      const files = unzip(r.bytes).filter(f => /\.(srt|vtt|ass|ssa)$/i.test(f.name));
+      if (!files.length) throw new Error('no subtitle in the download');
+      const want = q && q.type === 'tv' && q.e ? files.find(f => { const m = /s(\d{1,2})\s*[._-]?\s*e(\d{1,3})|(\d{1,2})x(\d{2,3})/i.exec(f.name); return m && +(m[2] || m[4]) === +q.e && (!q.s || +(m[1] || m[3]) === +q.s); }) : null;
+      const f = want || files.sort((a, b) => (/\.srt$/i.test(b.name) ? 1 : 0) - (/\.srt$/i.test(a.name) ? 1 : 0))[0];
+      return toVtt(subDecode(f.data(), hit.lang));
+    }
+    const c = this.cfg(), tok = await this.osToken(c).catch(() => '');
+    const r = await this.req('POST', 'https://api.opensubtitles.com/api/v1/download', this.osH(c, Object.assign({ 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {})), JSON.stringify({ file_id: hit.file }));
+    let j = {}; try { j = JSON.parse(r.text); } catch {}
+    if (!j.link) { const e = new Error(r.status === 406 || /quota|limit/i.test(j.message || '') ? tr('You’ve used today’s OpenSubtitles downloads. A free account gives more.') : (j.message || 'download ' + r.status)); e.user = true; throw e; }
+    const f = await this.req('GET', j.link, {}, '', true);
+    return toVtt(subDecode(f.bytes || new Uint8Array(0), hit.lang));
+  },
+  setup() {
+    const c = this.cfg();
+    const fld = (id, label, val, type = 'text', ph = '') => `<label class="fl" for="${id}">${label}</label><input class="ta" id="${id}" type="${type}" autocomplete="off" spellcheck="false" value="${esc(val || '')}" placeholder="${esc(ph)}" style="width:100%">`;
+    const m = showModal(`<div class="m-pad sw-set"><span class="tag">Beta</span><h2>${tr('Subtitles from the internet')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('For films and episodes without the subtitles you want: in the player’s subtitle menu, choose Find subtitles. StreamMe has no account of its own on these sites, so you use your own free one.')}</p>`
+      + `<ol class="ts-steps"><li>${tr('SubDL (searched first): make a free account at subdl.com and copy the API key from your account page.')}</li>`
+      + `<li>${tr('OpenSubtitles (the backup, if SubDL has nothing): make a free account at opensubtitles.com and create an API key under API consumers. Your user name and password give you more downloads a day.')}</li></ol>`
+      + fld('swSubdl', tr('SubDL API key'), c.subdl) + fld('swOsKey', tr('OpenSubtitles API key'), c.osKey)
+      + fld('swOsUser', tr('OpenSubtitles user name (optional)'), c.osUser) + fld('swOsPass', tr('OpenSubtitles password (optional)'), c.osPass, 'password')
+      + fld('swLangs', tr('Languages, in order'), c.langs || '', 'text', this.defLangs())
+      + `<p class="muted" id="swMsg" style="min-height:22px;margin:10px 0 0;font-size:14px">${tr('Two-letter codes, like sv, en, de.')}</p>`
+      + `<div class="acts"><button class="btn primary" data-sw="save">${tr('Save')}</button><button class="btn" data-sw="cancel">${tr('Cancel')}</button></div></div>`, 'small');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-sw]'); if (!b) return;
+      if (b.dataset.sw === 'save') {
+        const v = id => ($('#' + id, m).value || '').trim();
+        this.save({ subdl: v('swSubdl'), osKey: v('swOsKey'), osUser: v('swOsUser'), osPass: $('#swOsPass', m).value, langs: v('swLangs') });
+        toast(tr('Saved'));
+      }
+      closeModal();
+      if (!this.cfg().subdl && !this.cfg().osKey && Feat.on('subSearch')) { Feat.set('subSearch', false); syncFeatRows(); }
+      $$('#swStat').forEach(x => { x.outerHTML = this.statusHTML(); });
+    });
+    setTimeout(() => { const i = $('#swSubdl', m); if (i) i.focus({ preventScroll: true }); }, 80);
+  },
+  statusHTML() {
+    const c = this.cfg(), on = [c.subdl ? 'SubDL' : '', c.osKey ? 'OpenSubtitles' : ''].filter(Boolean);
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="swStat">${on.length ? `${tr('Searches')} ${esc(on.join(', '))} · ${tr('languages')} ${esc(this.langs().join(', '))}` : tr('No account added yet.')}</p>`;
+  },
+  // what to look for, for a film or an episode
+  qMovie: it => ({ type: 'movie', tmdb: it.tmdb || '', name: it.cname || it.name, year: it.cyear || it.year || '' }),
+  qEp: (sit, data, ep) => ({ type: 'tv', tmdb: sit.tmdb || (data && data.tmdb) || '', name: sit.cname || sit.name, year: sit.year || '', s: +ep.season || 0, e: +ep.num || 0 })
+};
 // pause live TV: the provider's catch-up address from a moment on, in the provider's own clock (worked out from its guide)
-function serverOffset(it) {
+function serverOffset(it, alt) {
   const g = EPG.peek(it.id) || [], x = g.find(p => p.raw && p.start);
   const m = x && /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(x.raw);
-  if (!m) return 0;
+  if (!m) return alt && alt !== it ? serverOffset(alt) : 0;   // (a version without a guide: the clock from the one you watch)
   const local = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
   return Math.round((local - x.start) / 900000) * 900000;
 }
 function tsUrlAt(it, atMs, mins = 240) {
-  const pad = n => String(n).padStart(2, '0'), d = new Date(Math.floor((atMs + serverOffset(it)) / 60000) * 60000);
-  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${mins}/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}/${it.id}.ts`;
+  const orig = it; it = arcVer(it) || it;
+  const pad = n => String(n).padStart(2, '0'), d = new Date(Math.floor((atMs + serverOffset(it, orig)) / 60000) * 60000);
+  const c = credsOf(it);
+  return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/${mins}/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}/${rawId(it.id)}.ts`;
 }
 function replayUrl(it, x) {
+  it = arcVer(it) || it;
   const pad = n => String(n).padStart(2, '0');
   const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/.exec(x.raw || '');
   let s;
   if (m) s = `${m[1]}:${m[2]}-${m[3]}`;   // the provider's own local time, as listed in its guide
   else { const d = new Date(x.start); s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}:${pad(d.getHours())}-${pad(d.getMinutes())}`; }
   const dur = Math.max(1, Math.round((x.end - x.start) / 60000));
-  return `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/${dur}/${s}/${it.id}.ts`;
+  const c = credsOf(it);
+  return `${c.server}/timeshift/${eu(c.user)}/${eu(c.pass)}/${dur}/${s}/${rawId(it.id)}.ts`;
 }
 function playReplay(it, x) {
   if (!Feat.on('startOver')) return;
   closeModal();
-  Player.open({ kind: 'movie', title: it.name, sub: `${x.title || 'Replay'} · ${dayLabel(x.start)} ${fmtClock(x.start)}`, url: replayUrl(it, x), ext: 'ts', hist: null });
+  Player.open({ kind: 'movie', title: it.name, sub: `${x.title || 'Replay'} · ${dayLabel(x.start)} ${fmtClock(x.start)}`, url: replayUrl(it, x), ext: 'ts', hist: null, tl: { ch: it, at: x.start, back: it } });
 }
 async function openReplay(it) {
   if (!Feat.on('startOver')) return;
-  const m = showModal(`<div class="m-pad"><span class="tag">Replay</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${it.arcDays || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
-  const d = await EPG.full(it.id);
+  const av = arcVer(it) || it, days = av.arcDays || 0;
+  const m = showModal(`<div class="m-pad"><span class="tag">${tr('Catch-up')}</span><h2>${esc(it.name)}</h2><p class="muted" style="margin:0 0 6px">Recorded programmes from the last ${days || 'few'} days. Pick one to watch it from the start.</p><div id="rpList">${'<div class="skel" style="height:44px;margin:8px 0"></div>'.repeat(6)}</div></div>`, 'wide');
+  let d = av !== it ? await EPG.full(av.id).catch(() => []) : [];
+  if (!d.length) d = await EPG.full(it.id);
   if (!m.isConnected) return;
-  const now = Date.now(), since = now - (it.arcDays || 7) * 86400e3, anyFlag = d.some(y => y.archive);
+  const now = Date.now(), since = now - (days || 7) * 86400e3, anyFlag = d.some(y => y.archive);
   const past = d.filter(x => x.end <= now && x.start >= since && (x.archive || !anyFlag)).reverse();
   m._replay = { it, list: past };
   if (!past.length) { $('#rpList', m).innerHTML = '<div class="empty small">No recorded programmes found for this channel.</div>'; return; }
@@ -3718,6 +4151,7 @@ function itemsFor(kind, cat) {
   if (cat === '__fav') return kind === 'live' ? [...new Set(Fav.items(kind).map(chanRep))] : Fav.items(kind);
   if (kind === 'live' && String(cat).startsWith('__l:')) return [...new Set(listKeys(cat).map(k => chanRep(LIB.byKey.get(k))).filter(itemVisible))];
   if (cat === '__recent') return [...new Set(Hist.list().filter(h => h.k === 'live').map(h => chanRep(LIB.byKey.get('live:' + h.id))).filter(itemVisible))];
+  if (cat === '__arc') return (LIB.liveU || LIB.live).filter(c => !c.dup && chanArc(c));   // channels you can watch back
   return kind === 'live' ? (LIB.byCat[kind].get(cat) || []).filter(c => !c.dup) : uniq(LIB.byCat[kind].get(cat) || []);
 }
 function catsHTML(kind) {
@@ -3825,7 +4259,7 @@ function chanHTML(it, i) {
   return `<button class="chan${key === R.curLiveKey ? ' active' : ''}" data-act="chan" data-key="${esc(key)}" data-sid="${esc(it.id)}"><span class="no">${(R.livePos && R.livePos.get(it)) || it.num || i + 1}</span>`
     + `<span class="lg">${it.logo ? imgTag(it.logo) : initials}</span><span class="cn-main"><span class="nm">${esc(it.name)}</span><span class="cn-epg">${chanEpgHTML(it)}</span></span>`
     + (it.versions && it.versions.length > 1 ? `<span class="cvers" data-act="chan-vers" data-key="${esc(key)}" role="button" title="${esc(tr('Versions'))}">${it.versions.length}</span>` : '')
-    + (it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : '')
+    + (chanArc(it) ? arcPill(it) : '')
     + `<span class="star${fav ? ' on' : ''}" data-act="fav" data-key="${esc(key)}" title="Favorite" role="button">${fav ? I.starF : I.star}</span></button>`;
 }
 function fillChannels() {
@@ -3882,16 +4316,19 @@ function selectChannel(it, quiet) {   // quiet: the LG TV's small player, while 
     url: urls[0].url, ext: urls[0].ext, alts: urls.slice(1), vers: verList(pv, 'live'),
     hist: { key, k: 'live', id: it.id, name: it.name, logo: it.logo },
     onNext: () => stepChannel(1), onPrev: () => stepChannel(-1),
-    shiftFrom: pv.arc && LIB.mode === 'api' ? at => shiftLive(pv, at) : null
+    shiftFrom: LIB.mode === 'api' && chanArc(pv) ? at => shiftLive(pv, at, { keep: true, back: it }) : null
   });
   if (IS_LG && !quiet) Player.expand();
   renderDockInfo(it);
 }
 // carry on from a moment in the past, through the provider's catch-up; Back (or Back to live) returns to the channel
-function shiftLive(it, at) {
-  if (!Feat.on('pauseLive')) return;
-  Player.open({ kind: 'movie', dock: true, title: it.name, sub: `${tr('From')} ${fmtClock(at)} · ${tr('Back returns to live')}`, url: tsUrlAt(it, at), ext: 'ts', alts: [],
-    hist: null, onLive: () => selectChannel(it) });
+// The live bar shows where you are in the programme. o.keep: the player stays where it is (moving along the bar);
+// o.back: the channel Back returns to
+function shiftLive(it, at, o = {}) {
+  if (!Feat.on('pauseLive') || !chanArc(it)) return;
+  const av = arcVer(it) || it, off = serverOffset(av, it), start = Math.floor((at + off) / 60000) * 60000 - off, back = o.back || it;
+  Player.open({ kind: 'movie', dock: true, keep: !!o.keep, title: back.name, sub: `${tr('From')} ${fmtClock(start)} · ${tr('Back returns to live')}`, url: tsUrlAt(it, at), ext: 'ts', alts: [],
+    hist: null, tl: { ch: it, at: start, back }, onLive: () => selectChannel(back) });
 }
 function stepChannel(d) {
   const list = R.liveList; if (!list || !list.length) return;
@@ -3908,7 +4345,9 @@ function renderDockInfo(it, preview) {
   el.innerHTML = `<div class="dock-head"><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><div style="min-width:0"><h2>${it.num ? `<span class="ch-no">${it.num}</span>` : ''}${esc(it.name)}</h2><div class="muted" style="font-size:13.5px;margin-top:3px">${esc(catName('live', it.cat))}</div></div></div>`
     + `<div class="acts dock-acts">${playing ? '' : `<button class="btn primary sm" data-act="chan" data-key="${esc(key)}">${I.play} Watch</button>`}`
     + favBtnHTML(key).replace('class="btn"', 'class="btn sm"')
-    + (it.arc && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.clock} Replay</button>` : '')
+    + (chanArc(it) && LIB.mode === 'api' ? `<button class="btn sm hidden" data-act="start-over" data-key="${esc(key)}" id="startOver">${I.restart} Start over</button><button class="btn sm" data-act="replay-list" data-key="${esc(key)}">${I.arc} ${tr('Catch-up')}</button>` : '')
+    + (Multi.ok() ? `<button class="btn sm" data-act="multi" data-key="${esc(key)}">${I.grid} ${tr('Multi-view')}</button>` : '')
+    + (Rec.ok() ? `<button class="btn sm" data-act="rec-now" data-key="${esc(key)}">${I.rec} ${tr('Record')}</button><button class="btn sm" data-act="rec-list">${I.list} ${tr('Recordings')}</button>` : '')
     + (prev ? `<button class="btn sm" data-act="chan" data-key="${esc(prevKey)}" title="Back to ${esc(prev.name)}">${I.back} ${esc(prev.name.length > 18 ? prev.name.slice(0, 17) + '…' : prev.name)}</button>` : '')
     + (TV_PLAYER ? '' : `<button class="btn sm" data-act="copy-live" data-key="${esc(key)}">${I.link} Copy link</button>`)
     + `</div><div class="epg" id="epg"></div>`;
@@ -3926,7 +4365,7 @@ async function loadEpg(it) {
   // then the rest of the day and tomorrow (and, on a channel you can watch again, what was on earlier)
   const more = () => { if (still() && !$('#epg').contains(document.activeElement)) drawEpg(it); };
   EPG.get(it.id, 40).then(more);
-  if (it.arc) EPG.fullGet(it.id).then(more).catch(() => {});
+  if (chanArc(it)) EPG.fullGet(it.id).then(more).catch(() => {});
 }
 /* what's on now and next, then the channel's later programmes to move down through (a heading where a new day
    starts), and on a channel with catch-up its earlier ones, to watch again */
@@ -3937,14 +4376,15 @@ function drawEpg(it) {
   const key = 'live:' + it.id;
   const card = (x, lbl, cls) => `<button class="epg-item ${cls}" ${cls === 'now' ? `data-act="chan" data-key="${esc(key)}"` : `data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"`}><span class="lbl">${lbl}</span><span class="h4" title="${esc(x.title)}">${esc(x.title || 'Untitled')}</span><span class="tm">${fmtClock(x.start)} – ${fmtClock(x.end)}</span>`
     + (cls === 'now' ? `<span class="epg-bar"><i style="width:${progPct(x)}%"></i></span>` : '') + (x.desc ? `<span class="p">${esc(x.desc)}</span>` : '') + '</button>';
-  const rem = x => Feat.on('reminders') && Reminders.has(it.id, x.start) ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '';
+  const rem = x => (Feat.on('reminders') && Reminders.has(it.id, x.start) ? `<span class="tn-rem" title="${esc(tr('Reminder set'))}">${I.clock}</span>` : '') + (Rec.ok() && Rec.get(it, x) ? `<span class="tn-rem rec" title="${esc(tr('Recording'))}">${I.rec}</span>` : '');
   const row = (x, cls = '') => `<button class="epg-row${cls}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${at(x)}"><span class="tm">${fmtClock(x.start)}</span><span class="t">${esc(x.title || tr('Untitled'))}</span>${rem(x)}</button>`;
   if (cur && $('#startOver')) $('#startOver').classList.remove('hidden');
   const later = d.filter(x => x.start >= (next ? next.end : now) && x.start > now).slice(0, 40);
-  const earlier = it.arc ? d.filter(x => x.end <= now && x.end > now - 18 * 3600e3).slice(-24) : [];
+  const earlier = chanArc(it) ? d.filter(x => x.end <= now && x.end > now - 18 * 3600e3).slice(-24) : [];
   let h = '';
   // (a button and a hidden list, not <details>: a current Chromium still lays out a closed one, and the remote would land in it)
-  if (earlier.length) h += `<div class="epg-earlier"><button class="epg-more" data-act="epg-earlier" aria-expanded="false">${I.clock} ${tr('Earlier')} <span class="muted">${tr('watch again')} · ${earlier.length}</span></button><div class="epg-rows hidden">${earlier.map(x => row(x, ' past')).join('')}</div></div>`;
+  if (earlier.length) h += `<div class="epg-earlier"><button class="epg-more" data-act="epg-earlier" aria-expanded="false">${I.arc} ${tr('Catch-up: earlier programmes')} <span class="muted">· ${earlier.length}</span></button><div class="epg-rows hidden">${earlier.map(x => row(x, ' past')).join('')}`
+    + `<button class="epg-row all" data-act="replay-list" data-key="${esc(key)}"><span class="tm">${I.clock}</span><span class="t">${tr('All recorded programmes')}${arcDaysOf(it) ? ` (${arcDaysOf(it)} ${tr('days')})` : ''}</span></button></div></div>`;
   h += (cur ? card(cur, tr('NOW'), 'now') : '') + (next ? card(next, tr('NEXT'), 'next') : '');
   if (later.length) {
     let day = new Date(now).toDateString(), rows = '';
@@ -4005,7 +4445,7 @@ function moveNowLine() {
 }
 function guideChanHTML(it, cls) {
   const key = 'live:' + it.id;
-  return `<button class="${cls}" data-act="gch" data-key="${esc(key)}" title="Watch ${esc(it.name)}"><span class="no">${(R.guidePos && R.guidePos.get(it)) || it.num || ''}</span><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><span class="nm">${esc(it.name)}</span>${it.arc ? `<span class="arc" title="Replay available">${I.restart}</span>` : ''}</button>`;
+  return `<button class="${cls}" data-act="gch" data-key="${esc(key)}" title="Watch ${esc(it.name)}"><span class="no">${(R.guidePos && R.guidePos.get(it)) || it.num || ''}</span><span class="lg">${it.logo ? imgTag(it.logo) : ''}</span><span class="nm">${esc(it.name)}</span>${chanArc(it) ? arcPill(it, true) : ''}</button>`;
 }
 function guideRowHTML(it) {
   if (isSepChannel(it)) return `<div class="gd-row sep" data-sid="${esc(it.id)}"><div class="gd-sep">${esc(sepName(it))}</div></div>`;
@@ -4019,12 +4459,13 @@ function gridProgsHTML(it) {
   if (!L.length) return `<button class="gd-p none" data-act="gch" data-key="live:${esc(it.id)}" style="left:0;width:${(T1 - T0) / 60000 * P - 4}px">${tr('No programme info · select to watch')}</button>`;
   return L.map(x => {
     const s = Math.max(x.start, T0), e = Math.min(x.end, T1), isNow = x.start <= now && x.end > now;
-    return `<button class="gd-p${isNow ? ' now' : x.end <= now ? (it.arc ? ' past arc' : ' past') : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
+    return `<button class="gd-p${isNow ? ' now' : x.end <= now ? (chanArc(it) ? ' past arc' : ' past') : ''}" data-act="gprog" data-sid="${esc(it.id)}" data-i="${d.indexOf(x)}" style="left:${(s - T0) / 60000 * P}px;width:${Math.max(8, (e - s) / 60000 * P - 4)}px" title="${esc(x.title)}"><b>${esc(x.title || 'Untitled')}</b><small>${fmtClock(x.start)} – ${fmtClock(x.end)}</small>${isNow ? `<i class="gd-prog" style="width:${progPct(x).toFixed(0)}%"></i>` : ''}</button>`;
   }).join('');
 }
 function guideListRowHTML(it) {
   if (isSepChannel(it)) return `<div class="gl-row sep" data-sid="${esc(it.id)}"><div class="gd-sep">${esc(sepName(it))}</div></div>`;
-  return `<div class="gl-row${it.arc ? ' arc' : ''}" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${it.arc ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.restart} Replay</button>` : ''}</div>`;
+  const ca = chanArc(it);
+  return `<div class="gl-row${ca ? ' arc' : ''}" data-sid="${esc(it.id)}">${guideChanHTML(it, 'gl-ch')}<div class="gl-epg">${listProgsHTML(it)}</div>${ca ? `<button class="gl-rp" data-act="replay-list" data-key="live:${esc(it.id)}">${I.arc} ${tr('Catch-up')}</button>` : ''}</div>`;
 }
 function listProgsHTML(it) {
   if (!EPG.peek(it.id)) return '<div class="gd-wait skel"></div>';
@@ -4044,11 +4485,12 @@ function openProg(sid, i) {
   if (!it || !x) return;
   const now = nowMs();
   if (x.start <= now && x.end > now) return guidePlay(it);
-  const canReplay = x.end <= now && it.arc;
+  const canReplay = x.end <= now && chanArc(it);
   showModal(`<div class="m-pad"><span class="tag">${esc(it.name)}</span><h2>${esc(x.title || 'Untitled')}</h2><p class="muted" style="margin:0">${esc(dayLabel(x.start))} · ${fmtClock(x.start)} – ${fmtClock(x.end)}</p>`
     + (x.desc ? `<p class="m-plot" style="margin-top:14px">${esc(x.desc)}</p>` : '')
     + `<div class="acts" style="margin-top:20px">${canReplay ? `<button class="btn primary" data-act="replay-play" data-src="short" data-sid="${esc(sid)}" data-i="${i}">${I.play} Play from the start</button>` : ''}`
     + (x.start > now ? `<button class="btn primary" data-act="remind" data-sid="${esc(sid)}" data-i="${i}">${Reminders.has(it.id, x.start) ? I.check + ' Reminder set' : I.clock + ' Remind me'}</button>` : '')
+    + Rec.btn(it, x)
     + `<button class="btn${canReplay || x.start > now ? '' : ' primary'}" data-act="gch" data-key="live:${esc(sid)}">${I.tv} Watch ${esc(it.name)} now</button></div></div>`, 'small');
 }
 setInterval(() => { if (R.view === 'guide' && !R.q) moveNowLine(); }, 60e3);
@@ -4137,8 +4579,14 @@ const touchApp = () => inApp() && !isTvUi();
 const FEATS = [
   // the player
   { id: 'verSwitch', sec: 'player', beta: () => IS_LG, name: 'Switch version by itself', desc: 'When a channel or film won’t start or freezes, StreamMe tries another version of it and tells you which. Choose how quickly in Settings → Player.' },
-  { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.', beta: true },
-  { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.', beta: true },
+  { id: 'skipIntro', sec: 'player', name: 'Skip intro and recap', desc: 'A Skip button during an episode’s intro or recap, and the next episode’s countdown when the credits start. The times come from TheIntroDB, a free shared database; episodes it doesn’t know get no button.' },
+  { id: 'multiView', beta: true, sec: 'player', name: 'Multi-view', desc: 'Two to four channels at once, from Live TV. Each picture is its own stream, so it needs an account that allows that many at once (a second provider’s streams count too). The picture with the frame has the sound.', avail: () => !IS_LG },
+  { id: 'record', beta: true, sec: 'live', name: 'Recordings', desc: 'Record a programme from the guide on this TV box, or on a USB drive when one is plugged in. On a channel your provider records, it’s copied from catch-up once it has ended; on any other channel it’s saved while it’s on. Your account’s stream limit counts: with one stream, watching something else while it records can stop it.', avail: () => inApp() && typeof window.ReelboxApp.record === 'function' },
+  { id: 'prov2', beta: true, sec: 'live', setup: () => Prov2.setup(), off: () => { if (LIB && (LIB.live.some(c => c.src === 2) || LIB.movie.some(m => m.src === 2))) refreshLibrary(true); }, name: 'A second provider', desc: 'Another subscription you have: its channels and films become extra versions of yours, to fall back on when one doesn’t play. What only it has isn’t added. Turning it on opens the setup.', def: false, avail: () => !S.fileMode },
+  { id: 'subSearch', beta: true, sec: 'player', setup: () => SubWeb.setup(), name: 'Find subtitles on the internet', desc: 'In the player’s subtitle menu: look for subtitles on SubDL, with OpenSubtitles as the backup, for films and episodes without the ones you want. You add your own free accounts (StreamMe has none there). Turning it on opens the setup.', def: false },
+  { id: 'liveBar', beta: true, sec: 'player', needs: 'pauseLive', name: 'Live TV bar', desc: 'On channels with catch-up, the player’s bar is the programme that’s on. Drag it (or press Left and Right) to go back in the programme, and to the end to return to live.' },
+  { id: 'scenePreview', beta: true, sec: 'player', name: 'Pictures while you drag', desc: 'While you drag the bar, a small picture shows that part of the film, episode or programme. It uses a second connection, so it only works on accounts that allow two or more streams at once.', avail: () => !IS_LG },
+  { id: 'pauseLive', sec: 'player', name: 'Pause live TV', desc: 'On channels with catch-up from your provider: pause and carry on from there, or go back about 30 seconds with Rewind. Back returns to live.' },
   { id: 'playOnTv', sec: 'player', name: 'Play on your TV', desc: 'Send what you’re watching on your phone to StreamMe on an Android TV box on the same home network, and carry on there. The first time, you type a code the TV shows.', avail: inApp, beta: true,
     setup: () => TvLink.changed(), off: () => TvLink.changed() },
   { id: 'watchNext', sec: 'player', name: 'Continue watching on the home screen', desc: 'Films and episodes you stopped part of the way through show in the Android TV / Google TV home screen’s Continue watching row, and open where you left off.', avail: () => inApp() && document.documentElement.classList.contains('tv'), beta: true },
@@ -4159,7 +4607,7 @@ const FEATS = [
     get: () => (prefs().bgAudio || 'off') === 'on', set: v => setPref('bgAudio', v ? 'on' : 'off') },
   // live TV and the guide
   { id: 'guide', sec: 'live', name: 'TV guide and programme info', desc: 'The TV Guide page and what’s on now and next on your channels. Turn it off if your provider’s guide is slow or wrong.' },
-  { id: 'startOver', beta: () => IS_LG, sec: 'live', name: 'Start over and replay', desc: 'Watch a programme from its start, or one that was on earlier, on channels your provider records.', needs: 'guide' },
+  { id: 'startOver', sec: 'live', name: 'Start over and replay', desc: 'Watch a programme from its start, or one that was on earlier, on channels your provider records.', needs: 'guide' },
   { id: 'reminders', beta: true, sec: 'live', name: 'Programme reminders', desc: 'A reminder a minute before a programme you picked starts.', needs: 'guide' },
   { id: 'chanMerge', sec: 'live', name: 'Channel versions as one', desc: 'When a channel comes in several versions (HD, HEVC, SD…), it shows as one row and plays the best one.', re: true,
     get: () => (prefs().chanVer || 'auto') !== 'off',
@@ -4195,11 +4643,10 @@ const FEATS = [
   { id: 'shortcuts', sec: 'app', name: 'App shortcuts', desc: 'Hold the StreamMe icon for Search, Live TV, TV Guide and your last channel.', avail: () => touchApp() && typeof window.ReelboxApp.setShortcuts === 'function' },
   /* new in 2.1: all beta until they're confirmed on real devices */
   { id: 'zapList', sec: 'player', name: 'Channel list in the player', desc: 'When you change channel, what’s on now and next shows for a moment. The channel list opens inside the player with the list button, the L key, or OK on a TV remote.', avail: () => !inApp(), beta: true },
-  { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false, beta: true },
-  { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound', beta: true },
+  { id: 'evenSound', sec: 'player', name: 'Even sound between channels', desc: 'Evens out quiet and loud channels and films. Not while Dolby/DTS passthrough is on, because then the TV gets the sound untouched.', avail: inApp, def: false },
+  { id: 'nightSound', sec: 'player', name: 'Night mode for sound', desc: 'Softens loud bangs and lifts quiet voices, for late evenings.', avail: inApp, def: false, needs: 'evenSound' },
   { id: 'remSwitch', sec: 'live', name: 'Switch to the programme when it starts', desc: 'When a programme you set a reminder for starts, StreamMe counts down 10 seconds and switches to it. If you’re watching something else, it asks first.', needs: 'reminders', beta: true },
   { id: 'xmltv', sec: 'live', name: 'Your own guide (XMLTV)', desc: 'A guide address of your own, used as a backup for channels where your provider has no guide. StreamMe doesn’t provide a guide: you add the address. Turning it on opens the setup.', def: false, needs: 'guide', beta: true, setup: () => Xmltv.setup() },
-  { id: 'trailer', sec: 'films', name: 'Watch trailer', desc: 'A Trailer button on films and series where your provider includes the trailer. It opens that video in YouTube.', beta: true },
   { id: 'kids', sec: 'profiles', name: 'Choose what kids profiles show', desc: 'You pick the categories a kids profile shows (children’s categories are ticked to start with), and opening settings or profiles in it needs your PIN. Off: StreamMe picks the children’s categories by itself.', beta: true, re: true },
   { id: 'cloudSync', off: () => Sync.off(), sec: 'profiles', name: 'Sync with your own WebDAV', desc: 'My List, favourites, channel lists, history and where you stopped follow you between your devices, through your own WebDAV storage, encrypted with your passphrase. Turning it on opens the setup.', def: false, avail: () => inApp() || IS_LG, beta: true, setup: () => Sync.setup() },
   { id: 'themes', sec: 'app', beta: () => IS_LG, name: 'Themes', desc: 'Dark, True black (for OLED screens) or Light, with one of 8 colours. Each profile keeps its own.', setup: () => Theme.apply(), off: () => Theme.apply() },
@@ -4379,7 +4826,7 @@ async function searchGuide(q) {
     if (tok !== _qgTok || !box.isConnected) return;
   }
   const qc = compact(terms.join(''));
-  for (const it of list) progList(it.id).forEach((x, i) => { const nt = norm(x.title); if ((x.end > now || it.arc) && (terms.every(t => nt.includes(t)) || (qc.length > 2 && compact(nt).includes(qc)))) hits.push({ it, x, i }); });
+  for (const it of list) progList(it.id).forEach((x, i) => { const nt = norm(x.title); if ((x.end > now || chanArc(it)) && (terms.every(t => nt.includes(t)) || (qc.length > 2 && compact(nt).includes(qc)))) hits.push({ it, x, i }); });
   hits.sort((a, b) => (a.x.end <= now) - (b.x.end <= now) || a.x.start - b.x.start);
   if (!hits.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="sec-head"><h3 class="sec-title">${tr('On TV')} <span class="muted">${fmtNum(hits.length)}</span></h3>${Feat.on('guide') ? `<button class="more" data-act="gs-full" data-q="${esc(q)}">${tr('Search the whole TV guide')} ›</button>` : ''}</div>`
@@ -4451,9 +4898,193 @@ function syncWidget() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { syncWidget(); if (Sync.dirty) Sync.run(true); } });
 function openView(v) {
   if (v === 'search') { closeModal(); Panel.close(); go('home'); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 350); return; }
+  if (v === 'recordings') { closeModal(); Panel.close(); if (Rec.ok()) Rec.open(); else go('live'); return; }
   if (v === 'last') { const h = Hist.list().find(x => x.k === 'live'); const ch = h && LIB.byKey.get('live:' + h.id); if (ch) playLive(ch); else go('live'); return; }
   closeModal(); Panel.close(); go(VIEWS.includes(v) ? v : 'home');
 }
+/* =====================================================================
+   RECORDINGS (Beta, the Android app): a programme from the guide is saved on the TV box, or on a USB drive when
+   one is plugged in. On a channel your provider records, it's copied from catch-up once it has ended (nothing has to
+   happen at the time); on any other channel the stream is saved while it's on. The app does the work (Recorder.kt).
+   ===================================================================== */
+const Rec = {
+  _l: [], _t: 0,
+  ok() { const A = window.ReelboxApp; return !!(A && typeof A.record === 'function') && Feat.on('record') && !!LIB && LIB.mode === 'api'; },
+  list(fresh) {
+    if (!this.ok()) return [];
+    if (fresh || Date.now() - this._t > 2000) { try { this._l = JSON.parse(window.ReelboxApp.recordings() || '[]') || []; } catch { this._l = []; } this._t = Date.now(); }
+    return this._l;
+  },
+  idOf: (it, x) => String(rawId(it.id)).replace(/\W/g, '') + '_' + Math.round(x.start / 60000),
+  get(it, x) { const id = this.idOf(it, x); return this.list().find(r => r.id === id && r.state !== 'cancelled') || null; },
+  add(it, x) {
+    if (!this.ok() || !it || !x) return;
+    const now = nowMs(), av = arcVer(it), skew = S.skew || 0;
+    const kept = av && x.start > now - Math.max(1, arcDaysOf(it)) * 86400e3 + 3600e3;
+    const arc = kept ? replayUrl(it, x) : '';
+    if (!arc && x.end <= now) { toast(tr('That programme has ended, and this channel has no catch-up.')); return; }
+    const c = credsOf(it);
+    const o = { id: this.idOf(it, x), key: 'live:' + it.id, title: x.title || tr('Programme'), ch: it.name, start: x.start - skew, end: x.end - skew,
+      live: `${c.server}/live/${eu(c.user)}/${eu(c.pass)}/${rawId(it.id)}.ts`, arc, where: prefs().recWhere || 'auto', maxCons: +(((isB(it.id) ? Prov2.info : S.userInfo) || {}).max_connections) || 0 };
+    let ok = false; try { ok = !!window.ReelboxApp.record(JSON.stringify(o)); } catch {}
+    this._t = 0;
+    if (!ok) { toast(tr('Couldn’t set the recording')); return; }
+    toast(arc ? `${tr('Recording')} ${o.title}: ${tr('it’s copied from catch-up once it has ended.')}`
+      : `${tr('Recording')} ${o.title}` + (o.maxCons === 1 ? ' · ' + tr('Your account allows one stream at a time: watching something else while it records can stop it.') : ''));
+    R.needRender = true;
+  },
+  remove(id) { try { window.ReelboxApp.removeRecording(id); } catch {} this._t = 0; },
+  stop(id) { try { window.ReelboxApp.stopRecording(id); } catch {} this._t = 0; },
+  state(r) {
+    switch (r.state) {
+      case 'scheduled': return r.arc ? tr('Copied after it ends') : `${tr('Records')} ${dayLabel(r.start)} ${fmtClock(r.start)}`;
+      case 'recording': return tr('Recording now') + (r.size ? ' · ' + fmtBytes(r.size) : '');
+      case 'done': return tr('Recorded') + (r.size ? ' · ' + fmtBytes(r.size) : '');
+      case 'gone': return tr('The file is gone (a USB drive taken out?)');
+      default: return tr('Didn’t record');
+    }
+  },
+  // the list: OK plays a recording, or cancels one that hasn't happened; the bin removes it
+  open() {
+    const l = this.list(true).slice().sort((a, b) => b.start - a.start);
+    const row = r => `<div class="rc-row" data-id="${esc(r.id)}"><button class="rc-main" data-rc="${r.state === 'done' ? 'play' : r.state === 'recording' ? 'stop' : r.state === 'scheduled' ? 'cancel' : 'del'}"><span class="tm">${esc(dayLabel(r.start))}<br>${fmtClock(r.start)}</span>`
+      + `<span class="rc-t"><b>${esc(r.title)}</b><small>${esc(r.ch)} · ${esc(this.state(r))}</small></span>${r.state === 'done' ? I.play : r.state === 'recording' ? `<span class="rc-dot"></span>` : ''}</button>`
+      + `<button class="icon-btn" data-rc="del" title="${esc(tr('Remove'))}">${I.trash}</button></div>`;
+    const m = showModal(`<div class="m-pad"><span class="tag">Beta</span><h2>${tr('Recordings')}</h2>`
+      + `<p class="muted" style="margin:0 0 12px">${tr('To record, open a programme in the guide (or the channel’s list of programmes) and choose Record.')}${window.ReelboxApp.recUsb && window.ReelboxApp.recUsb() && (prefs().recWhere || 'auto') === 'auto' ? ' ' + tr('They’re saved on the USB drive.') : ''}</p>`
+      + `<div class="rc-list">${l.length ? l.map(row).join('') : `<div class="empty small">${tr('Nothing recorded yet.')}</div>`}</div></div>`, 'wide');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-rc]'); if (!b) return;
+      const id = b.closest('.rc-row').dataset.id, r = this.list().find(x => x.id === id); if (!r) return;
+      const act = b.dataset.rc;
+      if (act === 'play') { closeModal(); Player.open({ kind: 'movie', title: r.title, sub: `${r.ch} · ${dayLabel(r.start)} ${fmtClock(r.start)}`, url: 'file://' + r.file, ext: 'ts', hist: null }); return; }
+      if (act === 'stop') { this.stop(id); toast(tr('Stopped. What’s recorded so far is kept.')); }
+      else { this.remove(id); toast(act === 'cancel' ? tr('Recording cancelled') : tr('Removed')); }
+      setTimeout(() => { closeModal(); this.open(); }, 400);
+    });
+    if (document.documentElement.classList.contains('kbd')) { const f = $('.rc-main', m); if (f) f.focus({ preventScroll: true }); }
+  },
+  btn(it, x) {
+    if (!this.ok() || !x) return '';
+    const r = this.get(it, x), now = nowMs();
+    if (r) return `<button class="btn" data-act="rec-list">${I.rec} ${esc(this.state(r))}</button>`;
+    if (x.end <= now && !chanArc(it)) return '';
+    return `<button class="btn" data-act="rec" data-sid="${esc(it.id)}" data-start="${x.start}">${I.rec} ${tr('Record')}</button>`;
+  }
+};
+/* =====================================================================
+   MULTI-VIEW (Beta): two to four channels at once. Each one is its own stream, so it needs an account that allows
+   that many at once (a second provider's streams count too). The Android app shows them itself (MultiViewActivity);
+   the computer page does it here. Not on LG TVs: they play one video at a time.
+   ===================================================================== */
+const Multi = (() => {
+  let el = null, tiles = [], at = 0;
+  const conns = () => (+((S.userInfo || {}).max_connections) || 0) + (Prov2.ready() && Prov2.info ? +Prov2.info.max_connections || 0 : 0);
+  const app = () => !!(window.ReelboxApp && typeof window.ReelboxApp.multiView === 'function');
+  const ok = () => Feat.on('multiView') && !IS_LG && !!LIB && LIB.mode === 'api' && conns() >= 2;
+  const max = () => Math.max(2, Math.min(4, conns()));
+  const chans = () => ((R.liveList && R.liveList.length ? R.liveList : LIB.liveU) || []).filter(c => !isSepChannel(c));
+  function open(first) {
+    if (!ok()) { toast(tr('Multi-view needs an account that allows two or more streams at once.')); return; }
+    if (app()) {   // the app's own screen with one player per picture
+      const list = chans().slice(0, 600), n = max();
+      if (first && !list.includes(first)) list.unshift(first);
+      try { window.ReelboxApp.multiView(JSON.stringify({ n, first: first ? 'live:' + first.id : '', chans: list.map(c => ({ key: 'live:' + c.id, name: c.name, num: (R.livePos && R.livePos.get(c)) || c.num || 0, urls: liveUrls(c) })) })); } catch { toast(tr('Couldn’t open multi-view')); }
+      return;
+    }
+    Player.close(); closeModal();
+    const n = max();
+    el = document.createElement('div'); el.className = 'mv'; el.tabIndex = -1;
+    el.innerHTML = `<div class="mv-grid n${n}">${Array.from({ length: n }, (_, i) => `<div class="mv-t empty" data-i="${i}" tabindex="0"><video playsinline muted></video><div class="mv-lbl"></div><div class="mv-add">${I.plus}<span>${tr('Add a channel')}</span></div></div>`).join('')}</div>`
+      + `<div class="mv-bar"><b>${I.grid} ${tr('Multi-view')}</b><span class="muted">${tr('The picture with the frame has the sound. Click or OK on a picture to change, enlarge or remove it.')}</span><button class="btn sm" data-mv="close">${I.x} ${tr('Close')}</button></div>`;
+    document.body.appendChild(el); document.body.classList.add('noscroll');
+    tiles = Array.from({ length: n }, () => null);
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-mv=close]')) { close(); return; }
+      const t = e.target.closest('.mv-t'); if (!t) return;
+      const i = +t.dataset.i; focus(i); act(i);
+    });
+    if (first) set(0, first);
+    focus(0);
+  }
+  async function set(i, ch) {
+    stop(i);
+    const t = el && el.querySelectorAll('.mv-t')[i]; if (!t) return;
+    const v = t.querySelector('video'), urls = liveUrls(ch), u = urls[0];
+    const tile = tiles[i] = { ch, v, hls: null, mpg: null };
+    t.classList.remove('empty', 'bad'); t.querySelector('.mv-lbl').textContent = ch.name;
+    v.muted = i !== at;
+    const bad = () => { if (tiles[i] === tile) { t.classList.add('bad'); t.querySelector('.mv-lbl').textContent = ch.name + ' · ' + tr('won’t play (the account may be busy)'); } };
+    try {
+      if (u.ext === 'm3u8' && !v.canPlayType('application/vnd.apple.mpegurl')) {
+        await loadScript(CDN.hls); if (tiles[i] !== tile) return;
+        tile.hls = new Hls({ maxBufferLength: 10, liveSyncDurationCount: 3 }); tile.hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) bad(); });
+        tile.hls.loadSource(u.url); tile.hls.attachMedia(v);
+      } else if (u.ext === 'ts') {
+        await loadScript(CDN.mpegts); if (tiles[i] !== tile) return;
+        tile.mpg = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: u.url }, { enableWorker: false, liveBufferLatencyChasing: true, autoCleanupSourceBuffer: true });
+        tile.mpg.on(mpegts.Events.ERROR, bad); tile.mpg.attachMediaElement(v); tile.mpg.load();
+      } else v.src = u.url;
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+    } catch { bad(); }
+  }
+  function stop(i) {
+    const t = tiles[i]; if (!t) return;
+    tiles[i] = null;
+    if (t.hls) { try { t.hls.destroy(); } catch {} }
+    if (t.mpg) { try { t.mpg.pause(); t.mpg.detachMediaElement(); t.mpg.unload(); t.mpg.destroy(); } catch {} }
+    try { t.v.pause(); t.v.removeAttribute('src'); t.v.load(); } catch {}
+    const box = el && el.querySelectorAll('.mv-t')[i];
+    if (box) { box.classList.add('empty'); box.classList.remove('bad'); box.querySelector('.mv-lbl').textContent = ''; }
+  }
+  function focus(i) {
+    at = i;
+    tiles.forEach((t, j) => { if (t) t.v.muted = j !== i; });
+    if (!el) return;
+    el.querySelectorAll('.mv-t').forEach((b, j) => b.classList.toggle('on', j === i));
+    const b = el.querySelectorAll('.mv-t')[i]; if (b && document.activeElement !== b) b.focus({ preventScroll: true });
+  }
+  function act(i) {
+    if (!tiles[i]) return pick(i);
+    const ch = tiles[i].ch;
+    const m = showModal(`<div class="m-pad"><h2>${esc(ch.name)}</h2><div class="acts" style="flex-direction:column;align-items:stretch">`
+      + `<button class="btn primary" data-mvx="full">${I.fs} ${tr('Watch it on its own')}</button><button class="btn" data-mvx="pick">${I.list} ${tr('Change channel')}</button><button class="btn" data-mvx="rm">${I.x} ${tr('Remove')}</button></div></div>`, 'small');
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-mvx]'); if (!b) return;
+      closeModal();
+      if (b.dataset.mvx === 'full') { close(); playLive(ch); }
+      else if (b.dataset.mvx === 'pick') pick(i);
+      else { stop(i); focus(i); }
+    });
+  }
+  function pick(i) {
+    const all = chans();
+    const m = showModal(`<div class="m-pad"><h2>${tr('Add a channel')}</h2><input class="ta" id="mvQ" placeholder="${esc(tr('Find a channel'))}" autocomplete="off" style="width:100%"><div class="mv-list" id="mvList"></div></div>`, 'small');
+    const draw = () => {
+      const q = norm($('#mvQ', m).value || ''), hits = all.filter(c => !q || (c._s || norm(c.name)).includes(q)).slice(0, 120);
+      $('#mvList', m).innerHTML = hits.map(c => `<button class="mv-row" data-k="live:${esc(c.id)}"><span class="no">${(R.livePos && R.livePos.get(c)) || c.num || ''}</span><span class="lg">${c.logo ? imgTag(c.logo) : ''}</span><b>${esc(c.name)}</b></button>`).join('') || `<p class="muted">${tr('Nothing found')}</p>`;
+    };
+    draw(); $('#mvQ', m).addEventListener('input', debounce(draw, 150));
+    m.addEventListener('click', e => { const b = e.target.closest('.mv-row'); if (!b) return; const c = LIB.byKey.get(b.dataset.k); closeModal(); if (c) { set(i, c); focus(i); } });
+    setTimeout(() => { const f = document.documentElement.classList.contains('kbd') ? $('.mv-row', m) : $('#mvQ', m); if (f) f.focus({ preventScroll: true }); }, 60);
+  }
+  function close() {
+    if (!el) return;
+    tiles.forEach((_, i) => stop(i));
+    el.remove(); el = null; tiles = [];
+    if (!$('.modal-wrap') && !Panel.isOpen()) document.body.classList.remove('noscroll');
+  }
+  function handleKey(e) {
+    if (!el || $('.modal-wrap')) return false;
+    const n = tiles.length, cols = n === 2 ? 2 : 2, k = e.key;
+    if (k === 'Escape' || k === 'Backspace' || k === 'GoBack') { close(); e.preventDefault(); return true; }
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[k];
+    if (mv != null) { const j = at + mv; if (j >= 0 && j < n) focus(j); e.preventDefault(); return true; }
+    if (k === 'Enter' || k === ' ') { act(at); e.preventDefault(); return true; }
+    return false;
+  }
+  return { ok, open, close, handleKey, isOpen: () => !!el, _tiles: () => tiles.map(t => t && t.ch.id) };
+})();
 /* the app can show StreamMe once the page is ready (its start screen stays up until then) */
 function appReady() { setTimeout(() => { Dim.arm(); Xmltv.load(); Sync.maybe(true); }, 0); try { if (window.ReelboxApp && window.ReelboxApp.ready) window.ReelboxApp.ready(); } catch {} }
 /* =====================================================================
@@ -4722,7 +5353,10 @@ function XmltvReader(want) {
 const Xmltv = {
   d: null,   // the saved guide: { url, at, stats, chans, map, prog }
   key: () => 'xmltv:' + S.acct,
-  url: () => store.get('xmltvUrl:' + S.acct, '') || '',
+  // up to five guide addresses, in order: a channel takes its guide from the first one that has it
+  urls() { const l = store.get('xmltvUrls:' + S.acct, null); if (Array.isArray(l)) return l.filter(Boolean); const u = store.get('xmltvUrl:' + S.acct, '') || ''; return u ? [u] : []; },
+  url() { return this.urls()[0] || ''; },
+  setUrls(l) { l = l.filter(Boolean).slice(0, 5); store.set('xmltvUrls:' + S.acct, l); store.set('xmltvUrl:' + S.acct, l[0] || ''); },
   picks: () => store.get('xmltvPick:' + S.acct, {}) || {},
   on: () => Feat.on('xmltv') && !!Xmltv.url(),
   async load() { if (!this.d) { try { this.d = (await idb.get(this.key())) || {}; } catch { this.d = {}; } } return this.d; },
@@ -4743,16 +5377,34 @@ const Xmltv = {
     }
     return c;
   },
-  async update(url, onStep) {
-    url = url || this.url(); if (!url || !LIB) return null;
-    const want = { cand: this.cand(), manual: Object.values(this.picks()).filter(Boolean), from: Date.now() - 3 * 3600e3, to: Date.now() + 50 * 3600e3 };
-    const res = IS_LG ? await this.viaService(url, want, onStep) : await this.inPage(url, want, onStep);
-    this.d = { url, at: Date.now(), stats: res.stats, chans: res.chans, map: res.map, prog: res.prog };
+  async update(urls, onStep) {
+    urls = (urls || this.urls()).filter(Boolean); if (!urls.length || !LIB) return null;
+    // the guides one after the other; the second and later ones are only asked for channels still without one.
+    // Their guide ids get "2|", "3|"… in front, so the same id in two guides stays apart.
+    const all = this.cand(), picks = Object.values(this.picks()).filter(Boolean), d = { url: urls[0], urls, at: Date.now(), chans: [], map: {}, prog: {}, stats: { matched: 0, channels: 0, programmes: 0, each: [] } };
+    for (let i = 0; i < urls.length; i++) {
+      const pre = i ? (i + 1) + '|' : '', have = new Set(Object.keys(d.map)), cand = {};
+      for (const k in all) { const l = all[k].filter(x => !have.has(x)); if (l.length) cand[k] = l; }
+      const manual = picks.filter(x => i ? x.startsWith(pre) : !/^\d\|/.test(x)).map(x => i ? x.slice(pre.length) : x);
+      const want = { cand, manual, from: Date.now() - 3 * 3600e3, to: Date.now() + 50 * 3600e3 };
+      let res;
+      try { res = IS_LG ? await this.viaService(urls[i], want, onStep, i) : await this.inPage(urls[i], want, onStep, i); }
+      catch (e) { if (urls.length === 1) throw e; d.stats.each.push({ url: urls[i], err: String(e.message || e).slice(0, 80) }); continue; }
+      for (const c of res.chans || []) d.chans.push([pre + c[0], c[1]].concat(c.slice(2)));
+      for (const sid in res.map || {}) if (!(sid in d.map)) d.map[sid] = pre + res.map[sid];
+      for (const x in res.prog || {}) d.prog[pre + x] = res.prog[x];
+      const st = res.stats || {};
+      d.stats.channels += st.channels || 0; d.stats.programmes += st.programmes || 0;
+      d.stats.each.push({ url: urls[i], matched: st.matched || 0, channels: st.channels || 0 });
+    }
+    if (!d.chans.length && d.stats.each.every(x => x.err)) throw new Error(d.stats.each.map(x => x.err).join(' · '));
+    d.stats.matched = Object.keys(d.map).length;
+    this.d = d;
     try { await idb.set(this.key(), this.d); } catch {}
     for (const c of EPG.cache.values()) if (c.data && !c.data.length) c.t = 0;   // channels that had nothing: ask again
     return this.d;
   },
-  async inPage(url, want, onStep) {   // the app and the PC: read it as it downloads, a piece at a time
+  async inPage(url, want, onStep, nr = 0) {   // the app and the PC: read it as it downloads, a piece at a time
     const r = await fetch(url, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rd = XmltvReader(want);
@@ -4764,17 +5416,17 @@ const Xmltv = {
     if (gz) { if (typeof DecompressionStream === 'undefined') throw new Error('gzip'); stream = stream.pipeThrough(new DecompressionStream('gzip')); }
     const txt = stream.pipeThrough(new TextDecoderStream()).getReader();
     let k = 0;
-    for (;;) { const x = await txt.read(); if (x.done) break; rd.feed(x.value); if (++k % 8 === 0) { if (onStep) onStep(n); await stepPause(); } }
+    for (;;) { const x = await txt.read(); if (x.done) break; rd.feed(x.value); if (++k % 8 === 0) { if (onStep) onStep(n, nr); await stepPause(); } }
     return rd.done();
   },
-  async viaService(url, want, onStep) {   // LG: the TV's service downloads and reads it (guide servers rarely allow a TV app to ask directly)
-    if (onStep) onStep(0);
+  async viaService(url, want, onStep, nr = 0) {   // LG: the TV's service downloads and reads it (guide servers rarely allow a TV app to ask directly)
+    if (onStep) onStep(0, nr);
     const r = await DevMode.luna('luna://app.streamme.lg.service/xmltv', { url, want }, 240000);
     if (!r.ok) throw new Error(r.why || r.errorText || 'service');
     const prog = {}, xs = [...new Set(Object.values(r.map || {}).concat(want.manual))];
     for (let i = 0; i < xs.length; i += 40) {
       const p = await DevMode.luna('luna://app.streamme.lg.service/xmltvProg', { xids: xs.slice(i, i + 40) }, 30000);
-      Object.assign(prog, p.prog || {}); if (onStep) onStep(-1);
+      Object.assign(prog, p.prog || {}); if (onStep) onStep(-1, nr);
     }
     return { chans: r.chans || [], map: r.map || {}, prog, stats: r.stats || {} };
   },
@@ -4784,7 +5436,8 @@ const Xmltv = {
   },
   statusHTML() {
     const d = this.d || {}, st = d.stats;
-    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="xmStat">${!this.url() ? tr('No guide address yet.') : st
+    const many = this.urls().length > 1 ? ` · ${this.urls().length} ${tr('guide addresses')}` : '';
+    return `<p class="muted" style="font-size:14px;margin:0 0 10px" id="xmStat">${!this.url() ? tr('No guide address yet.') : st && many ? `${esc(tr('Matched'))} ${fmtNum(st.matched)} ${esc(tr('of your channels'))}${many} · ${esc(tr('updated'))} ${ago(d.at)}` : st
       ? `${esc(tr('Matched'))} ${fmtNum(st.matched)} ${esc(tr('of your channels'))} · ${fmtNum(st.channels)} ${esc(tr('channels in the guide'))} · ${esc(tr('updated'))} ${ago(d.at)}`
       : tr('Not loaded yet.')}</p>`;
   },
@@ -4792,22 +5445,25 @@ const Xmltv = {
     const m = showModal(`<div class="m-pad xm"><span class="tag">Beta</span><h2>${tr('Your own guide (XMLTV)')}</h2>`
       + `<p class="muted" style="margin:0 0 12px">${tr('Your provider’s guide always comes first. A guide of your own fills in channels where your provider has none, and you can choose it for single channels too.')}</p>`
       + `<ol class="ts-steps"><li>${tr('StreamMe doesn’t provide a guide. Get the address of an XMLTV guide from your provider (some have one) or from another source you trust. It usually ends in .xml or .xml.gz.')}</li>`
-      + `<li>${tr('Paste or type it below and choose Load.')}</li>`
+      + `<li>${tr('Paste or type it below and choose Load. You can add up to five guides, one address on each line: a channel takes its guide from the first one that has it.')}</li>`
       + `<li>${tr('StreamMe matches it to your channels by guide id and name, keeps the next two days, and updates it once a day. To change a match, hold OK (or long-press) on a channel and choose Guide.')}</li></ol>`
-      + `<label class="fl" for="xmUrl">${tr('Guide address')}</label><input class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/guide.xml.gz" value="${esc(this.url())}" style="width:100%">`
+      + `<label class="fl" for="xmUrl">${tr('Guide addresses')}</label><textarea class="ta" id="xmUrl" inputmode="url" autocomplete="off" spellcheck="false" rows="3" placeholder="https://…/guide.xml.gz" style="width:100%;resize:vertical">${esc(this.urls().join('\n'))}</textarea>`
       + `<p class="muted" id="xmMsg" style="min-height:22px;margin:10px 0 0;font-size:14px"></p>`
       + `<div class="acts"><button class="btn primary" data-xm="load">${tr('Load')}</button><button class="btn" data-xm="cancel">${tr('Cancel')}</button></div></div>`, 'small');
     const msg = t => { const e = $('#xmMsg', m); if (e) e.textContent = t; };
     m.addEventListener('click', async e => {
       const b = e.target.closest('[data-xm]'); if (!b) return;
       if (b.dataset.xm === 'cancel' || b.dataset.xm === 'done') { closeModal(); if (!this.url()) { Feat.set('xmltv', false); syncFeatRows(); } return; }
-      const u = $('#xmUrl', m).value.trim();
-      if (!/^https?:\/\/\S+$/i.test(u)) { msg(tr('That doesn’t look like a web address (it starts with http:// or https://).')); return; }
+      const us = [...new Set($('#xmUrl', m).value.split(/[\s,]+/).map(x => x.trim()).filter(Boolean))].slice(0, 5);
+      if (!us.length || us.some(u => !/^https?:\/\/\S+$/i.test(u))) { msg(tr('That doesn’t look like a web address (it starts with http:// or https://).')); return; }
       b.disabled = true; msg(tr('Loading the guide… a big guide can take a minute.'));
       try {
-        const d = await this.update(u, n => msg(n > 0 ? `${tr('Loading the guide…')} ${(n / 1048576).toFixed(1)} MB` : tr('Loading the guide…')));
-        store.set('xmltvUrl:' + S.acct, u); this.d = d;
-        msg(`${tr('Done.')} ${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')} (${fmtNum(d.stats.channels)} ${tr('channels in the guide')}, ${fmtNum(d.stats.programmes)} ${tr('programmes')}).`);
+        const lbl = i => us.length > 1 ? ` (${i + 1}/${us.length})` : '';
+        const d = await this.update(us, (n, i = 0) => msg(n > 0 ? `${tr('Loading the guide…')}${lbl(i)} ${(n / 1048576).toFixed(1)} MB` : tr('Loading the guide…') + lbl(i)));
+        this.setUrls(us); this.d = d;
+        const bad = (d.stats.each || []).filter(x => x.err);
+        msg(`${tr('Done.')} ${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')} (${fmtNum(d.stats.channels)} ${tr('channels in the guide')}, ${fmtNum(d.stats.programmes)} ${tr('programmes')}).`
+          + (bad.length ? ' ' + tr('Couldn’t load') + ': ' + bad.map(x => x.url.replace(/^https?:\/\//, '').slice(0, 40)).join(', ') + '.' : ''));
         b.textContent = tr('Done'); b.dataset.xm = 'done'; b.disabled = false;
         $$('#xmStat').forEach(x => { x.outerHTML = this.statusHTML(); });
       } catch (err) {
@@ -5019,7 +5675,7 @@ const BootStart = {
 };
 /* ---------- terms of use: what StreamMe is, shown once per device (again if they change) ---------- */
 const Terms = {
-  V: 1, DATE: '26 December 2026',
+  V: 2, DATE: '29 December 2026',
   ok() { return +store.get('terms', 0) >= this.V; },
   accept() { store.set('terms', this.V); },
   points() {
@@ -5032,16 +5688,16 @@ const Terms = {
       ['What StreamMe is', 'StreamMe is a media player. It has no channels, films, series, playlists or guides of its own, and it doesn’t host, sell, link to or recommend any. Nothing to watch comes with it.'],
       ['Your own sources', 'You sign in with an account or a playlist you already have, from a provider you chose yourself. StreamMe isn’t made, approved or paid by any provider, and it isn’t responsible for what a provider offers, how well it works or whether it keeps working.'],
       ['Your responsibility', 'Only play content you have the right to watch, and follow the law where you live. Using StreamMe with sources that break copyright is not allowed under these terms.'],
-      ['Names and pictures', 'Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe. Trailers open on YouTube.'],
+      ['Names and pictures', 'Titles, posters, descriptions and guides come from your provider, or from a guide address you add yourself. Names of channels and streaming services appear only because they are in your provider’s lists. They belong to their owners, who have nothing to do with StreamMe.'],
       ['Free, and as it is', 'StreamMe is free, open-source software under the GNU General Public License version 3. It comes as it is, without any warranty. As far as the law allows, its authors aren’t liable for any loss or damage from using it.'],
       ['Privacy', 'StreamMe has no servers of its own and collects nothing. See Privacy for what it connects to.'],
       ['Rights holders', 'StreamMe hosts nothing, so there is nothing in it to take down. If you think StreamMe’s own code, texts or pictures infringe your rights, open an issue on GitHub.'],
       ['Changes', 'If these terms change, StreamMe shows them again before you go on. The latest version is in the GitHub repository.']],
     privacy: [
       ['Nothing is collected', 'StreamMe has no servers of its own, no accounts, no ads and no tracking. Your settings, lists and history stay on your device.'],
-      ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. YouTube, when you open a trailer. TheIntroDB, for the intro and recap times of the episode you watch (only the series’ TMDB number and the season and episode number are sent).'],
-      ['Only if you turn them on', 'Your own guide address (XMLTV). Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone. Play on your TV talks to StreamMe on your TV over your home network only.'],
-      ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider.']]
+      ['What it connects to', 'Your provider’s server, and the picture addresses in your provider’s lists. GitHub, to look for a new version. jsDelivr, for the player and QR code parts of the page. TheIntroDB, for the intro and recap times of the episode you watch (only the series’ TMDB number and the season and episode number are sent).'],
+      ['Only if you turn them on', 'Your own guide addresses (XMLTV). A second provider you add: it is asked the same things as your main one. Subtitles from the internet: SubDL and OpenSubtitles, with your own keys, are sent only the title’s name, year, TMDB number, season and episode. Your own WebDAV folder for sync: what is sent there is encrypted with your passphrase before it leaves the device. A Chromecast plays the stream straight from your provider over your network, using Google Play services on the phone. Play on your TV talks to StreamMe on your TV over your home network only.'],
+      ['Your sign-in', 'Your provider address, username and password are kept on this device only, and sent only to your provider. The same goes for a second provider and for your subtitle site keys: each is sent only to its own site.']]
   },
   textHTML(kind) {
     return (this.sections[kind] || []).map(([h, p]) => `<h5>${esc(tr(h))}</h5><p>${esc(tr(p))}</p>`).join('')
@@ -5092,39 +5748,6 @@ function aboutHTML() {
     + `<p class="muted" style="font-size:13px">${tr('Free software under the GNU GPL version 3, without any warranty.')} ${tr('Source code:')} ${IS_LG ? 'github.com/Xebilon/streamme-lg' : 'github.com/Xebilon/reelbox-android'}</p></div>`
     + `<div class="acts"><button class="btn" data-act="terms" data-t="terms">${tr('Terms of use')}</button><button class="btn" data-act="terms" data-t="privacy">${tr('Privacy')}</button><button class="btn" data-act="terms" data-t="licences">${tr('Open-source licences')}</button></div>`
     + `<div class="acts">${inApp() || IS_LG ? `<button class="btn" data-act="whats-new">${I.spark} ${tr('What’s new')}</button>` : ''}<button class="btn" data-act="tour">${I.play} ${tr('Take the tour')}</button><button class="btn" data-act="tips-again">${I.info} ${tr('Show the tips again')}</button></div>`;
-}
-
-/* ---------- trailer + "More like this" ---------- */
-// the provider's trailer: a YouTube video ID (or a YouTube link) in the film's or series' details. Only that exact
-// video is offered: no searching YouTube by name, which found the wrong trailer too often.
-function ytId(v) {
-  v = String(v || '').trim();
-  if (/^[\w-]{11}$/.test(v)) return v;
-  const m = v.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/)|youtu\.be\/)([\w-]{11})/i);
-  return m ? m[1] : '';
-}
-function trailerOf(it, info) {
-  for (const c of [info && (info.youtube_trailer || info.trailer), it && it.trailer, ...((it && it.versions) || []).map(v => v.trailer)]) { const id = ytId(c); if (id) return id; }
-  return '';
-}
-const ytWatchUrl = id => 'https://www.youtube.com/watch?v=' + id;
-function trailerBtn(it, info) {
-  if (!it || !Feat.on('trailer')) return '';
-  const id = trailerOf(it, info); if (!id) return '';
-  if (!inApp() && !IS_LG) return `<a class="btn" data-trailer href="${esc(ytWatchUrl(id))}" target="_blank" rel="noopener noreferrer">${I.film} ${tr('Trailer')}</a>`;
-  return `<button class="btn" data-act="trailer" data-trailer data-yt="${esc(id)}">${I.film} ${tr('Trailer')}</button>`;
-}
-/* the trailer opens in YouTube, at that video: the YouTube app on Android TV, a phone and an LG TV */
-async function playTrailer(id) {
-  if (!/^[\w-]{11}$/.test(id || '')) return;
-  if (IS_LG) {
-    const r = await DevMode.luna('luna://com.webos.applicationManager/launch', { id: 'youtube.leanback.v4', params: { contentTarget: 'v=' + id } });
-    if (!r.returnValue) toast(tr('Couldn’t open YouTube on this TV'));
-    return;
-  }
-  const A = window.ReelboxApp;
-  if (A && typeof A.openYouTubeVideo === 'function') { try { if (A.openYouTubeVideo(id)) return; } catch {} }
-  if (!linkOut(ytWatchUrl(id))) toast(tr('Couldn’t open the trailer'));
 }
 
 /* ---------- what each title's details say: genres, year, length, director, cast, plot ----------
@@ -6256,10 +6879,25 @@ const Reminders = {
   }
 };
 function reminderToast(r) {
+  const it = LIB && LIB.byKey.get('live:' + r.sid);
+  if (Player.isActive() && R.curLiveKey === 'live:' + r.sid) return;   // already on it
+  const when = r.start > Date.now() ? tr('starts at') + ' ' + fmtClock(r.start) : tr('starts now');
+  if (isTvUi() && it) {   // a TV: a window you can answer with the remote (it waits for one that's open to close first)
+    const open = () => {
+      if ($('.modal-wrap')) { if (Date.now() < r.end) setTimeout(open, 1500); return; }
+      const m = showModal(`<div class="m-pad rs"><span class="tag">${I.clock} ${tr('Reminder')}</span><h2>${esc(r.title)}</h2><p class="muted" style="margin:4px 0 14px">${esc(r.ch)} · ${esc(when)}</p>`
+        + `<div class="acts"><button class="btn primary" data-rm="go">${I.play} ${tr('Watch now')}</button><button class="btn" data-rm="close">${tr('Close')}</button></div></div>`, 'small');
+      const w = m.closest('.modal-wrap'); if (w) w.classList.add('top');
+      m.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; closeModal(); if (b.dataset.rm === 'go') playLive(it); });
+    };
+    open(); return;
+  }
   const t = document.createElement('div'); t.className = 'toast big';
-  t.innerHTML = `<span>${I.clock}</span><span><b>${esc(r.title)}</b> starts ${r.start > Date.now() ? 'at ' + fmtClock(r.start) : 'now'} on ${esc(r.ch)}</span><button class="btn sm primary" data-act="open" data-key="live:${esc(r.sid)}">Watch</button>`;
+  t.innerHTML = `<span>${I.clock}</span><span><b>${esc(r.title)}</b> ${esc(when)} ${tr('on')} ${esc(r.ch)}</span><button class="btn sm primary" data-act="open" data-key="live:${esc(r.sid)}">${tr('Watch')}</button><button class="icon-btn sm t-x" title="${esc(tr('Close'))}" aria-label="${esc(tr('Close'))}">${I.x}</button>`;
   $('#toasts').appendChild(t); t.style.pointerEvents = 'auto';
-  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 30000);
+  const bye = () => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); };
+  t.querySelector('.t-x').addEventListener('click', bye); t.querySelector('[data-act=open]').addEventListener('click', () => setTimeout(bye));
+  setTimeout(bye, 60000);
 }
 setInterval(() => Reminders.check(), 30000);
 /* when a programme with a reminder starts: switch to it after a short countdown, or ask if you're watching something else */
@@ -6470,7 +7108,6 @@ async function openMovie(it) {
     $('#mMeta', m).innerHTML = metaBits({ ...it, year, rating: it.rating || parseFloat(i.rating) || 0 }, [fmtDur(i.duration, i.duration_secs), (i.genre || '').split(',').slice(0, 3).join(', ')]);
     const kv = [['Director', i.director], ['Cast', i.cast || i.actors]].filter(x => x[1]).map(([k, v]) => `<div><b>${k}:</b> ${esc(String(v).split(',').slice(0, 6).join(', '))}</div>`).join('');
     $('#mKv', m).innerHTML = kv;
-    if (!$('.m-body .acts [data-trailer]', m)) $('.m-body .acts', m).insertAdjacentHTML('beforeend', trailerBtn(it, i));
     if (i.genre != null || i.plot || i.releasedate) { Facts.set(it, i); refreshMoreLike(m, it); }
     const av = avInfo(i);
     if (av.tags.length) $('#mMeta', m) && $('#mMeta', m).insertAdjacentHTML('beforeend', av.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(''));
@@ -6492,7 +7129,7 @@ function playMovie(it, from, chosen, ok4k) {
   const hist = { key, k: 'movie', id: it.id, name: it.name, logo: it.logo, ext: it.ext, url: it.url, img: IMG_CACHE.get(key) || (HERO_INFO.get(key) || {}).bd || '' };
   if (!IS_LG && !BROWSER_EXT.has(it.ext)) return showExternal({ title: it.name, url: movieUrl(it), ext: it.ext, hist });
   closeModal();
-  Player.open({ kind: 'movie', title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], vers: verList(it, 'movie'), resume: from != null ? from : resumeOf(Hist.get(key)), hist });
+  Player.open({ kind: 'movie', subq: SubWeb.qMovie(it), title: it.name, sub: catName('movie', it.cat), url: movieUrl(it), ext: it.ext, alts: it.ds ? [{ url: it.ds, ext: extOf(it.ds) || it.ext }] : [], vers: verList(it, 'movie'), resume: from != null ? from : resumeOf(Hist.get(key)), hist });
 }
 
 const seriesCache = new Map();
@@ -6569,7 +7206,7 @@ async function openSeries(it) {
     else { const nx = data.flat[data.flat.indexOf(lastEp) + 1]; if (nx) { actEp = nx; label = `Play S${nx.season}:E${nx.num}`; } }
   }
   const actExt = !BROWSER_EXT.has(actEp.ext);
-  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}${trailerBtn(it, inf)}`;
+  $('#sActs', m).innerHTML = `<button class="btn primary" data-act="ep" data-key="${esc(key)}" data-ep="${esc(actEp.id)}"${from != null ? ` data-from="${from}"` : ''}>${actExt ? I.link : I.play} ${actExt ? label.replace(/^(Play|Resume)/, 'Copy link:') : label}</button>${favBtnHTML(key)}`;
   m._series = { it, data };
   drawSeasons(m, actEp.season);
 }
@@ -6599,7 +7236,7 @@ function playEpisode(sit, data, ep, from) {
   const idx = data.flat.indexOf(ep), next = data.flat[idx + 1], prev = data.flat[idx - 1];
   closeModal();
   Player.open({
-    kind: 'ep', title: sit.name, sub: `S${ep.season}:E${ep.num} · ${ep.title}`, url: epUrl(ep), ext: ep.ext,
+    kind: 'ep', subq: SubWeb.qEp(sit, data, ep), title: sit.name, sub: `S${ep.season}:E${ep.num} · ${ep.title}`, url: epUrl(ep), ext: ep.ext,
     resume: from != null ? from : resumeOf(Hist.get(hist.key)), hist,
     onNext: next ? () => playEpisode(sit, data, next, 0) : null,
     onPrev: prev ? () => playEpisode(sit, data, prev, 0) : null,
@@ -6888,7 +7525,7 @@ function renderMenu() { Panel.open('main'); }
 function openSettings() { Panel.open('settings'); }
 const SET_SECS = [
   ['player', 'Player, picture and sound', 'play', 'Picture, subtitles, languages and the buttons in the player'],
-  ['live', 'Live TV and guide', 'tv', 'Stream format, countries, channel versions and the guide'],
+  ['live', 'Live TV and guide', 'tv', 'Stream format, countries, channel versions, the guide, recordings and a second provider'],
   ['films', 'Films and series', 'film', 'Versions, merging and hidden titles'],
   ['home', 'Home and search', 'home', 'Home rows, the banner, voice search and where StreamMe starts'],
   ['data', 'Downloads and data', 'download', 'Downloads, mobile data and storage'],
@@ -6916,8 +7553,9 @@ function settingsHTML(sec) {
       + `<div class="set-row">${segHTML('picMode', PIC_MODES, pf.picMode || 'fit').replace('class="seg"', 'class="seg pic"')}</div>` + featBox(['picMemory', 'frameRate'])
       + `<h4>Subtitles</h4><div class="set-row"><span>Size</span>${segHTML('subSize', [['s', 'Small'], ['m', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']], pf.subSize)}</div>`
       + `<div class="set-row"><span>Background</span>${segHTML('subBg', [['none', 'None'], ['shadow', 'Shadow'], ['box', 'Dark box']], pf.subBg)}</div>`
+      + featBox(['subSearch']) + `<div class="sw-dep${Feat.on('subSearch') ? '' : ' hidden'}" data-dep="subSearch">${SubWeb.statusHTML()}<div class="acts"><button class="btn" data-act="sw-setup">${tr('Accounts and languages')}</button></div></div>`
       + `<h4>Sound and languages</h4>` + featBox(['langMemory', 'passthrough', 'bgAudio'])
-      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
+      + `<h4>While watching</h4>` + featBox(['autoNext', 'skipIntro', 'pauseLive', 'liveBar', 'scenePreview', 'multiView', 'pip', 'cast', 'gestures', 'touchLock', 'sleep', 'speed', 'sync', 'streamInfo'])
       + (Feat.avail(Feat.get('playOnTv')) ? `<h4>Play on your TV</h4>` + featBox(['playOnTv', 'watchNext']) + (Feat.on('playOnTv') ? TvLink.settingsHTML() : '') : '')
       + `<h4>When something won’t play</h4>` + P('With several versions of a channel or film, StreamMe can try the next one by itself. A clear error switches at once; this is how long it waits for a picture before it switches.')
       + featBox(['verSwitch']) + `<div class="set-row"><span>Switch after</span>${segHTML('verWait', VER_WAIT.map(([k, n, a]) => [k, `${n} · ${a / 1000} s`]), pf.verWait || 'normal')}</div>`;
@@ -6932,7 +7570,9 @@ function settingsHTML(sec) {
       + `<div class="sw-dep${Feat.on('chanMerge') ? '' : ' hidden'}" data-dep="chanMerge"><div class="set-row"><span>Plays</span>${segHTML('chanVer', [['auto', 'Automatic'], ['best', 'HD first'], ['hevc', 'HEVC first']], pf.chanVer === 'off' ? 'auto' : pf.chanVer || 'auto', true)}</div></div>`
       + featBox(['chanLists', 'numKeys'])
       + `<h4>TV guide</h4>` + featBox(['guide', 'startOver', 'reminders', 'remSwitch'])
-      + (Feat.on('guide') ? `<h4>${tr('Your own guide (XMLTV)')}</h4>` + featBox(['xmltv']) + `<div class="sw-dep${Feat.on('xmltv') ? '' : ' hidden'}" data-dep="xmltv">${Xmltv.statusHTML()}<div class="acts"><button class="btn" data-act="xm-setup">${tr('Guide address')}</button>${Xmltv.url() ? `<button class="btn" data-act="xm-update">${I.refresh} ${tr('Update now')}</button>` : ''}</div></div>` : '');
+      + (Feat.on('guide') ? `<h4>${tr('Your own guide (XMLTV)')}</h4>` + featBox(['xmltv']) + `<div class="sw-dep${Feat.on('xmltv') ? '' : ' hidden'}" data-dep="xmltv">${Xmltv.statusHTML()}<div class="acts"><button class="btn" data-act="xm-setup">${tr('Guide addresses')}</button>${Xmltv.url() ? `<button class="btn" data-act="xm-update">${I.refresh} ${tr('Update now')}</button>` : ''}</div></div>` : '')
+      + (Feat.avail(Feat.get('record')) ? `<h4>${tr('Recordings')}</h4>` + featBox(['record']) + `<div class="sw-dep${Feat.on('record') ? '' : ' hidden'}" data-dep="record"><div class="set-row"><span>${tr('Save on')}</span>${segHTML('recWhere', [['auto', tr('USB drive, when one is in')], ['device', tr('This device')]], pf.recWhere || 'auto')}</div><div class="acts"><button class="btn" data-act="rec-list">${I.list} ${tr('Recordings')}</button></div></div>` : '')
+      + (Feat.avail(Feat.get('prov2')) && LIB && LIB.mode === 'api' ? `<h4>${tr('A second provider')}</h4>` + featBox(['prov2']) + `<div class="sw-dep${Feat.on('prov2') ? '' : ' hidden'}" data-dep="prov2">${Prov2.statusHTML()}<div class="acts"><button class="btn" data-act="p2-setup">${tr('Its account')}</button></div></div>` : '');
   } else if (sec === 'films') {
     h += `<h4>Versions</h4>` + P('When a title exists in several versions (languages, 4K…).') + featBox(['merge'])
       + `<div class="set-row"><span>Play</span>${segHTML('verAsk', [['ask', 'Ask me'], ['auto', 'My preferred version']], versionPref().ask, true)}</div>`
@@ -7028,13 +7668,14 @@ const Player = (() => {
     <div class="p-chans hidden"></div>
     <div class="layer p-top"><button class="icon-btn" data-p="close" title="Back (Esc)">${I.back}</button><div class="p-title"><b></b><span></span></div><span class="live-pill hidden">LIVE</span></div>
     <div class="layer p-bottom">
-      <div class="p-seek vod"><div class="track"><div class="buf"></div><div class="fill"></div></div><div class="knob"></div><div class="tip">0:00</div></div>
+      <div class="p-seek vod"><div class="track"><div class="buf"></div><div class="fill"></div><div class="edge"></div></div><div class="knob"></div><div class="tip">0:00</div><div class="p-pv hidden"><div class="pv-f"></div><b></b><span></span></div></div>
       <div class="p-ctrls">
         <button class="icon-btn" data-p="play" title="Play / Pause (Space)">${I.play}</button>
         <button class="icon-btn vod" data-p="back10" title="Back 10 seconds (←)">${I.rew}</button>
         <button class="icon-btn vod" data-p="fwd10" title="Forward 10 seconds (→)">${I.ff}</button>
         <div class="p-vol"><button class="icon-btn" data-p="mute" title="Mute (M)">${I.vol}</button><input type="range" min="0" max="1" step="0.02" aria-label="Volume"></div>
         <span class="p-time vod">0:00 / 0:00</span>
+        <span class="p-tlt hidden"></span>
         <span class="spacer"></span>
         <button class="icon-btn hidden" data-p="prev" title="Previous (P)">${I.prev}</button>
         <button class="icon-btn hidden" data-p="next" title="Next (N)">${I.next}</button>
@@ -7053,6 +7694,7 @@ const Player = (() => {
   const timeEl = q('.p-time'), vol = q('.p-vol input'), spin = q('.p-spin'), big = q('.p-big'), msg = q('.p-msg');
   const ptoast = q('.p-toast'), nextBox = q('.p-next'), menu = q('.p-menu'), zap = q('.p-zap'), chans = q('.p-chans');
   const skipBtn = q('.p-skip'), liveBtn = q('.p-golive');
+  const edge = q('.edge'), pvBox = q('.p-pv'), pvF = q('.pv-f'), tlt = q('.p-tlt');
   let creditsDone = false;
   // skip intro / recap: a button while one is on; the next episode's countdown when the credits start
   function skipTick() {
@@ -7098,7 +7740,7 @@ const Player = (() => {
   function setMedia() {}
   function destroyEngines() {
     if (hls) { try { hls.destroy(); } catch {} hls = null; }
-    if (mpg) { try { mpg.pause(); mpg.unload(); mpg.detachMediaElement(); mpg.destroy(); } catch {} mpg = null; }
+    if (mpg) { const o = mpg; mpg = null; try { o.pause(); o.detachMediaElement(); o.unload(); o.destroy(); } catch {} }   // (detached first: mpegts.js otherwise still answers the video's last events)
   }
   function pickEngine(ext, opt) {
     if (IS_LG) return 'native';                  // LG: the TV's own player handles TS, HLS, MKV, AVI…
@@ -7289,13 +7931,20 @@ const Player = (() => {
   }
   function open(o) {
     const wasBig = !!cur && el.classList.contains('overlay');   // the LG TV: a channel changed in full screen stays full screen
+    const had = !!cur, wasDocked = had && el.classList.contains('docked');
     if (cur) { save(); clearInterval(nextT); }
     chans.classList.add('hidden');
+    if (!(o.keep && had)) dropWebSubs();
     cur = { ...o, curUrl: o.url, curExt: o.ext, alts: (o.alts || []).slice(), origAlts: (o.alts || []).slice(), verIdx: 0, verTried: new Set([0]) };
     const pf = prefs(); el.dataset.subsize = pf.subSize; el.dataset.subbg = pf.subBg; m.playbackRate = 1;
     retries = 0; lastSave = 0;
-    place(!!o.dock && !!$('#dockVideo') && !(IS_LG && wasBig));   // no preview area: full screen
+    place(o.keep && had ? wasDocked : !!o.dock && !!$('#dockVideo') && !(IS_LG && wasBig));   // no preview area: full screen (moving on the live bar: where it was)
     el.classList.toggle('is-live', o.kind === 'live');
+    // the live bar: a live channel that has catch-up, or catch-up you went back to
+    cur.tl = o.tl ? { ...o.tl } : o.kind === 'live' && o.shiftFrom && o.hist && LIB ? { ch: LIB.byKey.get(o.hist.key), at: null } : null;
+    if (cur.tl && !cur.tl.ch) cur.tl = null;
+    tlPend = null; clearTimeout(tlT); hidePreview();
+    el.classList.toggle('is-tl', tlOn()); tlt.classList.toggle('hidden', !tlOn());
     q('.p-title b').textContent = o.title || '';
     q('.p-title span').textContent = o.sub || '';
     q('.live-pill').classList.toggle('hidden', o.kind !== 'live');
@@ -7318,6 +7967,7 @@ const Player = (() => {
     if (!cur) return;
     save();
     token++; clearInterval(nextT); clearTimeout(toastT);
+    tlPend = null; clearTimeout(tlT); hidePreview(); dropWebSubs();
     destroyEngines(); clearSrc(v);
     if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
     if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
@@ -7349,6 +7999,7 @@ const Player = (() => {
     q('[data-p=mute]').innerHTML = m.muted || m.volume === 0 ? I.mute : m.volume < .5 ? I.volLow : I.vol;
   }
   function updateSeek(t) {
+    if (tlOn()) { tlDraw(tlPend); return; }
     const d = m.duration;
     if (!isFinite(d) || d <= 0) return;
     if (t == null) t = m.currentTime;
@@ -7357,6 +8008,7 @@ const Player = (() => {
     timeEl.textContent = fmtTime(t) + ' / ' + fmtTime(d);
   }
   function updateBuffered() {
+    if (tlOn()) return;
     const d = m.duration; if (!isFinite(d) || d <= 0) return;
     const t = m.currentTime, b = m.buffered; let end = 0;
     try { for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 1 && b.end(i) >= t) end = b.end(i); } catch {}
@@ -7390,10 +8042,59 @@ const Player = (() => {
     if (out.length) out.unshift({ label: 'Off', off: true, on: !out.some(s => s.on), set: () => { for (let j = 0; j < tt.length; j++) tt[j].mode = 'disabled'; } });
     return out;
   }
+  // subtitles from the internet (Beta): Find subtitles in the subtitle menu, and moving them when they're out of step
+  function subMenu() {
+    const out = subList(), web = cur && cur.webSub && cur.webSub.t.track && cur.webSub.t.track.mode === 'showing';
+    if (!cur || !cur.subq || !SubWeb.ready()) return out;
+    if (!out.length) out.push({ label: 'Off', off: true, on: true, set: () => {} });
+    if (web) out.push({ label: tr('Subtitles earlier (0.5 s)'), keep: true, set: () => shiftSub(-.5) }, { label: tr('Subtitles later (0.5 s)'), keep: true, set: () => shiftSub(.5) });
+    out.push({ label: tr('Find subtitles…'), find: true, set: () => setTimeout(findSubs, 30) });
+    return out;
+  }
+  async function findSubs() {
+    if (!cur || !cur.subq) return;
+    const want = cur, head = `<h5>${tr('Subtitles on the internet')}</h5>`;
+    menu.dataset.kind = 'subweb'; menuItems = [];
+    menu.innerHTML = head + `<p class="pm-note">${tr('Searching…')}</p>`;
+    menu.classList.remove('hidden'); showControls();
+    let list;
+    try { list = cur.subHits || (cur.subHits = await SubWeb.search(cur.subq)); }
+    catch (e) { if (cur === want && menu.dataset.kind === 'subweb') menu.innerHTML = head + `<p class="pm-note">${esc(tr('Couldn’t search') + ': ' + (e.message || e))}</p>`; return; }
+    if (cur !== want || menu.dataset.kind !== 'subweb') return;
+    if (!list.length) { menu.innerHTML = head + `<p class="pm-note">${tr('Nothing found in your languages.')}</p>`; return; }
+    menuItems = list.map(h => ({ label: `${langName(h.lang) || h.lang.toUpperCase()} · ${h.name}${h.hi ? ' · HI' : ''}`, set: () => loadWebSub(h) }));
+    menu.innerHTML = head + menuItems.map((t, i) => `<button data-p="pick" data-i="${i}"><span style="width:18px;flex:none"></span> ${esc(t.label)}</button>`).join('');
+    if (IS_LG || document.documentElement.classList.contains('kbd')) { const f = menu.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+  }
+  async function loadWebSub(h) {
+    const want = cur; pToast(tr('Getting the subtitles…'), 20000);
+    try {
+      const vtt = await SubWeb.get(h, cur.subq);
+      if (cur !== want) return;
+      if (cur.webSub) { try { URL.revokeObjectURL(cur.webSub.t.src); cur.webSub.t.remove(); } catch {} }
+      const t = document.createElement('track');
+      t.kind = 'subtitles'; t.label = `${langName(h.lang) || h.lang} · ${h.src === 'subdl' ? 'SubDL' : 'OpenSubtitles'}`; t.srclang = h.lang || 'und'; t.dataset.web = '1';
+      t.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+      v.appendChild(t);
+      cur.webSub = { t, shift: 0 };
+      const show = () => { const tt = v.textTracks; for (let i = 0; i < tt.length; i++) tt[i].mode = tt[i] === t.track ? 'showing' : 'disabled'; updateTrackBtns(); };
+      try { t.track.mode = 'showing'; } catch {}
+      t.addEventListener('load', show); setTimeout(show, 60);
+      pToast(esc(tr('Subtitles added')) + ' · ' + esc(h.name), 3500);
+    } catch (e) { if (cur === want) pToast(esc(tr('Couldn’t get the subtitles') + ': ' + (e.message || e)), 6000); }
+  }
+  function shiftSub(d) {
+    const w = cur && cur.webSub; if (!w) return;
+    const cues = w.t.track && w.t.track.cues; if (!cues) return;
+    for (let i = 0; i < cues.length; i++) { cues[i].startTime = Math.max(0, cues[i].startTime + d); cues[i].endTime = Math.max(0, cues[i].endTime + d); }
+    w.shift = Math.round((w.shift + d) * 10) / 10;
+    pToast(`${tr('Subtitles')}: ${w.shift > 0 ? '+' : w.shift < 0 ? '−' : ''}${Math.abs(w.shift).toFixed(1)} s`, 1800);
+  }
+  function dropWebSubs() { v.querySelectorAll('track[data-web]').forEach(t => { try { URL.revokeObjectURL(t.src); } catch {} t.remove(); }); }
   function updateTrackBtns() {
     if (!cur) return;
     q('[data-p=audio]').classList.toggle('hidden', audioList().length < 2);
-    q('[data-p=subs]').classList.toggle('hidden', subList().length < 2);
+    q('[data-p=subs]').classList.toggle('hidden', subMenu().length < 2);
   }
   // remembered languages: pick Swedish subtitles once and they're picked for you next time
   const matchPref = (list, pref) => pref && list.find(t => !t.off && (t.lang && t.lang.toLowerCase() === pref.toLowerCase() || t.label === pref));
@@ -7461,14 +8162,14 @@ const Player = (() => {
     toast(rows.map(([k, v]) => `${tr(k)}: ${v}`).join(' · '));
   }
   function allList() {   // LG: one menu with sound, subtitles and the options, for the remote
-    const a = audioList(), sb = subList();
+    const a = audioList(), sb = subMenu();
     return [...(a.length > 1 ? [{ head: 'Audio' }, ...a.map(x => ({ ...x, kind: 'audio' }))] : []),
-      ...(sb.length > 1 ? [{ head: 'Subtitles' }, ...sb.map(x => ({ ...x, kind: 'subs' }))] : []), ...optsList()];
+      ...(sb.length > 1 ? [{ head: 'Subtitles' }, ...sb.map(x => ({ ...x, kind: x.find || x.keep ? 'subweb' : 'subs' }))] : []), ...optsList()];
   }
   function toggleMenu(kind) {
     if (IS_LG && kind === 'opts') kind = 'all';
     if (!menu.classList.contains('hidden') && menu.dataset.kind === kind) { menu.classList.add('hidden'); return; }
-    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : kind === 'all' ? allList() : subList();
+    menuItems = kind === 'audio' ? audioList() : kind === 'opts' ? optsList() : kind === 'all' ? allList() : subMenu();
     if (!menuItems.length) return;
     menu.dataset.kind = kind;
     menu.innerHTML = (kind === 'opts' || kind === 'all' ? '' : `<h5>${kind === 'audio' ? 'Audio' : 'Subtitles'}</h5>`) + menuItems.map((t, i) => t.head ? `<h5>${esc(t.head)}</h5>` :
@@ -7487,6 +8188,7 @@ const Player = (() => {
     } else { m.pause(); if (canShift()) { cur.pausedAt = Date.now(); pToast('Paused · Play carries on from here', 3500); } }
   }
   function seekBy(s) {
+    if (tlOn()) { tlStep(s < 0 ? -1 : 1); return; }
     if (cur && cur.kind === 'live') { if (s < 0 && canShift()) { pToast('Back about 30 seconds…', 2500); cur.shiftFrom(Date.now() - 30000); } return; }
     if (!cur || !isFinite(m.duration)) return; m.currentTime = Math.max(0, Math.min(m.duration - 1, m.currentTime + s)); showControls(); }
   function setVol(x) { m.volume = Math.max(0, Math.min(1, x)); m.muted = m.volume === 0; }
@@ -7569,20 +8271,142 @@ const Player = (() => {
   bind(v);
   document.addEventListener('fullscreenchange', () => { q('[data-p=fs]').innerHTML = document.fullscreenElement === el ? I.fsx : I.fs; });
 
+  /* --- live TV and catch-up: the bar is the programme on at that moment, in clock time. Drag (or the arrows) back
+     into the programme and it plays from there through the provider's catch-up; the end of the bar is live. --- */
+  let tlPend = null, tlT = 0, tlN = 0, tlLast = 0;
+  const tlOn = () => !!cur && !!cur.tl && !!cur.tl.ch && Feat.on('liveBar') && Feat.on('pauseLive') && !!LIB && LIB.mode === 'api' && chanArc(cur.tl.ch);
+  const tlNow = () => !cur || !cur.tl ? 0 : cur.tl.at == null ? nowMs() : cur.tl.at + (m.currentTime || 0) * 1000;
+  const tlBack = () => nowMs() - (arcDaysOf(cur.tl.ch) || 2) * 86400e3;
+  function tlWin(t) {   // the programme on at that time, or the hour if the guide has nothing
+    const d = progList(cur.tl.ch.id) || [], p = d.find(x => x.start <= t && x.end > t);
+    if (p) return { a: p.start, b: p.end, p };
+    const h = 3600e3, a = Math.floor(t / h) * h; return { a, b: a + h, p: null };
+  }
+  function tlDraw(pend) {
+    if (!cur || !cur.tl) return;
+    const pos = pend != null ? pend : tlNow(), w = tlWin(pos), span = w.b - w.a, now = nowMs();
+    const pct = x => Math.max(0, Math.min(100, (x - w.a) / span * 100));
+    fill.style.width = pct(pos) + '%'; knob.style.left = pct(pos) + '%';
+    buf.style.width = pct(now) + '%'; edge.style.left = pct(now) + '%';   // as far as the programme has been on
+    const behind = Math.round((now - pos) / 60000), live = cur.tl.at == null && pend == null;
+    tlt.textContent = (live ? tr('Live') : fmtClock(pos) + (behind > 0 ? ` (−${behind} ${tr('min')})` : '')) + ` · ${fmtClock(w.a)}–${fmtClock(w.b)}`;
+  }
+  // go to a moment: the end of the bar is live, anything before it plays from there through catch-up
+  function tlGo(t) {
+    if (!cur || !cur.tl) return;
+    const ch = cur.tl.ch, now = nowMs();
+    Scene.stop(); pvBox.classList.add('hidden'); seek.classList.remove('pv');
+    if (t >= now - 20000) { if (cur.tl.at != null) { if (cur.onLive) cur.onLive(); else playLive(ch); } else tlDraw(); return; }
+    t = Math.max(t, tlBack());
+    if (cur.tl.at != null && Math.abs(t - tlNow()) < 4000) { tlDraw(); return; }
+    shiftLive(ch, t, { keep: true, back: cur.tl.back || (cur.kind === 'live' ? ch : null) });
+  }
+  // the remote: each press moves the spot (more per press when held), and it goes there a second after the last press
+  function tlStep(dir, big) {
+    if (!cur || !cur.tl) return;
+    const now = Date.now();
+    tlN = now - tlLast < 650 ? tlN + 1 : 0; tlLast = now;
+    const step = (big ? 120 : tlN > 14 ? 300 : tlN > 6 ? 120 : 30) * 1000;
+    let t = (tlPend != null ? tlPend : tlNow()) + dir * step;
+    t = Math.max(tlBack(), Math.min(nowMs(), t));
+    tlPend = t; tlDraw(t); tlPreview(t); showControls();
+    clearTimeout(tlT); tlT = setTimeout(() => { const x = tlPend; tlPend = null; if (x != null) tlGo(x); }, 1100);
+  }
+  function tlCancel() { if (tlPend == null) return false; clearTimeout(tlT); tlPend = null; Scene.stop(); pvBox.classList.add('hidden'); seek.classList.remove('pv'); tlDraw(); return true; }
+  // what's at that spot: the time and the programme (and a picture, where the account and the device allow)
+  function tlPreview(t) {
+    const w = tlWin(t), r = (t - w.a) / (w.b - w.a);
+    pvBox.style.left = Math.max(0, Math.min(100, r * 100)) + '%';
+    pvBox.querySelector('b').textContent = fmtClock(t);
+    pvBox.querySelector('span').textContent = w.p ? (w.p.title || tr('Untitled')) : '';
+    pvBox.classList.remove('hidden'); seek.classList.add('pv');
+    Scene.at({ live: true, ch: cur.tl.ch, t });
+  }
+  function vodPreview(r) {
+    const d = m.duration; if (!isFinite(d) || d <= 0) return;
+    pvBox.style.left = (r * 100) + '%';
+    pvBox.querySelector('b').textContent = fmtTime(r * d); pvBox.querySelector('span').textContent = '';
+    pvBox.classList.remove('hidden'); seek.classList.add('pv');
+    Scene.at({ live: false, url: cur.curUrl, ext: cur.curExt, t: r * d });
+  }
+  const hidePreview = () => { Scene.stop(); pvBox.classList.add('hidden'); seek.classList.remove('pv'); };
+
+  /* scene pictures while you drag (Beta): a second, silent copy of the stream jumps to the spot. It needs a second
+     connection, so only on accounts that allow two or more streams, and not on the LG TV (one video at a time). */
+  const Scene = (() => {
+    let pv = null, ph = null, pm = null, src = '', t = 0, timer = 0, liveT = 0;
+    const conns = () => +((S.userInfo || {}).max_connections) || 0;
+    const ok = () => Feat.on('scenePreview') && !IS_LG && conns() >= 2 && !!cur;
+    function media() {
+      if (!pv) { pv = document.createElement('video'); pv.muted = true; pv.playsInline = true; pv.preload = 'auto'; pv.setAttribute('aria-hidden', 'true'); }
+      if (pv.parentNode !== pvF) pvF.appendChild(pv);
+      return pv;
+    }
+    function drop() {
+      clearTimeout(timer);
+      if (ph) { try { ph.destroy(); } catch {} ph = null; }
+      if (pm) { const o = pm; pm = null; try { o.pause(); o.detachMediaElement(); o.unload(); o.destroy(); } catch {} }
+      if (pv) { try { pv.pause(); pv.removeAttribute('src'); pv.load(); } catch {} }
+      src = '';
+    }
+    function stop() { drop(); pvBox.classList.remove('frame'); }
+    function shown() { pvBox.classList.add('frame'); }
+    function vod(url, ext, sec) {
+      const v2 = media();
+      if (src !== url) {
+        drop(); src = url;
+        v2.onseeked = shown; v2.onloadeddata = () => { try { v2.currentTime = t; } catch {} };
+        if (ext === 'm3u8' && window.Hls && Hls.isSupported()) { ph = new Hls({ maxBufferLength: 2, maxMaxBufferLength: 4, startPosition: sec, enableWorker: false }); ph.loadSource(url); ph.attachMedia(v2); }
+        else if (ext === 'ts' || ext === 'm3u8') return;   // (a TS film: no picture)
+        else v2.src = url;
+      }
+      t = sec;
+      try { if (v2.readyState >= 1) v2.currentTime = sec; } catch {}
+    }
+    function live(ch, when) {   // catch-up: a short-lived copy from that moment, once the spot stops moving
+      clearTimeout(liveT);
+      liveT = setTimeout(async () => {
+        drop();
+        await loadScript(CDN.mpegts).catch(() => {});
+        if (!window.mpegts || !mpegts.isSupported() || !cur) return;
+        const v2 = media(); src = 'live';
+        pm = mpegts.createPlayer({ type: 'mpegts', isLive: false, url: tsUrlAt(ch, when, 2) }, { enableWorker: false, enableStashBuffer: false, lazyLoad: false });
+        pm.on(mpegts.Events.ERROR, () => drop());
+        v2.onloadeddata = () => { shown(); try { v2.pause(); } catch {} setTimeout(() => { if (pm) { try { pm.unload(); } catch {} } }, 400); };
+        pm.attachMediaElement(v2); pm.load(); try { const p = v2.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+      }, 650);
+    }
+    return {
+      at(o) {
+        if (!ok()) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (!cur) return; if (o.live) live(o.ch, o.t); else vod(o.url, o.ext, o.t); }, o.live ? 0 : 120);
+      },
+      stop
+    };
+  })();
+
   /* --- seek bar --- */
   const ratioAt = e => { const r = seek.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  const tlAt = e => { const w = tlWin(tlPend != null ? tlPend : tlNow()); return Math.max(tlBack(), Math.min(nowMs(), w.a + ratioAt(e) * (w.b - w.a))); };
   seek.addEventListener('pointerdown', e => {
+    if (tlOn()) { drag = true; seek.classList.add('drag'); seek.setPointerCapture(e.pointerId); clearTimeout(tlT); tlPend = tlAt(e); tlDraw(tlPend); tlPreview(tlPend); return; }
     if (!isFinite(m.duration)) return;
-    drag = true; seek.classList.add('drag'); seek.setPointerCapture(e.pointerId); updateSeek(ratioAt(e) * m.duration);
+    drag = true; seek.classList.add('drag'); seek.setPointerCapture(e.pointerId); updateSeek(ratioAt(e) * m.duration); vodPreview(ratioAt(e));
   });
   seek.addEventListener('pointermove', e => {
     const r = ratioAt(e); tip.style.left = (r * 100) + '%';
+    if (tlOn()) { const t = tlAt(e); tip.textContent = fmtClock(t); if (drag) { tlPend = t; tlDraw(t); tlPreview(t); } return; }
     tip.textContent = isFinite(m.duration) ? fmtTime(r * m.duration) : '';
-    if (drag) updateSeek(r * m.duration);
+    if (drag) { updateSeek(r * m.duration); vodPreview(r); }
   });
-  const endDrag = e => { if (!drag) return; drag = false; seek.classList.remove('drag'); m.currentTime = ratioAt(e) * m.duration; showControls(); };
+  const endDrag = e => {
+    if (!drag) return; drag = false; seek.classList.remove('drag');
+    if (tlOn()) { const t = tlAt(e); tlPend = null; tlGo(t); showControls(); return; }
+    hidePreview(); m.currentTime = ratioAt(e) * m.duration; showControls();
+  };
   seek.addEventListener('pointerup', endDrag);
-  seek.addEventListener('pointercancel', () => { drag = false; seek.classList.remove('drag'); });
+  seek.addEventListener('pointercancel', () => { drag = false; seek.classList.remove('drag'); if (tlOn()) tlCancel(); else hidePreview(); });
   vol.addEventListener('input', () => setVol(+vol.value));
 
   /* --- clicks & mouse --- */
@@ -7613,8 +8437,8 @@ const Player = (() => {
       case 'subs': toggleMenu('subs'); break;
       case 'pick': {
         const it = menuItems[+b.dataset.i], kind = (it && it.kind) || menu.dataset.kind;
-        if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
-        menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
+        if (it) { try { it.set(); } catch {} if (kind === 'audio' && Feat.on('langMemory')) setPref('audioLang', it.lang || it.label); if (kind === 'subs' && !it.find && !it.keep && Feat.on('langMemory')) setPref('subLang', it.off ? 'off' : (it.lang || it.label)); }
+        if (!(it && (it.find || it.keep))) menu.classList.add('hidden'); setTimeout(updateTrackBtns, 300); break;
       }
       case 'opts': toggleMenu('opts'); break;
       case 'copy': copyLink(); break;
@@ -7648,6 +8472,12 @@ const Player = (() => {
       else if (k === 'ArrowDown' && live && cur.onNext) { cur.onNext(); e.preventDefault(); showControls(); return true; }
       else if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); showControls(); return true; }
     }
+    // the live bar: the arrows move along the programme (on the LG TV while no button has the focus)
+    if (tlOn() && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      const a = document.activeElement, onBtn = IS_LG && !!a && a !== el && el.contains(a) && !a.closest('.p-seek');
+      if (!onBtn) { tlStep(k === 'ArrowLeft' ? -1 : 1); e.preventDefault(); return true; }
+    }
+    if ((k === 'Escape' || k === 'Backspace') && tlCancel()) { e.preventDefault(); showControls(); return true; }
     if (k === ' ' || k === 'k' || k === 'K') togglePlay();
     else if (k === 'ArrowLeft' && !live) seekBy(-10);
     else if (k === 'ArrowLeft' && live && canShift() && !(IS_LG && overlay)) seekBy(-30);
@@ -7656,7 +8486,7 @@ const Player = (() => {
     else if (k === 'ArrowDown') { if (!overlay && live && cur.onNext) cur.onNext(); else setVol(m.volume - .05); }
     else if (k === 'f' || k === 'F') toggleFs();
     else if (k === 'm' || k === 'M') m.muted = !m.muted;
-    else if ((k === 'c' || k === 'C') && subList().length > 1) toggleMenu('subs');
+    else if ((k === 'c' || k === 'C') && subMenu().length > 1) toggleMenu('subs');
     else if ((k === 'n' || k === 'N' || k === 'PageDown') && cur.onNext) { clearInterval(nextT); cur.onNext(); }
     else if ((k === 'p' || k === 'P' || k === 'PageUp') && cur.onPrev) cur.onPrev();
     else if (k === 'Escape') {
@@ -7678,13 +8508,15 @@ const Player = (() => {
     else if (a === 'pause') { if (!m.paused) togglePlay(); }
     else if (a === 'stop') close();
     else if (a === 'back') {
-      if (!menu.classList.contains('hidden')) menu.classList.add('hidden');
+      if (tlCancel()) {}
+      else if (!menu.classList.contains('hidden')) menu.classList.add('hidden');
       else if (!chans.classList.contains('hidden')) chanList(false);
       else if (!nextBox.classList.contains('hidden')) { clearInterval(nextT); nextBox.classList.add('hidden'); el.focus({ preventScroll: true }); }
       else if (cur.onLive) cur.onLive();
       else if (!(IS_LG && cur.dock && shrink())) close();   // the LG TV: a channel from the list goes back to its small player
       return true;
     }
+    else if ((a === 'fwd' || a === 'rew') && tlOn()) tlStep(a === 'rew' ? -1 : 1, true);
     else if (a === 'fwd' && cur.kind !== 'live') seekBy(30);
     else if (a === 'rew') seekBy(-30);
     else if (a === 'next' && cur.onNext) { clearInterval(nextT); cur.onNext(); }
@@ -7817,8 +8649,13 @@ document.addEventListener('click', e => {
     }
     case 'diag': showDiag(); break;
     case 'report': Report.open(); break;
-    case 'trailer': playTrailer(a.dataset.yt); break;
     case 'xm-setup': Xmltv.setup(); break;
+    case 'sw-setup': SubWeb.setup(); break;
+    case 'p2-setup': Prov2.setup(); break;
+    case 'rec': { const ch = LIB.byKey.get('live:' + a.dataset.sid), x = ch && progList(ch.id).find(p => p.start === +a.dataset.start); if (ch && x) { Rec.add(ch, x); closeModal(); } break; }
+    case 'rec-now': { const ch = it || null, d = ch && progList(ch.id), x = d && nowNext(d).cur; if (x) Rec.add(ch, x); else toast(tr('No programme info for this channel right now')); break; }
+    case 'rec-list': closeModal(); Rec.open(); break;
+    case 'multi': Multi.open(it); break;
     case 'sync-setup': Sync.setup(); break;
     case 'sync-now': toast(tr('Syncing…')); Sync.run(false).then(st => toast(st && st.ok ? tr('Synced') : Sync.why(st ? st.why : 'net'))); break;
     case 'xm-update': toast(tr('Updating your guide…')); Xmltv.update().then(d => { toast(`${tr('Matched')} ${fmtNum(d.stats.matched)} ${tr('of your channels')}`); $$('#xmStat').forEach(x => { x.outerHTML = Xmltv.statusHTML(); }); }).catch(e => toast(tr('Couldn’t load the guide') + ': ' + String(e.message || e).slice(0, 60))); break;
@@ -7900,6 +8737,7 @@ document.addEventListener('keydown', e => {
   const t = e.target, tag = (t.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
   if (Player.handleKey(e, typing)) return;
+  if (!typing && Multi.handleKey(e)) return;
   if (e.key === 'Escape') {
     if ($('.modal.locked')) return;
     if ($('.modal-wrap')) { closeModal(); return; }
@@ -8019,16 +8857,19 @@ $('#fileIn').addEventListener('change', async e => {
     { const k = Theme.colors(); payload.accent = { c: k.c, ink: k.ink, def: k.accent === 'pink' ? 1 : 0 }; }
     const tvt = TvLink.target(); if (tvt) payload.tv = tvt;   // Play on your TV, from the player's options   // the player's buttons follow the theme colour
     payload.maxCons = +((S.userInfo || {}).max_connections) || 0;
+    payload.subweb = SubWeb.ready() ? Object.assign({}, SubWeb.cfg(), { langs: SubWeb.langs().join(',') }) : null;   // subtitles from the internet: your own accounts
     if (LIB && LIB.mode === 'api' && Feat.on('startOver')) payload.tsBase = `${S.server}/timeshift/${eu(S.user)}/${eu(S.pass)}/`;
     try { A.play(JSON.stringify(payload)); } catch (e) { console.error(e); toast('Couldn’t start the player'); }
   };
   const ms = s => Math.max(0, Math.round((s || 0) * 1000));
-  const nativeVers = vs => (vs || []).map(v => ({ name: v.name, sid: v.id, urls: v.urls, arc: v.arc ? 1 : 0 }));
+  // (a second provider's version: its own id and catch-up address)
+  const nativeVers = vs => (vs || []).map(v => ({ name: v.name + (isB(v.id) ? ' · ' + Prov2.label() : ''), sid: v.id, rid: String(rawId(v.id)), ats: isB(v.id) ? Prov2.tsBase() : '', urls: v.urls, arc: v.arc ? 1 : 0 }));
   const liveItem = ch => ({
     key: 'live:' + ch.id, title: ch.name, sub: catName('live', ch.cat), resume: 0,
     urls: Feat.on('verSwitch') ? liveUrls(ch) : liveUrls(ch).concat(...(ch.versions || []).filter(v => v !== ch).slice(0, 2).map(v => liveUrls(v).slice(0, 1))),   // switch off: another version if this one won't start, as before 2.2
     vers: nativeVers(verList(ch, 'live')),
-    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id) : [], num: ch.num || 0, logo: ch.logo || '', arc: ch.arc ? 1 : 0,
+    sid: String(ch.id), gsid: guideSid(ch.id) !== String(ch.id) ? guideSid(ch.id) : '', galt: LIB && LIB.mode === 'api' ? guideChain(ch.id).filter(x => !isB(x)) : [], num: ch.num || 0, logo: ch.logo || '', arc: chanArc(ch) ? 1 : 0,
+    asid: chanArc(ch) ? String(rawId(arcVer(ch).id)) : '', ats: chanArc(ch) && isB(arcVer(ch).id) ? Prov2.tsBase() : '', adays: arcDaysOf(ch),
     hist: { key: 'live:' + ch.id, k: 'live', id: ch.id, name: ch.name, logo: ch.logo }
   });
   Player.open = o => {
@@ -8044,7 +8885,7 @@ $('#fileIn').addEventListener('change', async e => {
       return;
     }
     const loc = o.hist && o.url && !o.url.startsWith('file:') ? Downloads.local(o.hist.key) : null;
-    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null, vers: nativeVers(o.vers) }] });
+    send({ kind: o.kind, index: 0, items: [{ key: o.hist ? o.hist.key : o.url, title: o.title, sub: o.sub || '', urls: (loc ? [{ url: loc, ext: o.ext }] : []).concat([{ url: o.url, ext: o.ext }], o.alts || []), resume: ms(o.resume), hist: o.hist || null, vers: nativeVers(o.vers), subq: o.subq || null }] });
   };
   // a series plays as a queue, so the app can go to the next episode by itself
   playEpisode = (sit, data, ep, from) => {
@@ -8055,7 +8896,7 @@ $('#fileIn').addEventListener('change', async e => {
       return {
         key, title: sit.name, sub: `S${e.season}:E${e.num} · ${e.title}`, urls: (Downloads.local(key) ? [{ url: Downloads.local(key), ext: e.ext }] : []).concat([{ url: epUrl(e), ext: e.ext }]),
         resume: ms(i === idx && from != null ? from : resumeOf(h)),
-        hist: epHist(sit, data, e), skip: skipOf(sit, data, e)
+        hist: epHist(sit, data, e), skip: skipOf(sit, data, e), subq: SubWeb.qEp(sit, data, e)
       };
     });
     Hist.touch(items[idx].hist);

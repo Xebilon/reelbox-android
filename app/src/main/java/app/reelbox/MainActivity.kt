@@ -452,20 +452,6 @@ class MainActivity : ComponentActivity() {
         }
 
         /** a trailer: that exact video (the provider's YouTube ID) in the YouTube app (TV or phone), else on youtube.com */
-        @JavascriptInterface
-        fun openYouTubeVideo(id: String): Boolean {
-            if (!Regex("^[A-Za-z0-9_-]{11}$").matches(id)) return false
-            val uris = listOf("vnd.youtube:$id", "https://www.youtube.com/watch?v=$id")
-            for (pkg in listOf("com.google.android.youtube.tv", "com.google.android.youtube.googletv", "com.google.android.youtube", "com.amazon.firetv.youtube")) {
-                for (u in uris) {
-                    // (no resolveActivity: since Android 11 it can't see other apps; starting it and catching "not found" works)
-                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
-                }
-            }
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uris[0])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (_: Exception) {}
-            return openLink(uris[1])
-        }
-
         /** Start with the TV box: "ok", "askOverlay" or "unavailable" */
         @JavascriptInterface
         fun setBootStart(on: Boolean): String = BootStart.set(this@MainActivity, on)
@@ -504,6 +490,30 @@ class MainActivity : ComponentActivity() {
         /* downloads to watch without a connection (phones and tablets) */
         @JavascriptInterface
         fun download(json: String): Boolean = try { Downloads.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "download: ${e.message}"); false }
+
+        /** multi-view (Beta): two to four channels at once, in the app's own screen */
+        @JavascriptInterface
+        fun multiView(json: String) {
+            MultiSession.payload = json
+            MultiSession.onWatch = { key -> runOnUiThread { js("window.ReelboxNative && ReelboxNative.openKey && ReelboxNative.openKey(${JSONObject.quote(key)})") } }
+            runOnUiThread { try { startActivity(Intent(this@MainActivity, MultiViewActivity::class.java)) } catch (e: Exception) { Diag.log(this@MainActivity, "multiview: ${e.message}") } }
+        }
+
+        /** recordings (Beta): see Recorder */
+        @JavascriptInterface
+        fun record(json: String): Boolean = try { Recorder.add(this@MainActivity, json).also { if (it) runOnUiThread { askNotifications() } } } catch (e: Exception) { Diag.log(this@MainActivity, "record: ${e.message}"); false }
+
+        @JavascriptInterface
+        fun recordings(): String = try { Recorder.list(this@MainActivity) } catch (_: Exception) { "[]" }
+
+        @JavascriptInterface
+        fun removeRecording(id: String) { try { Recorder.remove(this@MainActivity, id) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun stopRecording(id: String) { try { Recorder.stop(this@MainActivity, id) } catch (_: Exception) {} }
+
+        @JavascriptInterface
+        fun recUsb(): Boolean = Recorder.hasUsb(this@MainActivity)
 
         @JavascriptInterface
         fun downloads(): String = try { Downloads.list(this@MainActivity) } catch (_: Exception) { "[]" }

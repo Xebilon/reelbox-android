@@ -86,7 +86,15 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         /** the versions to switch between when this one won't play: this one first (it plays [urls]), then the others */
         val vers: List<Ver> = emptyList(),
         /** skip intro: the series' TMDB id, season and episode, for TheIntroDB */
-        val skipTmdb: String = "", val skipS: Int = 0, val skipE: Int = 0
+        val skipTmdb: String = "", val skipS: Int = 0, val skipE: Int = 0,
+        /** the version of this channel to watch back from (some versions of a channel have no catch-up) */
+        val asid: String = "",
+        /** how many days back the provider keeps it */
+        val arcDays: Int = 0,
+        /** the catch-up address of the version asid is on, when that's a second provider's */
+        val ats: String = "",
+        /** what to look for when you search subtitles on the internet (films and episodes) */
+        val subq: SubSearch.Query? = null
     ) {
         /** the channel whose guide this one shows (another version of the same channel when this one has none) */
         val esid get() = gsid.ifEmpty { sid }
@@ -94,7 +102,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val eids get() = (listOf(esid) + galt).filter { it.isNotEmpty() }.distinct()
     }
 
-    private data class Ver(val name: String, val sid: String, val urls: List<Pair<String, String>>, val arc: Boolean)
+    /** rid and ats: a second provider's version has its own id and catch-up address there */
+    private data class Ver(val name: String, val sid: String, val urls: List<Pair<String, String>>, val arc: Boolean, val rid: String = "", val ats: String = "")
 
     private lateinit var root: View
     private lateinit var exoView: PlayerView
@@ -138,6 +147,16 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private lateinit var icNow: TextView
     private lateinit var icBar: ProgressBar
     private lateinit var icNext: TextView
+    // the live bar: on a channel with catch-up the bar is the programme on at that moment, in clock time
+    private lateinit var seekPv: View
+    private lateinit var pvFrame: FrameLayout
+    private lateinit var pvTime: TextView
+    private lateinit var pvTitle: TextView
+    private var scene: ScenePreview? = null
+    private var tlAt = 0L                   // where the catch-up playing now starts (clock time); 0 = live
+    private var tlPend = 0L                 // the spot moved to with the remote, not gone to yet
+    private val tlGoTask = Runnable { val t = tlPend; tlPend = 0; if (t > 0) tlGo(t) }
+    private val hidePreviewTask = Runnable { hidePreview() }
     private lateinit var numOverlay: TextView
 
     private var engine: Engine? = null
@@ -201,6 +220,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     // "Start over": the current programme from its beginning, from the provider's recordings
     private var replay = false
     private var maxCons = 0
+    private var subCfg: SubSearch.Cfg? = null           // subtitles from the internet: your own accounts (Beta)
+    private val subHits = HashMap<String, List<SubSearch.Hit>>()
     private var lastLoad = 0L
     private var replayUrl: String? = null
     private var tsBase: String? = null
@@ -288,10 +309,17 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         icBar = findViewById(R.id.icBar)
         icNext = findViewById(R.id.icNext)
         numOverlay = findViewById(R.id.numOverlay)
+        seekPv = findViewById(R.id.seekPv)
+        pvFrame = findViewById(R.id.pvFrame)
+        pvTime = findViewById(R.id.pvTime)
+        pvTitle = findViewById(R.id.pvTitle)
         Epg.userAgent = userAgent
         sizePanels()
 
         if (!loadPayload()) { finish(); return }
+        Recorder.watching = true
+        // subtitles from the internet are kept a week
+        Thread { try { java.io.File(cacheDir, "subs").listFiles()?.filter { f -> System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L }?.forEach { f -> f.delete() } } catch (_: Exception) {} }.start()
         Accent.apply(root, whole = true)
 
         wireControls()
@@ -356,9 +384,14 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             skipE = it.optJSONObject("skip")?.optInt("e", 0) ?: 0,
             vers = it.optJSONArray("vers")?.let { a -> (0 until a.length()).mapNotNull { j -> a.optJSONObject(j) }.map { v ->
                 val vu = v.optJSONArray("urls")
-                Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1)
+                Ver(v.optString("name"), v.optString("sid"), if (vu == null) emptyList() else (0 until vu.length()).map { k -> vu.getJSONObject(k).let { u -> u.getString("url") to u.optString("ext", "").lowercase() } }, v.optInt("arc", 0) == 1,
+                    v.optString("rid", ""), v.optString("ats", ""))
             }.filter { v -> v.urls.isNotEmpty() || v.sid.isNotEmpty() } } ?: emptyList(),
             arc = it.optInt("arc", 0) == 1,
+            asid = it.optString("asid", ""),
+            arcDays = it.optInt("adays", 0),
+            ats = it.optString("ats", ""),
+            subq = SubSearch.query(it.optJSONObject("subq")),
             logo = it.optString("logo", "").ifEmpty { it.optJSONObject("hist")?.optString("logo", "") ?: "" }
         )
     }
@@ -373,6 +406,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         tsBase = if (o.isNull("tsBase")) null else o.optString("tsBase").takeIf { it.startsWith("http") }
         Epg.skew = o.optLong("skew", 0)
         maxCons = o.optInt("maxCons", 0)
+        subCfg = if (o.isNull("subweb")) null else SubSearch.cfg(o.optJSONObject("subweb"))
+        SubSearch.userAgent = "StreamMe v${BuildConfig.VERSION_NAME} (Android)"
         val pr = o.optJSONObject("prefs")
         val newScale = when (pr?.optString("subSize")) { "s" -> 0.8f; "l" -> 1.3f; "xl" -> 1.65f; else -> 1f }
         val newBg = pr?.optString("subBg")?.ifEmpty { null } ?: "shadow"
@@ -441,8 +476,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
+                if (tlOn()) { tlMoved(progress); scheduleHide(); return }
                 val d = engine?.duration ?: -1
-                if (d > 0) tPos.text = formatTime(progress * d / 1000)
+                if (d > 0) { tPos.text = formatTime(progress * d / 1000); showPreview(progress * d / 1000, progress, file = true) }
                 if (!userSeeking) { // moved with the remote: seek shortly after the last press
                     remoteSeekUntil = System.currentTimeMillis() + 900
                     ui.removeCallbacks(seekFromBar); ui.postDelayed(seekFromBar, 350)
@@ -450,7 +486,11 @@ class PlayerActivity : ComponentActivity(), EngineListener {
                 scheduleHide()
             }
             override fun onStartTrackingTouch(sb: SeekBar) { userSeeking = true; ui.removeCallbacks(hideControlsTask) }
-            override fun onStopTrackingTouch(sb: SeekBar) { userSeeking = false; seekFromBar.run(); scheduleHide() }
+            override fun onStopTrackingTouch(sb: SeekBar) {
+                userSeeking = false
+                if (tlOn()) { ui.removeCallbacks(tlGoTask); tlGoTask.run() } else { seekFromBar.run(); hidePreview() }
+                scheduleHide()
+            }
         })
     }
 
@@ -471,6 +511,102 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private val seekFromBar = Runnable {
         val d = engine?.duration ?: -1
         if (d > 0) engine?.seekTo(seek.progress * d / 1000)
+        ui.removeCallbacks(hidePreviewTask); ui.postDelayed(hidePreviewTask, 700)
+    }
+
+    /* ---------------- the live bar ---------------- */
+
+    private fun tlOn(): Boolean {
+        val it = items.getOrNull(index) ?: return false
+        return kind == "live" && it.arc && tsBase != null && feat("liveBar") && feat("pauseLive") && (!replay || tlAt > 0)
+    }
+    /** the clock time playing now */
+    private fun tlNow(): Long = if (tlAt == 0L) Epg.now() else tlAt + (engine?.position ?: 0L).coerceAtLeast(0)
+    /** as far back as the provider keeps it */
+    private fun tlFloor(): Long = Epg.now() - (items.getOrNull(index)?.arcDays ?: 0).coerceAtLeast(1) * 86_400_000L
+    /** the programme on at that time (or the hour, if the guide has nothing) */
+    private fun tlWin(t: Long): Triple<Long, Long, Prog?> {
+        val it = items.getOrNull(index)
+        val p = it?.let { x -> Epg.peekAny(x.sid, x.eids) }?.firstOrNull { x -> x.start <= t && x.end > t }
+        if (p != null && p.end > p.start) return Triple(p.start, p.end, p)
+        val h = 3_600_000L
+        val a = t - t % h
+        return Triple(a, a + h, null)
+    }
+    private fun tlProgress(t: Long, a: Long, b: Long) = ((t - a) * 1000 / (b - a).coerceAtLeast(60_000)).toInt().coerceIn(0, 1000)
+    private fun tlDraw() {
+        val pos = if (tlPend > 0) tlPend else tlNow()
+        val (a, b, _) = tlWin(pos)
+        if (!userSeeking && tlPend == 0L) seek.progress = tlProgress(pos, a, b)
+        seek.secondaryProgress = tlProgress(Epg.now(), a, b)   // as far as the programme has been on
+        seek.keyProgressIncrement = (30_000L * 1000 / (b - a).coerceAtLeast(60_000)).toInt().coerceAtLeast(1)   // the remote: 30 s a press
+        tPos.text = clock(a); tDur.text = clock(b)
+        val behind = (Epg.now() - pos) / 60_000
+        liveBadge.isVisible = tlAt == 0L && tlPend == 0L
+        if (tlAt > 0) { subtitle.text = "${clock(pos)}${if (behind > 0) " · $behind min behind live" else ""} · Back returns to live"; subtitle.isVisible = true }
+    }
+    /** the bar moved (the remote, or a finger): show the spot; the remote goes there a second after the last press */
+    private fun tlMoved(progress: Int) {
+        val (a, b, _) = tlWin(if (tlPend > 0) tlPend else tlNow())
+        val t = (a + (b - a) * progress / 1000).coerceAtMost(Epg.now()).coerceAtLeast(tlFloor())
+        tlPend = t
+        showPreview(t, progress)
+        ui.removeCallbacks(tlGoTask)
+        if (!userSeeking) ui.postDelayed(tlGoTask, 1000)
+    }
+    /** rewind / forward on the live bar */
+    private fun tlStep(delta: Long) {
+        val t = ((if (tlPend > 0) tlPend else tlNow()) + delta).coerceAtMost(Epg.now()).coerceAtLeast(tlFloor())
+        tlPend = t
+        val (a, b, _) = tlWin(t)
+        seek.progress = tlProgress(t, a, b)
+        showControls(true)
+        showPreview(t, seek.progress)
+        ui.removeCallbacks(tlGoTask); ui.postDelayed(tlGoTask, 1000)
+    }
+    /** go there: the end of the bar is live, anything before it plays from there through catch-up */
+    private fun tlGo(t: Long) {
+        hidePreview()
+        if (t >= Epg.now() - 20_000) {
+            if (replay) { flashBanner("Back to live"); startItem(index, resume = true) } else tlDraw()
+            return
+        }
+        if (replay && kotlin.math.abs(t - tlNow()) < 4000) { tlDraw(); return }
+        timeshiftFrom(t, "From")
+    }
+
+    /* ---------------- what's at the spot: the time, the programme, and a picture where the account allows ---------------- */
+
+    private fun showPreview(t: Long, progress: Int, file: Boolean = false) {
+        if (inPip) return
+        ui.removeCallbacks(hidePreviewTask)
+        pvTime.text = if (file) formatTime(t) else clock(t)
+        val name = if (file) "" else tlWin(t).third?.title.orEmpty()
+        pvTitle.text = name; pvTitle.isVisible = name.isNotEmpty()
+        seekPv.isVisible = true
+        seekPv.post { placePreview(progress) }
+        val it = items.getOrNull(index) ?: return
+        val fileUrl = if (file) curUrls().getOrNull(urlIdx)?.first ?: return else ""
+        val local = file && fileUrl.startsWith("file:")
+        if (!feat("scenePreview") || !(maxCons >= 2 || local)) return
+        val sc = scene ?: ScenePreview(this, pvFrame, userAgent) { shown -> pvFrame.isVisible = shown; seekPv.post { placePreview(seek.progress) } }.also { scene = it }
+        if (file) sc.showFile(fileUrl, t) else arcUrlAt(it, t, 2)?.let { u -> sc.showStream(u) }
+    }
+    private fun placePreview(progress: Int) {
+        if (!seekPv.isVisible || root.width == 0) return
+        val sl = IntArray(2); val rl = IntArray(2)
+        seek.getLocationInWindow(sl); root.getLocationInWindow(rl)
+        val usable = seek.width - seek.paddingLeft - seek.paddingRight
+        val x = sl[0] - rl[0] + seek.paddingLeft + usable * progress / 1000
+        val lp = seekPv.layoutParams as FrameLayout.LayoutParams
+        val bottom = root.height - (sl[1] - rl[1]) + (4 * resources.displayMetrics.density).toInt()
+        if (lp.bottomMargin != bottom) { lp.bottomMargin = bottom; seekPv.layoutParams = lp }
+        seekPv.translationX = (x - seekPv.width / 2f).coerceIn(8f, (root.width - seekPv.width - 8).toFloat().coerceAtLeast(8f))
+    }
+    private fun hidePreview() {
+        ui.removeCallbacks(hidePreviewTask)
+        seekPv.isVisible = false; pvFrame.isVisible = false
+        scene?.stop()
     }
 
     /* ---------------- playback ---------------- */
@@ -481,6 +617,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         saveRecord()
         if (bgAudio) ui.post { PlaybackService.update(this, bgControls) }
         replay = false; replayUrl = null
+        tlAt = 0; tlPend = 0; ui.removeCallbacks(tlGoTask); hidePreview()
         if (isLive && started && i != index) prevIndex = index
         if (started && i != index) watchNextNow()
         index = i
@@ -501,7 +638,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         subtitle.text = it.sub
         subtitle.isVisible = it.sub.isNotEmpty()
         liveBadge.isVisible = isLive
-        seek.isVisible = !isLive; tPos.isVisible = !isLive; tDur.isVisible = !isLive
+        val bar = !isLive || tlOn()
+        seek.isVisible = bar; tPos.isVisible = bar; tDur.isVisible = bar
         btnRew.isVisible = !isLive || canPauseLive(it); btnFf.isVisible = !isLive
         btnPrev.isVisible = items.size > 1 && (isLive || i > 0)
         btnNext.isVisible = items.size > 1 && (isLive || i < items.lastIndex)
@@ -651,6 +789,13 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun currentPos(): Long = engine?.position?.takeIf { it > 0 } ?: 0L
 
+    /** catch-up comes from the version playing if the provider records it, otherwise from a version of the same channel
+     *  that has it: that provider's catch-up address and the channel's id there */
+    private fun arcSrc(it: Item): Pair<String, String>? {
+        val v = it.vers.getOrNull(verIdx)?.takeIf { v -> v.arc }
+        if (v != null) return (v.ats.ifEmpty { tsBase ?: return null }) to v.rid.ifEmpty { v.sid }
+        return (it.ats.ifEmpty { tsBase ?: return null }) to it.asid.ifEmpty { it.sid }
+    }
     private fun canPauseLive(it: Item?) = it != null && isLive && !replay && it.arc && tsBase != null && feat("pauseLive")
     private fun togglePlay() {
         val e = engine ?: return
@@ -674,14 +819,20 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         return Math.round((local - cur.start) / 900_000.0) * 900_000L
     }
 
+    /** the provider's catch-up address from a moment on, in its own clock */
+    private fun arcUrlAt(it: Item, atMs: Long, mins: Int): String? {
+        val (base, sid) = arcSrc(it) ?: return null
+        val t = atMs + serverOffset(it)
+        val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
+        return "$base$mins/$start/$sid.ts"
+    }
+
     /** carry on from a moment in the past through the provider's catch-up; Back returns to live */
     private fun timeshiftFrom(atMs: Long, label: String) {
         val it = items.getOrNull(index) ?: return
-        val base = tsBase ?: return
+        replayUrl = arcUrlAt(it, atMs, 240) ?: return
         val t = atMs + serverOffset(it)
-        val start = SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(t - t % 60_000L))
-        val sid = if (verIdx > 0) it.vers.getOrNull(verIdx)?.sid ?: it.sid else it.sid
-        replayUrl = "${base}240/$start/$sid.ts"
+        tlAt = atMs - t % 60_000L; tlPend = 0
         replay = true; shiftMode = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         engineKind = "exo"
@@ -693,6 +844,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     }
 
     private fun seekBy(delta: Long) {
+        if (tlOn()) { tlStep(if (delta < 0) -maxOf(30_000L, -delta) else maxOf(30_000L, delta)); return }
         if (isLive && !replay) { if (delta < 0 && canPauseLive(items.getOrNull(index))) { flashBanner("Back about 30 seconds"); timeshiftFrom(System.currentTimeMillis() - 30_000, "From") }; return }
         if (isLive && replay && engine?.duration?.let { d -> d <= 0 } == true) return
         val e = engine ?: return
@@ -945,6 +1097,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
 
     private fun updateProgress() {
         val e = engine ?: return
+        if (tlOn()) { tlDraw(); return }
         if (isLive) return
         val d = e.duration
         val p = e.position
@@ -996,6 +1149,28 @@ class PlayerActivity : ComponentActivity(), EngineListener {
     private fun pickTrack(audio: Boolean) {
         val e = engine ?: return
         val list = if (audio) e.audioTracks() else e.subtitleTracks()
+        val web = !audio && canFindSubs()
+        if (web) {   // with Find subtitles… at the end
+            ui.removeCallbacks(hideControlsTask)
+            val labels = (listOf("Off") + list.map { it.label } + listOf("Find subtitles…")).toTypedArray()
+            val checked = list.indexOfFirst { it.selected }.let { if (it < 0) 0 else it + 1 }
+            AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Subtitles")
+                .setSingleChoiceItems(labels, checked) { d, w ->
+                    d.dismiss()
+                    when {
+                        w == labels.lastIndex -> findSubs()
+                        else -> {
+                            e.selectSubtitle(if (w == 0) null else list[w - 1])
+                            if (feat("langMemory")) sp.edit().putString("subLang", if (w == 0) "off" else list[w - 1].lang.ifEmpty { list[w - 1].label }).apply()
+                            scheduleHide()
+                        }
+                    }
+                }
+                .setOnCancelListener { scheduleHide() }
+                .show()
+            return
+        }
         if (list.isEmpty() || (audio && list.size < 2)) {
             Toast.makeText(this, if (audio) "This video has only one audio track" else "This video has no subtitles", Toast.LENGTH_SHORT).show()
             return
@@ -1017,6 +1192,51 @@ class PlayerActivity : ComponentActivity(), EngineListener {
             .setOnCancelListener { scheduleHide() }
             .show()
     }
+
+    /* ---------------- subtitles from the internet (Beta): SubDL, then OpenSubtitles ---------------- */
+
+    private fun canFindSubs() = feat("subSearch", false) && subCfg != null && items.getOrNull(index)?.subq != null && !isLive && replayUrl == null
+
+    private fun findSubs() {
+        val c = subCfg ?: return
+        val it = items.getOrNull(index) ?: return
+        val q = it.subq ?: return
+        val key = it.key
+        if (subHits.containsKey(key)) { showSubHits(c, q, key); return }
+        flashBanner("Looking for subtitles…")
+        Thread {
+            val res = try { Result.success(SubSearch.search(c, q)) } catch (e: Exception) { Result.failure(e) }
+            ui.post {
+                if (isFinishing || items.getOrNull(index)?.key != key) return@post
+                banner.isVisible = false
+                res.onSuccess { l -> subHits[key] = l; showSubHits(c, q, key) }
+                    .onFailure { e -> Toast.makeText(this, "Couldn’t search: ${e.message}", Toast.LENGTH_LONG).show(); scheduleHide() }
+            }
+        }.start()
+    }
+
+    private fun showSubHits(c: SubSearch.Cfg, q: SubSearch.Query, key: String) {
+        val l = subHits[key].orEmpty()
+        if (l.isEmpty()) { Toast.makeText(this, "Nothing found in your languages", Toast.LENGTH_LONG).show(); scheduleHide(); return }
+        val names = l.map { h -> "${langLabel(h.lang)} · ${h.name}${if (h.hi) " · HI" else ""}" }.toTypedArray()
+        dialog("Subtitles on the internet", names, -1) { w ->
+            val h = l[w]
+            flashBanner("Getting the subtitles…")
+            Thread {
+                val res = try { Result.success(SubSearch.fetch(c, h, q, java.io.File(cacheDir, "subs"))) } catch (e: Exception) { Result.failure(e) }
+                ui.post {
+                    if (isFinishing || items.getOrNull(index)?.key != key) return@post
+                    banner.isVisible = false
+                    res.onSuccess { f ->
+                        engine?.addSubtitle(f, h.lang, "${langLabel(h.lang)} · ${if (h.src == "subdl") "SubDL" else "OpenSubtitles"}")
+                        Toast.makeText(this, "Subtitles added", Toast.LENGTH_SHORT).show()
+                    }.onFailure { e -> Toast.makeText(this, "Couldn’t get the subtitles: ${e.message}", Toast.LENGTH_LONG).show() }
+                }
+            }.start()
+        }
+    }
+
+    private fun langLabel(code: String): String = try { Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).ifEmpty { code.uppercase() } } catch (_: Exception) { code.uppercase() }
 
     /** Only offered when both engines failed: hand the stream to VLC or another installed video app. */
     private fun openExternal() {
@@ -1208,7 +1428,9 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         val start = m?.let { g -> "${g.groupValues[1]}:${g.groupValues[2]}-${g.groupValues[3]}" }
             ?: SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US).format(Date(cur.start))
         val dur = ((cur.end - cur.start) / 60_000L).coerceAtLeast(1)
-        replayUrl = "$base$dur/$start/${it.sid}.ts"
+        val (abase, asid) = arcSrc(it) ?: (base to it.sid)
+        replayUrl = "$abase$dur/$start/$asid.ts"
+        tlAt = cur.start; tlPend = 0
         replay = true
         urlIdx = 0; triedOther = false; retries = 0; wasPlaying = false
         engineKind = "exo"
@@ -1403,6 +1625,7 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
         if (inPip) {
+            hidePreview()
             controls.isVisible = false; chanPanel.isVisible = false; infoCard.isVisible = false
             banner.isVisible = false; numOverlay.isVisible = false
             report()
@@ -1536,6 +1759,8 @@ class PlayerActivity : ComponentActivity(), EngineListener {
         pipReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         pipReceiver = null
         PlaybackService.stop(this)
+        Recorder.watching = false
+        scene?.release(); scene = null
         engine?.release()
         engine = null
         super.onDestroy()

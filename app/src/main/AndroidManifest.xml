@@ -14,6 +14,11 @@
     <!-- "Sound with the screen off" (off unless you turn it on in Settings) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- recordings (Beta): saving a programme while the app is closed, at the time it's on -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <!-- Runs on phones, tablets and TV boxes -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -26,15 +31,6 @@
             <data android:scheme="http" android:mimeType="video/*" />
         </intent>
         <package android:name="org.videolan.vlc" />
-        <!-- trailers: the YouTube app (TV, Google TV, phone, Fire TV) -->
-        <package android:name="com.google.android.youtube.tv" />
-        <package android:name="com.google.android.youtube.googletv" />
-        <package android:name="com.google.android.youtube" />
-        <package android:name="com.amazon.firetv.youtube" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="vnd.youtube" />
-        </intent>
         <!-- voice search -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
@@ -92,6 +88,13 @@
             android:supportsPictureInPicture="true"
             android:taskAffinity="app.reelbox.player"
             android:theme="@style/Theme.Reelbox.Player" />
+        <!-- multi-view (Beta): two to four channels at once -->
+        <activity
+            android:name=".MultiViewActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.Reelbox.Player" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
@@ -107,6 +110,8 @@
         </receiver>
         <service android:name=".EpisodeJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <service android:name=".PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".RecordService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".RecordReceiver" android:exported="false" />
         <receiver android:name=".DownloadReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
